@@ -12,7 +12,7 @@ import { parseServerDateTime } from "@/shared/lib/serverDateTime";
 /**
  * 방 상태. 서버는 status를 내려주지 않는다 — isEnded와 opensAt으로 FE가 파생한다.
  *
- * - BEFORE_OPEN: 방은 만들어졌지만 아직 금요일이 오지 않았다. 전송·구독이 막힌다(7005).
+ * - BEFORE_OPEN: 방은 만들어졌지만 아직 개방 시각(그룹은 금요일, 재매칭은 월요일)이 오지 않았다. 전송·구독이 막힌다(7005).
  * - OPEN: 대화 가능.
  * - ENDED: 기한 만료 또는 사용자 종료. 전송·구독이 막힌다(7004).
  *
@@ -193,4 +193,16 @@ export function getGroupRoomTitle(
   memberNames: string[],
 ): string {
   return roomName?.trim() || memberNames.join(", ");
+}
+
+const WEEKDAY_LABELS = ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
+
+/**
+ * 개방 전 방의 안내 문구. 그룹은 금요일, 재매칭은 월요일에 열리므로(BE #401) 요일을 opensAt에서 읽는다.
+ * 시각을 읽지 못하면 요일 없이 안내한다.
+ */
+export function getBeforeOpenNotice(opensAt: string | null | undefined): string {
+  const date = parseServerDateTime(opensAt);
+  const when = date ? `${WEEKDAY_LABELS[date.getDay()]}에` : "곧";
+  return `${when} 대화가 열려요. 그때 다시 만나요!`;
 }

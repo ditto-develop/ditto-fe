@@ -117,6 +117,18 @@ describe("1:1 chat room", () => {
     cy.contains("button", "평가하기").should("not.exist");
   });
 
+  it("tells a scheduled rematch room opens on Monday", () => {
+    // 목~일에 성사된 재매칭 방은 다음 월요일 00:00 에 열린다(BE #401). 2026-06-08 은 월요일이다.
+    mockRoomsWith(
+      1,
+      { status: "SCHEDULED", opensAt: "2026-06-08 00:00:00", expiresAt: "2026-06-11 00:00:00" },
+      "roomsRematchScheduled",
+    );
+    cy.visit("/chat/one-on-one/1");
+    cy.wait("@roomsRematchScheduled");
+    cy.contains("월요일에 대화가 열려요. 그때 다시 만나요!").should("be.visible");
+  });
+
   it("turns the room's notifications off from the menu", () => {
     mockRoomsWith(1, { status: "ACTIVE", isMuted: false }, "roomsUnmuted");
     cy.intercept("PUT", "**/api/v1/chat/rooms/1/mute", { statusCode: 200, body: { success: true, data: null } }).as(
