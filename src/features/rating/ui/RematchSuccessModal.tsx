@@ -17,7 +17,7 @@ export function RematchSuccessModal({ nickname, onClose }: RematchSuccessModalPr
     <AlertModal
       isOpen
       title="💝 1:1 재매칭 성사!"
-      message={`${nickname}님도 회원님을 선택했어요. 성사되면 1:1 채팅방이 열려요. 대화방은 수요일까지만 열려요.`}
+      message={`${nickname}님도 회원님을 선택했어요. 1:1 대화방은 월~수에만 열려요.`}
       onClose={onClose}
       confirmParams={{ text: "확인", onClick: onClose }}
     />

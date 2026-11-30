@@ -69,7 +69,7 @@ async function getLatestChatRoom(): Promise<ChatRoom | undefined> {
 }
 
 /**
- * 이번 주 1:1 방. 매칭 기간(목)에는 1:1 만 열려 있고, 최근순 첫 방이 지난 주말에 예약된 재매칭 방일 수
+ * 이번 주 1:1 방. 매칭 기간(목)에는 1:1 만 열려 있고, 최근순 첫 방이 이번 주 월~수에 열린 재매칭 방일 수
  * 있어서 유형으로 고른다. 최근순이라 첫 PERSONAL 이 이번 주 방이다.
  */
 async function getLatestPersonalChatRoom(): Promise<ChatRoom | undefined> {

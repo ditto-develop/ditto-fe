@@ -204,7 +204,7 @@ describe("rating system", () => {
 
     // 성사 축하는 한 번만 뜬다.
     cy.contains("1:1 재매칭 성사!").should("be.visible");
-    cy.contains("대화방은 수요일까지만 열려요.").should("be.visible");
+    cy.contains("1:1 대화방은 월~수에만 열려요.").should("be.visible");
     cy.contains("button", "확인").click();
 
     // 2번째 대상 — 폼이 초기화되고 다음 멤버로 넘어간다.
