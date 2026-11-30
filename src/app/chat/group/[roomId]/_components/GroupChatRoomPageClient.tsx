@@ -5,6 +5,7 @@ import { useRouter, useParams } from "next/navigation";
 import styled from "styled-components";
 import {
   deriveRoomState,
+  getBeforeOpenNotice,
   getRoomEndedMessage,
   leaveChatRoom,
   summarizeVoteOutcome,
@@ -292,7 +293,7 @@ export function GroupChatRoomPageClient() {
   const notice = isEnded
     ? getRoomEndedMessage(room)
     : roomState === "BEFORE_OPEN"
-      ? "금요일에 대화가 열려요. 그때 다시 만나요!"
+      ? getBeforeOpenNotice(room?.opensAt)
       : status === "disconnected"
         ? "연결이 끊겼어요. 다시 연결되면 놓친 메시지를 불러올게요."
         : undefined;

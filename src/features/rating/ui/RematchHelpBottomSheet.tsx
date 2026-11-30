@@ -12,8 +12,7 @@ export function RematchHelpBottomSheet({ onClose }: RematchHelpBottomSheetProps)
       detail={
         <Description>
           대화를 나눈 상대방과 1:1 매칭을 다시 신청할 수 있어요. 내가 신청하고, 상대방도
-          나를 선택하면 즉시 매칭이 성사돼요. 채팅방은 매주 금요일 자정에 열리며, 신청
-          여부는 상대방에게 공개되지 않아요.
+          나를 선택하면 즉시 매칭이 성사돼요. 대화방은 수요일까지만 열려요.
         </Description>
       }
       closer={onClose}

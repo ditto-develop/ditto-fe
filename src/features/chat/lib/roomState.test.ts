@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   deriveRoomState,
+  getBeforeOpenNotice,
   getGroupRoomTitle,
   getLastMessagePreview,
   getRoomEndedMessage,
@@ -297,5 +298,19 @@ describe("getGroupRoomTitle", () => {
 
   it("공백뿐인 이름은 없는 것으로 본다", () => {
     expect(getGroupRoomTitle("   ", ["민지", "현우"])).toBe("민지, 현우");
+  });
+});
+
+describe("getBeforeOpenNotice", () => {
+  it("그룹 방은 금요일에 열린다고 안내한다", () => {
+    expect(getBeforeOpenNotice("2026-06-05 00:00:00")).toBe("금요일에 대화가 열려요. 그때 다시 만나요!");
+  });
+
+  it("목~일에 성사된 재매칭 방은 월요일에 열린다고 안내한다", () => {
+    expect(getBeforeOpenNotice("2026-06-08 00:00:00")).toBe("월요일에 대화가 열려요. 그때 다시 만나요!");
+  });
+
+  it("개방 시각을 읽지 못하면 요일 없이 안내한다", () => {
+    expect(getBeforeOpenNotice(null)).toBe("곧 대화가 열려요. 그때 다시 만나요!");
   });
 });

@@ -83,7 +83,7 @@ export function ChatListPageClient() {
     [chatRooms, reviewHrefByRoomId, serverPeriod],
   );
 
-  // 개방 전(금요일 대기) 방은 아직 끝나지 않았으므로 '진행중'에 함께 둔다.
+  // 개방 전(개방 시각 대기) 방은 아직 끝나지 않았으므로 '진행중'에 함께 둔다.
   const filteredRooms = rooms.filter((room) => {
     if (filter === "전체") return true;
     const ended = room.state === "ENDED";

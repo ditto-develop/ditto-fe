@@ -171,7 +171,7 @@ function mondayOf(date: Date): number {
 
 /**
  * 채팅이 열리기 전 딤드 버튼 문구(IMP-1 FE-4). 이번 주면 "금요일 0시부터 보낼 수 있어요",
- * 그 뒤 주(재매칭)면 "11월 13일(금) 0시부터 보낼 수 있어요". 보낼 수 있는지는 서버 `canSendCard` 가
+ * 그 뒤 주(목~일 성사 재매칭, 다음 월요일 개방)면 "12월 7일(월) 0시부터 보낼 수 있어요". 보낼 수 있는지는 서버 `canSendCard` 가
  * 정하고, 이 함수는 문구만 만든다(그래서 기기 시계를 써도 된다).
  */
 export function formatSendOpensAt(chatOpensAt: string, now: Date = new Date()): string {
