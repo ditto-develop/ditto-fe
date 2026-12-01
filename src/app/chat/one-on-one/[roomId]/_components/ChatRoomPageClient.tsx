@@ -18,7 +18,13 @@ import {
   CHAT_KEYBOARD_ANIMATION_MS,
   useChatKeyboardInset,
 } from "@/features/chat/hooks/useChatKeyboardInset";
+import { useChatReply } from "@/features/chat/hooks/useChatReply";
 import { useChatRoomMuteToggle } from "@/features/chat/hooks/useChatRoomMuteToggle";
+import {
+  getReplyHeader,
+  getReplyPreviewText,
+  getReplyThumbnailUrl,
+} from "@/features/chat/lib/chatReply";
 import { useSystemPeriod } from "@/features/system/hooks/useSystemPeriod";
 import { useRoomQuizCompare } from "@/features/records/hooks/useRoomQuizAnswers";
 import { formatPairSummary, toRoomQuizMembers } from "@/features/records/lib/roomAnswers";
@@ -33,6 +39,7 @@ import { parseServerDateTime } from "@/shared/lib/serverDateTime";
 import { resolveStaticRouteParam } from "@/shared/lib/staticRouteParam";
 import { ChatRoomSkeleton } from "@/app/chat/_components/ChatRoomSkeleton";
 import { ChatImageViewer } from "@/app/chat/_components/ChatImageViewer";
+import { ChatMessageActionSheet } from "@/app/chat/_components/ChatMessageActionSheet";
 import { ChatRoomHeader } from "./ChatRoomHeader";
 import { MessageList } from "./MessageList";
 import { ChatInput } from "./ChatInput";
@@ -71,6 +78,7 @@ export function ChatRoomPageClient() {
     hasMore,
     loadingOlder,
     loadOlder,
+    loadUntilMessage,
     markReadThrough,
     status,
     sendText,
@@ -131,6 +139,8 @@ export function ChatRoomPageClient() {
       ? "ENDED"
       : deriveRoomState(room, undefined, serverPeriod);
   const isEnded = roomState === "ENDED";
+  // 입력창을 쓸 수 있을 때만 답장할 수 있다. 방이 끝나면 붙어 있던 답장도 뗀다.
+  const reply = useChatReply(!isEnded && roomState === "OPEN");
   // 방이 끝나면 답변 비교도 닫힌다(서버도 7004 로 막는다). 끝나는 순간 다시 묻지 않고 숨긴다.
   useEffect(() => {
     if (isEnded) setRoomEndedForQuiz(true);
@@ -160,6 +170,16 @@ export function ChatRoomPageClient() {
     markSent(quizId);
     setPendingQuiz(null);
     if (result === "duplicate") showToast("이미 올라온 질문이에요.", "error");
+  };
+
+  const handleSendText = async (content: string) => {
+    await sendText(content, reply.replyTarget);
+    reply.clearReply();
+  };
+
+  const handleSendImages = async (files: File[]) => {
+    await sendImages(files, reply.replyTarget);
+    reply.clearReply();
   };
 
   const handleEndChat = async () => {
@@ -259,6 +279,9 @@ export function ChatRoomPageClient() {
         quizOrderOf={(quizId) =>
           quizAnswers?.items.find((item) => item.quizId === quizId)?.order ?? null
         }
+        longPressHandlerOf={reply.longPressHandlerOf}
+        onLoadUntilMessage={loadUntilMessage}
+        onQuoteNotFound={() => showToast("원문을 찾을 수 없어요.", "error")}
       />
 
       {!isEnded && (
@@ -270,9 +293,20 @@ export function ChatRoomPageClient() {
             />
           )}
           <ChatInput
-            onSend={sendText}
-            onSendImages={sendImages}
+            onSend={handleSendText}
+            onSendImages={handleSendImages}
             disabled={roomState !== "OPEN"}
+            reply={
+              reply.replyTarget
+                ? {
+                    messageId: reply.replyTarget.id,
+                    header: getReplyHeader(reply.replyTarget.senderId, myUserId, partnerNickname),
+                    preview: getReplyPreviewText(reply.replyTarget),
+                    thumbnailUrl: getReplyThumbnailUrl(reply.replyTarget),
+                    onClose: reply.clearReply,
+                  }
+                : null
+            }
             quizAttachment={
               pendingQuiz
                 ? {
@@ -312,6 +346,14 @@ export function ChatRoomPageClient() {
       )}
 
       <ChatImageViewer imageUrl={viewerImageUrl} onClose={() => setViewerImageUrl(null)} />
+
+      {reply.menuMessage && (
+        <ChatMessageActionSheet
+          actions={reply.menuActions}
+          onSelect={reply.selectAction}
+          onClose={reply.closeMenu}
+        />
+      )}
 
       {isAnswersOpen && quizAnswers && (
         <RoomOneOnOneAnswersPage

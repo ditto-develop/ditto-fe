@@ -83,6 +83,8 @@ export function useStayAtBottom(listRef: RefObject<HTMLElement | null>): void {
     let frame: number | null = null;
 
     const stick = () => {
+      // 프로그램이 방금 옮긴 위치는 scroll 이벤트가 오기 전이라 아직 기억에 없다. 지금 위치로 다시 잰다.
+      remember();
       if (!pinnedRef.current) return;
       const target = listRef.current;
       if (!target) return;

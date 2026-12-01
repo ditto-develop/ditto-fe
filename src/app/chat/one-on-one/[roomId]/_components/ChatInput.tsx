@@ -1,7 +1,7 @@
 "use client";
 
 import type { ChangeEvent, ReactNode } from "react";
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import styled from "styled-components";
 
 import {
@@ -13,6 +13,8 @@ import {
 import { CHAT_KEYBOARD_ANIMATION_MS } from "@/features/chat/hooks/useChatKeyboardInset";
 import { useToast } from "@/context/ToastContext";
 import { AlertModal, Icon } from "@/shared/ui";
+import { ChatReplyBar } from "@/app/chat/_components/ChatReplyBar";
+import type { ChatReplyBarProps } from "@/app/chat/_components/ChatReplyBar";
 
 /**
  * 8.1 "질문 보내기" 로 입력창 위에 붙인 문항(Figma 3279:35005). 붙어 있는 동안은
@@ -25,19 +27,29 @@ export type ChatInputQuizAttachment = {
   onSend: (content: string) => Promise<void>;
 };
 
+/** 답장 대상. 붙는 순간 입력창에 포커스를 준다. 질문 카드를 보내도 떼지 않는다(카드는 답장이 될 수 없다). */
+export type ChatInputReply = ChatReplyBarProps & { messageId: number };
+
 interface ChatInputProps {
   onSend: (content: string) => Promise<void>;
   /** 이미지 첨부. 미지정 시 첨부 버튼을 숨긴다. */
   onSendImages?: (files: File[]) => Promise<void>;
   disabled?: boolean;
   quizAttachment?: ChatInputQuizAttachment | null;
+  reply?: ChatInputReply | null;
 }
 
 /** BE가 code 0001로 거절하는 상한과 동일하게 맞춘다. */
 const MAX_MESSAGE_LENGTH = CHAT_TEXT_MAX_LENGTH;
 const TEXTAREA_MAX_HEIGHT = 190;
 
-export function ChatInput({ onSend, onSendImages, disabled, quizAttachment }: ChatInputProps) {
+export function ChatInput({
+  onSend,
+  onSendImages,
+  disabled,
+  quizAttachment,
+  reply,
+}: ChatInputProps) {
   const [value, setValue] = useState("");
   const [sending, setSending] = useState(false);
   /** 금칙어 확인 대기 중인 문장. null 이면 확인 모달이 닫혀 있다. */
@@ -46,6 +58,11 @@ export function ChatInput({ onSend, onSendImages, disabled, quizAttachment }: Ch
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { showToast } = useToast();
+
+  const replyMessageId = reply?.messageId ?? null;
+  useEffect(() => {
+    if (replyMessageId !== null) textareaRef.current?.focus();
+  }, [replyMessageId]);
 
   const handleSend = () => {
     const trimmed = value.trim();
@@ -131,9 +148,17 @@ export function ChatInput({ onSend, onSendImages, disabled, quizAttachment }: Ch
   const hasForbiddenWord = containsForbiddenWord(value);
 
   return (
-    <Outer $hasAttachment={!!quizAttachment}>
+    <Outer $hasAttachment={!!quizAttachment || !!reply}>
       {hasForbiddenWord && (
         <InputWarning role="status">채팅 내 금칙어가 있습니다.</InputWarning>
+      )}
+      {reply && (
+        <ChatReplyBar
+          header={reply.header}
+          preview={reply.preview}
+          thumbnailUrl={reply.thumbnailUrl}
+          onClose={reply.onClose}
+        />
       )}
       {quizAttachment?.preview}
       <FieldWrapper>
@@ -208,7 +233,7 @@ const Outer = styled.div<{ $hasAttachment: boolean }>`
   box-sizing: border-box;
   transition: padding-bottom ${CHAT_KEYBOARD_ANIMATION_MS}ms ease-out;
 
-  /* 문항 미리보기가 붙으면 위에 선을 긋고 미리보기·입력창을 10px 간격으로 쌓는다(Figma 3279:35066). */
+  /* 문항 미리보기·답장 바가 붙으면 위에 선을 긋고 미리보기·입력창을 10px 간격으로 쌓는다(Figma 3279:35066). */
   ${({ $hasAttachment }) =>
     $hasAttachment &&
     `

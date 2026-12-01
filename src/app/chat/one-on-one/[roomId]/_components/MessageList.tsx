@@ -11,8 +11,14 @@ import {
   scrollListToBottom,
   useStayAtBottom,
 } from "@/features/chat/hooks/useStayAtBottom";
+import { useJumpToMessage } from "@/features/chat/hooks/useJumpToMessage";
 import { useKeepScrollOnPrepend } from "@/features/chat/hooks/useKeepScrollOnPrepend";
 import { useVisibleMessageRead } from "@/features/chat/hooks/useVisibleMessageRead";
+import {
+  getReplyHeader,
+  getReplyPreviewText,
+  getReplyThumbnailUrl,
+} from "@/features/chat/lib/chatReply";
 import { MessageBubble } from "./MessageBubble";
 import { RoomNoticeCard } from "./RoomNoticeCard";
 
@@ -33,6 +39,11 @@ interface MessageListProps {
   onRetrySend?: (localId: string) => void;
   /** 질문 카드의 문항 번호(방 답변을 읽었을 때만). 8.1. */
   quizOrderOf?: (quizId: number) => number | null;
+  /** 말풍선 길게 누르기(답장·복사 메뉴). 메뉴를 열 수 없는 메시지면 undefined. */
+  longPressHandlerOf?: (message: ChatMessage) => (() => void) | undefined;
+  /** 답장 원문이 나올 때까지 과거를 붙인다. */
+  onLoadUntilMessage: (messageId: number) => Promise<boolean>;
+  onQuoteNotFound: () => void;
 }
 
 const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
@@ -96,6 +107,9 @@ export function MessageList({
   onPartnerClick,
   onRetrySend,
   quizOrderOf,
+  longPressHandlerOf,
+  onLoadUntilMessage,
+  onQuoteNotFound,
 }: MessageListProps) {
   const listRef = useRef<HTMLDivElement>(null);
   const isInitialLoad = useRef(true);
@@ -126,6 +140,13 @@ export function MessageList({
     messages[0]?.id ?? null,
     loadingOlder,
   );
+
+  const { highlightedMessageId, jumpToMessage } = useJumpToMessage(listRef, {
+    isLoaded: (messageId) => messages.some((message) => message.id === messageId),
+    loadUntilMessage: onLoadUntilMessage,
+    beginPrepend,
+    onNotFound: onQuoteNotFound,
+  });
 
   useEffect(() => {
     const latest: ChatMessage | ChatOptimisticMessage | undefined =
@@ -253,6 +274,8 @@ export function MessageList({
         isCenteredMessage(next) ||
         !isSameDay(toDate(next.createdAt), messageDate);
 
+      const parent = message.parentMessage;
+
       items.push(
         <MessageBubble
           key={key}
@@ -271,6 +294,18 @@ export function MessageList({
           onRetry={
             isOptimisticMessage(message) ? () => onRetrySend?.(message.localId) : undefined
           }
+          quote={
+            parent
+              ? {
+                  header: getReplyHeader(parent.senderId, myUserId, partnerNickname),
+                  preview: getReplyPreviewText(parent),
+                  thumbnailUrl: getReplyThumbnailUrl(parent),
+                  onClick: () => jumpToMessage(parent.id),
+                }
+              : null
+          }
+          onLongPress={isOptimisticMessage(message) ? undefined : longPressHandlerOf?.(message)}
+          isHighlighted={!isOptimisticMessage(message) && message.id === highlightedMessageId}
         />,
       );
 
