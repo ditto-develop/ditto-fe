@@ -24,11 +24,7 @@ type ReplyFixture = {
 
 type SentFrame = { content: string; messageType: string; parentMessageId?: number };
 
-type EchoSocket = {
-  sent: SentFrame[];
-  /** 서버가 방 토픽으로 보낸 것처럼 payload 를 넣는다. */
-  deliver: (payload: object) => void;
-};
+type EchoSocket = { sent: SentFrame[] };
 
 /** 가짜 STOMP 소켓. CONNECT 에 CONNECTED 로 답하고, SEND 는 모아 두었다가 메시지로 되돌려 준다. */
 function installEchoSocket(
@@ -65,7 +61,6 @@ function installEchoSocket(
       }
       if (frame.startsWith("SUBSCRIBE")) {
         this.subscription = frame.match(/\nid:([^\n]+)/)?.[1] ?? "";
-        socket.deliver = (payload) => this.push(payload);
         return;
       }
       if (!frame.startsWith("SEND")) return;
@@ -167,12 +162,7 @@ describe("chat reply", () => {
   });
 
   function visitRoom(path: string, roomId: number, fixture: ReplyFixture): EchoSocket {
-    const socket: EchoSocket = {
-      sent: [],
-      deliver: () => {
-        throw new Error("socket not subscribed");
-      },
-    };
+    const socket: EchoSocket = { sent: [] };
     mockReplyMessages(roomId, fixture);
     cy.visit(path, {
       onBeforeLoad(win) {
@@ -223,13 +213,11 @@ describe("chat reply", () => {
       longPress(bubbleOf(29));
       cy.get('[data-cy="message-action-copy"]').should("not.exist");
       cy.get('[data-cy="message-action-reply"]').click();
-      cy.get('[data-cy="chat-reply-bar"]')
-        .should("contain", "나에게 답장")
-        .and("contain", "사진")
-        .children()
-        .last()
-        .prev()
-        .should("match", "img");
+      cy.get('[data-cy="chat-reply-bar"]').should("contain", "나에게 답장").and("contain", "사진");
+      cy.get('[data-cy="chat-reply-bar-thumbnail"]')
+        .should("have.attr", "src", "/assets/avatar/m3.png")
+        .next()
+        .should("have.attr", "aria-label", "답장 취소");
 
       cy.get('input[type="file"]').selectFile(
         [
@@ -262,6 +250,8 @@ describe("chat reply", () => {
 
       cy.get(quoteOf(31)).click();
       cy.get(rowOf(28)).should("have.attr", "data-highlighted", "true").and("be.visible");
+      // 내 말풍선은 띠와 같은 색이라 테두리로 보인다.
+      cy.get(bubbleOf(28)).should("have.css", "box-shadow").and("not.eq", "none");
       cy.get("@replyMessages.all").then((calls) => {
         const urls = (calls as unknown as { request: { url: string } }[]).map((call) => call.request.url);
         expect(urls.some((url) => url.includes("fromMessageId"))).to.equal(false);
@@ -291,27 +281,27 @@ describe("chat reply", () => {
       cy.contains("원문을 찾을 수 없어요.").should("be.visible");
     });
 
-    it("방이 끝나면 답장 바도 사라진다", () => {
-      const socket = visitOneOnOne();
+    it("보낼 수 없는 방(개방 전)에서는 입력창이 잠기고 메뉴에 답장이 없다", () => {
+      cy.fixture("chat-rooms.json").then((rooms: Record<string, unknown>[]) => {
+        cy.intercept("GET", "**/api/**/chat/rooms", {
+          statusCode: 200,
+          body: {
+            success: true,
+            data: rooms.map((room) =>
+              room.roomId === 1
+                ? { ...room, status: "SCHEDULED", opensAt: "2026-06-08 00:00:00", expiresAt: "2026-06-11 00:00:00" }
+                : room,
+            ),
+          },
+        }).as("scheduledRooms");
+      });
+      visitOneOnOne();
+      cy.wait("@scheduledRooms");
 
+      cy.get("textarea[data-chat-composer]").should("be.disabled");
       longPress(bubbleOf(30));
-      cy.get('[data-cy="message-action-reply"]').click();
-      cy.get('[data-cy="chat-reply-bar"]').should("be.visible");
-
-      cy.then(() =>
-        socket.deliver({
-          id: 200,
-          roomId: 1,
-          senderId: 2,
-          messageType: "SYSTEM",
-          content: "USER_LEFT",
-          imageUrl: null,
-          unreadCount: 0,
-          createdAt: "2026-06-06 11:30:00",
-          parentMessage: null,
-        }),
-      );
-      cy.contains("상대방이 채팅을 종료했습니다.").should("be.visible");
+      cy.get('[data-cy="message-action-copy"]').should("be.visible");
+      cy.get('[data-cy="message-action-reply"]').should("not.exist");
       cy.get('[data-cy="chat-reply-bar"]').should("not.exist");
     });
   });
