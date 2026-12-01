@@ -19,6 +19,7 @@ import {
 import { useJumpToMessage } from "@/features/chat/hooks/useJumpToMessage";
 import { useKeepScrollOnPrepend } from "@/features/chat/hooks/useKeepScrollOnPrepend";
 import { useVisibleMessageRead } from "@/features/chat/hooks/useVisibleMessageRead";
+import type { MessageGestures } from "@/features/chat/hooks/useMessageActions";
 import type { LoadUntilResult } from "@/features/chat/hooks/useOlderMessages";
 import { toReplyPreview } from "@/features/chat/lib/chatReply";
 import { CHAT_UNKNOWN_SENDER_NICKNAME } from "@/features/chat/model/constants";
@@ -51,8 +52,8 @@ interface GroupMessageListProps {
    * 서버 그룹 카드에는 둘 다 없다.
    */
   quizDistribution?: QuizDistributionResponse | null;
-  /** 말풍선 길게 누르기(답장·복사 메뉴). 메뉴를 열 수 없는 메시지면 undefined. */
-  longPressHandlerOf?: (message: ChatMessage) => (() => void) | undefined;
+  /** 말풍선 길게 누르기(메뉴)·왼쪽 밀기(답장). */
+  gesturesOf?: (message: ChatMessage) => MessageGestures;
   onLoadUntilMessage: (messageId: number) => Promise<LoadUntilResult>;
 }
 
@@ -94,7 +95,7 @@ export function GroupMessageList({
   onVoteClick,
   onSenderClick,
   quizDistribution = null,
-  longPressHandlerOf,
+  gesturesOf,
   onLoadUntilMessage,
 }: GroupMessageListProps) {
   const listRef = useRef<HTMLDivElement>(null);
@@ -375,7 +376,7 @@ export function GroupMessageList({
               onClick: () => jumpToMessage(parent.id),
             }
           }
-          onLongPress={longPressHandlerOf?.(message)}
+          {...gesturesOf?.(message)}
           isHighlighted={message.id === highlightedMessageId}
         />,
       );

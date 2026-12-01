@@ -382,7 +382,7 @@ export function GroupChatRoomPageClient() {
         onVoteClick={openVoteView}
         onSenderClick={setSelectedMember}
         quizDistribution={quizAnswers}
-        longPressHandlerOf={messageActions.longPressHandlerOf}
+        gesturesOf={messageActions.gesturesOf}
         onLoadUntilMessage={loadUntilMessage}
       />
 

@@ -269,7 +269,7 @@ export function ChatRoomPageClient() {
         quizOrderOf={(quizId) =>
           quizAnswers?.items.find((item) => item.quizId === quizId)?.order ?? null
         }
-        longPressHandlerOf={messageActions.longPressHandlerOf}
+        gesturesOf={messageActions.gesturesOf}
         onLoadUntilMessage={loadUntilMessage}
       />
 

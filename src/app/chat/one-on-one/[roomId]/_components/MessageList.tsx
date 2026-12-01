@@ -14,6 +14,7 @@ import {
 import { useJumpToMessage } from "@/features/chat/hooks/useJumpToMessage";
 import { useKeepScrollOnPrepend } from "@/features/chat/hooks/useKeepScrollOnPrepend";
 import { useVisibleMessageRead } from "@/features/chat/hooks/useVisibleMessageRead";
+import type { MessageGestures } from "@/features/chat/hooks/useMessageActions";
 import type { LoadUntilResult } from "@/features/chat/hooks/useOlderMessages";
 import { toReplyPreview } from "@/features/chat/lib/chatReply";
 import { MessageBubble } from "./MessageBubble";
@@ -36,8 +37,8 @@ interface MessageListProps {
   onRetrySend?: (localId: string) => void;
   /** 질문 카드의 문항 번호(방 답변을 읽었을 때만). 8.1. */
   quizOrderOf?: (quizId: number) => number | null;
-  /** 말풍선 길게 누르기(답장·복사 메뉴). 메뉴를 열 수 없는 메시지면 undefined. */
-  longPressHandlerOf?: (message: ChatMessage) => (() => void) | undefined;
+  /** 말풍선 길게 누르기(메뉴)·왼쪽 밀기(답장). */
+  gesturesOf?: (message: ChatMessage) => MessageGestures;
   onLoadUntilMessage: (messageId: number) => Promise<LoadUntilResult>;
 }
 
@@ -102,7 +103,7 @@ export function MessageList({
   onPartnerClick,
   onRetrySend,
   quizOrderOf,
-  longPressHandlerOf,
+  gesturesOf,
   onLoadUntilMessage,
 }: MessageListProps) {
   const listRef = useRef<HTMLDivElement>(null);
@@ -290,7 +291,7 @@ export function MessageList({
               onClick: () => jumpToMessage(parent.id),
             }
           }
-          onLongPress={isOptimistic ? undefined : longPressHandlerOf?.(message)}
+          {...(isOptimistic ? undefined : gesturesOf?.(message))}
           isHighlighted={!isOptimistic && message.id === highlightedMessageId}
         />,
       );

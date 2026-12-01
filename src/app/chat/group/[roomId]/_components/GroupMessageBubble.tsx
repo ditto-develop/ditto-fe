@@ -4,6 +4,7 @@ import styled from "styled-components";
 import { ChatImage } from "@/app/chat/_components/ChatImage";
 import { ChatMessageText } from "@/app/chat/_components/ChatMessageText";
 import { ChatReplyQuote } from "@/app/chat/_components/ChatReplyQuote";
+import { SwipeReplyIcon, swipeableRow } from "@/app/chat/_components/swipeReply";
 import type { ReplyQuote } from "@/app/chat/_components/ChatReplyQuote";
 import {
   highlightedBubbleOutline,
@@ -12,6 +13,7 @@ import {
 } from "@/app/chat/_components/messageHighlight";
 import type { ChatMessage } from "@/features/chat";
 import { useLongPress } from "@/shared/hooks/useLongPress";
+import { useSwipeLeftAction } from "@/shared/hooks/useSwipeLeftAction";
 import { parseQuizCard } from "@/features/chat/lib/quizMessage";
 import { ChatQuizCardView } from "@/features/records/ui/ChatQuizCardView";
 
@@ -36,6 +38,8 @@ interface GroupMessageBubbleProps {
   quote?: ReplyQuote | null;
   /** 길게 누르면 메뉴를 연다. 메뉴를 열 수 없는 메시지는 비운다. */
   onLongPress?: () => void;
+  /** 왼쪽으로 밀어 놓으면 답장한다. 답장할 수 없는 메시지는 비운다. */
+  onSwipeReply?: () => void;
   /** 인용을 눌러 건너뛰어 온 원문이면 잠깐 칠한다. */
   isHighlighted?: boolean;
 }
@@ -59,9 +63,16 @@ export function GroupMessageBubble({
   quizMyChoiceId = null,
   quote = null,
   onLongPress,
+  onSwipeReply,
   isHighlighted = false,
 }: GroupMessageBubbleProps) {
   const longPressHandlers = useLongPress(onLongPress);
+  const swipe = useSwipeLeftAction(onSwipeReply);
+  const rowProps = {
+    "data-chat-message-id": message.id,
+    "data-highlighted": isHighlighted || undefined,
+    ...swipe.bind,
+  };
   // IMAGE는 content가 S3 key라 그대로 그리면 안 된다. 표시는 항상 imageUrl을 쓴다.
   const messageBody =
     message.messageType === "IMAGE" ? (
@@ -107,7 +118,7 @@ export function GroupMessageBubble({
   if (isMine) {
     if (quizCard) {
       return (
-        <SentRow data-chat-message-id={message.id} data-highlighted={isHighlighted || undefined}>
+        <SentRow {...rowProps}>
           <SentMeta>
             {message.unreadCount > 0 && (
               <TimeLabel aria-label={`안 읽은 사람 ${message.unreadCount}명`}>
@@ -119,12 +130,13 @@ export function GroupMessageBubble({
           <QuizStack $align="end" data-cy="chat-bubble" {...longPressHandlers}>
             {quizCard}
           </QuizStack>
+          <SwipeReplyIcon offset={swipe.offset} />
         </SentRow>
       );
     }
 
     return (
-      <SentRow data-chat-message-id={message.id} data-highlighted={isHighlighted || undefined}>
+      <SentRow {...rowProps}>
         {(
           <SentMeta>
             {message.unreadCount > 0 && (
@@ -143,16 +155,13 @@ export function GroupMessageBubble({
         >
           {body}
         </SentBubble>
+        <SwipeReplyIcon offset={swipe.offset} />
       </SentRow>
     );
   }
 
   return (
-    <ReceivedRow
-      $isFirstInGroup={isFirstInGroup}
-      data-highlighted={isHighlighted || undefined}
-      data-chat-message-id={message.id}
-    >
+    <ReceivedRow $isFirstInGroup={isFirstInGroup} {...rowProps}>
       {isFirstInGroup ? (
         <AvatarSlot
           type="button"
@@ -190,6 +199,7 @@ export function GroupMessageBubble({
           )}
         </ReceivedBubbleRow>
       </ReceivedContainer>
+      <SwipeReplyIcon offset={swipe.offset} />
     </ReceivedRow>
   );
 }
@@ -206,6 +216,7 @@ const QuizStack = styled.div<{ $align: "start" | "end" }>`
 
 const SentRow = styled.div`
   ${messageHighlight}
+  ${swipeableRow}
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
@@ -216,6 +227,7 @@ const SentRow = styled.div`
 
 const ReceivedRow = styled.div<{ $isFirstInGroup: boolean }>`
   ${messageHighlight}
+  ${swipeableRow}
   display: flex;
   align-items: flex-start;
   gap: 12px;

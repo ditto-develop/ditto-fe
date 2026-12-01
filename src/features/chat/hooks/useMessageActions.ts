@@ -8,6 +8,12 @@ import type { ChatMessageAction, ReplyBarState } from "@/features/chat/lib/chatR
 import type { ChatMessage, ChatParentMessage } from "@/features/chat/model/types";
 import { copyText } from "@/shared/lib/copyText";
 
+/** 말풍선 하나에 거는 동작. 해당 동작을 할 수 없으면 그 키가 undefined 다. */
+export type MessageGestures = {
+  onLongPress: (() => void) | undefined;
+  onSwipeReply: (() => void) | undefined;
+};
+
 type UseMessageActionsOptions = {
   /** false 가 되면(방 종료·이탈·개방 전) 붙어 있던 답장과 열린 메뉴를 비운다. */
   canSendMessage: boolean;
@@ -24,8 +30,8 @@ type UseMessageActionsResult = {
   sendImages: (files: File[]) => Promise<void>;
   isMenuOpen: boolean;
   menuActions: ChatMessageAction[];
-  /** 메뉴에 띄울 게 없는 메시지면 undefined 라 길게 누르기를 걸지 않는다. */
-  longPressHandlerOf: (message: ChatMessage) => (() => void) | undefined;
+  /** 메뉴에 띄울 게 없으면 길게 누르기를, 답장할 수 없으면 밀기를 걸지 않는다. */
+  gesturesOf: (message: ChatMessage) => MessageGestures;
   closeMenu: () => void;
   selectAction: (action: ChatMessageAction) => void;
 };
@@ -77,11 +83,16 @@ export function useMessageActions({
     [clearReplyIfSame, replyTarget, sendImages],
   );
 
-  const longPressHandlerOf = useCallback(
-    (message: ChatMessage) =>
-      getMessageActions(message, canSendMessage).length === 0
-        ? undefined
-        : () => setPressedMessage(message),
+  const gesturesOf = useCallback(
+    (message: ChatMessage): MessageGestures => {
+      const actions = getMessageActions(message, canSendMessage);
+      return {
+        onLongPress: actions.length === 0 ? undefined : () => setPressedMessage(message),
+        onSwipeReply: actions.includes("reply")
+          ? () => setStoredReplyTarget(toParentMessage(message))
+          : undefined,
+      };
+    },
     [canSendMessage],
   );
 
@@ -123,7 +134,7 @@ export function useMessageActions({
     sendImages: sendImagesWithReply,
     isMenuOpen: menuActions.length > 0,
     menuActions,
-    longPressHandlerOf,
+    gesturesOf,
     closeMenu,
     selectAction,
   };
