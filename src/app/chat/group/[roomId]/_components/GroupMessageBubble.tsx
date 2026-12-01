@@ -7,7 +7,7 @@ import { ChatReplyQuote } from "@/app/chat/_components/ChatReplyQuote";
 import type { ChatMessageQuote } from "@/app/chat/_components/ChatReplyQuote";
 import { messageHighlight } from "@/app/chat/_components/messageHighlight";
 import type { ChatMessage } from "@/features/chat";
-import { useLongPress } from "@/features/chat/hooks/useLongPress";
+import { useLongPress } from "@/shared/hooks/useLongPress";
 import { parseQuizCard } from "@/features/chat/lib/quizMessage";
 import { ChatQuizCardView } from "@/features/records/ui/ChatQuizCardView";
 

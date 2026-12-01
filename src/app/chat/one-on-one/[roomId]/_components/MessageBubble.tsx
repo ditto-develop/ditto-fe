@@ -9,7 +9,7 @@ import { messageHighlight } from "@/app/chat/_components/messageHighlight";
 
 import { getSystemMessageText } from "@/features/chat";
 import type { ChatMessage, ChatOptimisticMessage } from "@/features/chat";
-import { useLongPress } from "@/features/chat/hooks/useLongPress";
+import { useLongPress } from "@/shared/hooks/useLongPress";
 import { parseQuizCard, parseQuizHint } from "@/features/chat/lib/quizMessage";
 import { ChatQuizCardView } from "@/features/records/ui/ChatQuizCardView";
 import { RoomFirstHintCard } from "@/features/records/ui/RoomFirstHintCard";
