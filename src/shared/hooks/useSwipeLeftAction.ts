@@ -138,6 +138,16 @@ export function useSwipeLeftAction(
     [cancel],
   );
 
+  // 터치는 손가락이 닿은 자식 요소가 포인터를 먼저 붙잡는다. 줄이 넘겨받는 순간 그 자식의
+  // lostpointercapture 가 줄까지 올라오므로, 줄 자신이 놓쳤을 때만 끝낸다.
+  const onLostPointerCapture = useCallback(
+    (event: PointerEvent<HTMLElement>) => {
+      if (event.target !== event.currentTarget) return;
+      cancelTracked(event);
+    },
+    [cancelTracked],
+  );
+
   const onClickCapture = useCallback((event: MouseEvent) => {
     if (!swallowClickRef.current) return;
     swallowClickRef.current = false;
@@ -152,7 +162,7 @@ export function useSwipeLeftAction(
       onPointerMove,
       onPointerUp,
       onPointerCancel: cancelTracked,
-      onLostPointerCapture: cancelTracked,
+      onLostPointerCapture,
       onClickCapture,
       style: offset > 0 ? { transform: `translateX(${-offset}px)` } : undefined,
       "data-swiping": dragging || undefined,
