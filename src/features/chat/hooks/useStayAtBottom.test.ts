@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  createPinTracker,
   isPinnedToBottom,
   nextPinnedState,
   scrollListToBottom,
@@ -84,5 +85,24 @@ describe("nextPinnedState", () => {
     expect(
       nextPinnedState(false, 500, { scrollHeight: 1532, scrollTop: 854, clientHeight: 678 }),
     ).toBe(true);
+  });
+});
+
+describe("createPinTracker", () => {
+  it("scroll 이벤트 전이라도 다시 재면 프로그램이 위로 옮긴 위치를 떨어진 것으로 본다", () => {
+    // 인용을 눌러 원문으로 한 번에 옮긴 직후 사진이 로드되면 stick 이 먼저 돈다.
+    const el = { scrollHeight: 1532, scrollTop: 854, clientHeight: 678 };
+    const pin = createPinTracker(el);
+    el.scrollTop = 200;
+    pin.remember();
+    expect(pin.isPinned()).toBe(false);
+  });
+
+  it("아래 콘텐츠만 자란 것은 다시 재도 붙은 상태다", () => {
+    const el = { scrollHeight: 1532, scrollTop: 854, clientHeight: 678 };
+    const pin = createPinTracker(el);
+    el.scrollHeight = 1800;
+    pin.remember();
+    expect(pin.isPinned()).toBe(true);
   });
 });

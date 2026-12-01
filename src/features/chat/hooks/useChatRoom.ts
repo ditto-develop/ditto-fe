@@ -10,8 +10,10 @@ import {
 } from "@/features/chat/api/chatApi";
 import { trackEvent } from "@/shared/lib/analytics";
 import type { ChatRoomType } from "@/shared/lib/analytics";
+import { buildOutgoingMessage } from "@/features/chat/lib/chatReply";
 import { createChatSocket, type ChatSocket } from "@/features/chat/lib/chatSocket";
 import { isServerGeneratedMessage, parseQuizCard } from "@/features/chat/lib/quizMessage";
+import { useOlderMessages, type LoadUntilResult } from "@/features/chat/hooks/useOlderMessages";
 import { useReconnectOnResume } from "@/features/chat/hooks/useReconnectOnResume";
 import { deriveRoomState } from "@/features/chat/lib/roomState";
 import { getSystemPeriod } from "@/features/system/api/systemStateApi";
@@ -19,6 +21,7 @@ import { CHAT_TEXT_MAX_LENGTH } from "@/features/chat/model/constants";
 import type {
   ChatConnectionStatus,
   ChatMessage,
+  ChatParentMessage,
   ChatReadEvent,
   ChatOptimisticMessage,
 } from "@/features/chat/model/types";
@@ -66,12 +69,15 @@ type UseChatRoomResult = {
   hasMore: boolean;
   loadingOlder: boolean;
   loadOlder: () => Promise<void>;
+  loadUntilMessage: (messageId: number) => Promise<LoadUntilResult>;
   /** 화면에 실제로 노출된 마지막 메시지까지만 서버 읽음 커서를 올린다. */
   markReadThrough: (messageId: number) => void;
   status: ChatConnectionStatus;
   sending: boolean;
-  sendText: (content: string) => Promise<void>;
-  sendImages: (files: File[]) => Promise<void>;
+  /** parentMessage 가 있으면 답장으로 보낸다. */
+  sendText: (content: string, parentMessage?: ChatParentMessage | null) => Promise<void>;
+  /** parentMessage 는 첫 장에만 붙는다. */
+  sendImages: (files: File[], parentMessage?: ChatParentMessage | null) => Promise<void>;
   optimisticMessages: ChatOptimisticMessage[];
   retrySend: (localId: string) => void;
   /** 방 상태 때문에 실패한 전송의 안내 문구. 표시 후 clearSendError로 비운다. */
@@ -137,12 +143,16 @@ export function useChatRoom(
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [nextCursor, setNextCursor] = useState<number | null>(null);
-  const [loadingOlder, setLoadingOlder] = useState(false);
   const [status, setStatus] = useState<ChatConnectionStatus>("idle");
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [optimisticMessages, setOptimisticMessages] = useState<ChatOptimisticMessage[]>([]);
+  const appendOlder = useCallback(
+    (older: ChatMessage[]) => setMessages((previous) => mergeAscending(previous, older)),
+    [],
+  );
+  const { hasMore, loadingOlder, loadOlder, loadUntilMessage, resetOlderCursor } =
+    useOlderMessages(roomId, messages[0]?.id, appendOlder);
 
   const socketRef = useRef<ChatSocket | null>(null);
   const latestIdRef = useRef<number>(0);
@@ -244,17 +254,24 @@ export function useChatRoom(
       );
       trackPendingSend(message);
 
-      const published = socketRef.current?.publish({
-        content: message.content,
-        messageType: message.messageType,
-      });
+      const published = socketRef.current?.publish(
+        buildOutgoingMessage(
+          message.content,
+          message.messageType,
+          message.parentMessage?.id ?? null,
+        ),
+      );
       if (!published) markSendFailed(message.localId);
     },
     [markSendFailed, trackPendingSend, updateOptimisticMessages],
   );
 
   const createOptimisticMessage = useCallback(
-    (content: string, messageType: ChatOptimisticMessage["messageType"]) => {
+    (
+      content: string,
+      messageType: ChatOptimisticMessage["messageType"],
+      parentMessage: ChatParentMessage | null,
+    ) => {
       localIdSequenceRef.current += 1;
       return {
         localId: `${roomId}-${Date.now()}-${localIdSequenceRef.current}`,
@@ -262,14 +279,19 @@ export function useChatRoom(
         messageType,
         createdAt: new Date().toISOString(),
         status: "sending",
+        parentMessage,
       } satisfies ChatOptimisticMessage;
     },
     [roomId],
   );
 
   const addOptimisticMessage = useCallback(
-    (content: string, messageType: ChatOptimisticMessage["messageType"]) => {
-      const message = createOptimisticMessage(content, messageType);
+    (
+      content: string,
+      messageType: ChatOptimisticMessage["messageType"],
+      parentMessage: ChatParentMessage | null,
+    ) => {
+      const message = createOptimisticMessage(content, messageType, parentMessage);
 
       updateOptimisticMessages((previous) => [...previous, message]);
       publishOptimisticMessage(message);
@@ -397,7 +419,7 @@ export function useChatRoom(
         // 응답은 최신 먼저라 역순으로 뒤집어 오름차순으로 만든다.
         const ascending = [...page.messages].reverse();
         setMessages(ascending);
-        setNextCursor(page.nextCursor);
+        resetOlderCursor(page.nextCursor);
         latestIdRef.current = ascending.length > 0 ? ascending[ascending.length - 1].id : 0;
       })
       .catch(() => {
@@ -410,7 +432,7 @@ export function useChatRoom(
     return () => {
       active = false;
     };
-  }, [roomId]);
+  }, [resetOlderCursor, roomId]);
 
   // 실시간 연결
   useEffect(() => {
@@ -460,23 +482,8 @@ export function useChatRoom(
     [roomId],
   );
 
-  const loadOlder = useCallback(async () => {
-    if (nextCursor == null || loadingOlder) return;
-
-    setLoadingOlder(true);
-    try {
-      const page = await getChatMessages(roomId, nextCursor);
-      setMessages((previous) => mergeAscending(previous, page.messages));
-      setNextCursor(page.nextCursor);
-    } catch {
-      // 위로 스크롤 실패는 조용히 넘긴다. 다음 스크롤에서 다시 시도된다.
-    } finally {
-      setLoadingOlder(false);
-    }
-  }, [loadingOlder, nextCursor, roomId]);
-
   const sendText = useCallback(
-    async (content: string) => {
+    async (content: string, parentMessage: ChatParentMessage | null = null) => {
       const trimmed = content.trim();
       if (!trimmed) return;
 
@@ -485,13 +492,13 @@ export function useChatRoom(
       if (roomType) trackEvent("chat_message_send", { room_type: roomType, message_type: "TEXT" });
 
       if (optimisticSending) {
-        addOptimisticMessage(body, "TEXT");
+        addOptimisticMessage(body, "TEXT", parentMessage);
         return;
       }
 
-      const message = createOptimisticMessage(body, "TEXT");
+      const message = createOptimisticMessage(body, "TEXT", parentMessage);
       trackPendingSend(message);
-      if (!socketRef.current?.publish({ content: body, messageType: "TEXT" })) {
+      if (!socketRef.current?.publish(buildOutgoingMessage(body, "TEXT", parentMessage?.id ?? null))) {
         clearPendingSend(message.localId);
         throw new Error("연결이 끊겨 메시지를 보내지 못했어요.");
       }
@@ -539,25 +546,28 @@ export function useChatRoom(
   );
 
   const sendImages = useCallback(
-    async (files: File[]) => {
+    async (files: File[], parentMessage: ChatParentMessage | null = null) => {
       if (files.length === 0) return;
 
       setSending(true);
       try {
         // 업로드 URL 발급 → S3 직접 PUT → objectKey만 STOMP로 전송.
         const objectKeys = await uploadChatImages(roomId, files);
-        objectKeys.forEach((objectKey) => {
+        objectKeys.forEach((objectKey, index) => {
           if (roomType) {
             trackEvent("chat_message_send", { room_type: roomType, message_type: "IMAGE" });
           }
+          const parent = index === 0 ? parentMessage : null;
           if (optimisticSending) {
-            addOptimisticMessage(objectKey, "IMAGE");
+            addOptimisticMessage(objectKey, "IMAGE", parent);
             return;
           }
 
-          const message = createOptimisticMessage(objectKey, "IMAGE");
+          const message = createOptimisticMessage(objectKey, "IMAGE", parent);
           trackPendingSend(message);
-          if (!socketRef.current?.publish({ content: objectKey, messageType: "IMAGE" })) {
+          if (
+            !socketRef.current?.publish(buildOutgoingMessage(objectKey, "IMAGE", parent?.id ?? null))
+          ) {
             clearPendingSend(message.localId);
           }
         });
@@ -626,9 +636,10 @@ export function useChatRoom(
     messages,
     loading,
     error,
-    hasMore: nextCursor != null,
+    hasMore,
     loadingOlder,
     loadOlder,
+    loadUntilMessage,
     markReadThrough,
     status,
     sending,

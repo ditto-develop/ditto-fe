@@ -138,7 +138,7 @@ export function createChatSocket(roomId: number, handlers: ChatSocketHandlers): 
           else if (payload.type === "QUIZ_CARD_REJECTED") handlers.onQuizCardRejected?.(payload);
           return;
         }
-        handlers.onMessage(payload);
+        handlers.onMessage(withParentMessage(payload));
       } catch {
         handlers.onError?.("수신 메시지를 해석하지 못했어요.");
       }
@@ -175,6 +175,11 @@ export function createChatSocket(roomId: number, handlers: ChatSocketHandlers): 
     },
     isConnected: () => client.connected,
   };
+}
+
+/** 답장 필드가 없는 프레임도 화면에서 undefined 분기가 없도록 null 로 맞춘다. */
+function withParentMessage(message: ChatMessage): ChatMessage {
+  return { ...message, parentMessage: message.parentMessage ?? null };
 }
 
 function buildConnectHeaders(): Record<string, string> {
@@ -252,7 +257,7 @@ export function createChatRoomsSocket(handlers: ChatRoomsSocketHandlers): ChatRo
           if (payload.type === "READ") handlers.onSelfRead?.(roomId, payload);
           return;
         }
-        handlers.onMessage(roomId, payload);
+        handlers.onMessage(roomId, withParentMessage(payload));
       } catch {
         handlers.onError?.("수신 메시지를 해석하지 못했어요.");
       }

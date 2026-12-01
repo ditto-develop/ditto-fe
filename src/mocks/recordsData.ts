@@ -225,6 +225,7 @@ function hintMessage(id: number, roomId: number, hint: QuizHintContent): ChatMes
     imageUrl: null,
     unreadCount: 0,
     createdAt: "2026-06-05 00:00:00",
+    parentMessage: null,
   };
 }
 
@@ -258,6 +259,7 @@ const QUIZ_MESSAGES: Record<number, ChatMessage[]> = {
       imageUrl: null,
       unreadCount: 0,
       createdAt: "2026-06-05 16:40:00",
+      parentMessage: null,
     },
   ],
   3: [

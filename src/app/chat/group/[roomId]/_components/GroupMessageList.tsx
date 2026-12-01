@@ -16,8 +16,13 @@ import {
   scrollListToBottom,
   useStayAtBottom,
 } from "@/features/chat/hooks/useStayAtBottom";
+import { useJumpToMessage } from "@/features/chat/hooks/useJumpToMessage";
 import { useKeepScrollOnPrepend } from "@/features/chat/hooks/useKeepScrollOnPrepend";
 import { useVisibleMessageRead } from "@/features/chat/hooks/useVisibleMessageRead";
+import type { MessageGestures } from "@/features/chat/hooks/useMessageActions";
+import type { LoadUntilResult } from "@/features/chat/hooks/useOlderMessages";
+import { toReplyPreview } from "@/features/chat/lib/chatReply";
+import { CHAT_UNKNOWN_SENDER_NICKNAME } from "@/features/chat/model/constants";
 import { isServerGeneratedMessage, parseQuizCard, parseQuizHint } from "@/features/chat/lib/quizMessage";
 import type { QuizDistributionResponse } from "@/features/records/model/types";
 import { RoomFirstHintCard } from "@/features/records/ui/RoomFirstHintCard";
@@ -47,6 +52,9 @@ interface GroupMessageListProps {
    * 서버 그룹 카드에는 둘 다 없다.
    */
   quizDistribution?: QuizDistributionResponse | null;
+  /** 말풍선 길게 누르기(메뉴)·왼쪽 밀기(답장). */
+  gesturesOf?: (message: ChatMessage) => MessageGestures;
+  onLoadUntilMessage: (messageId: number) => Promise<LoadUntilResult>;
 }
 
 /** `"성수 카페거리 외 2개"`. 선택지가 없으면 빈 문자열이라 호출부가 대체 문구를 쓴다. */
@@ -87,6 +95,8 @@ export function GroupMessageList({
   onVoteClick,
   onSenderClick,
   quizDistribution = null,
+  gesturesOf,
+  onLoadUntilMessage,
 }: GroupMessageListProps) {
   const listRef = useRef<HTMLDivElement>(null);
   const isInitialLoad = useRef(true);
@@ -116,6 +126,13 @@ export function GroupMessageList({
     messages[0]?.id ?? null,
     loadingOlder,
   );
+
+  const { highlightedMessageId, jumpToMessage } = useJumpToMessage(listRef, {
+    isLoaded: (messageId) => messages.some((message) => message.id === messageId),
+    isPrependPending,
+    loadUntilMessage: onLoadUntilMessage,
+    beginPrepend,
+  });
 
   // 새 메시지에서만 바닥으로 붙는다. 위로 스크롤해 과거를 불러온 직후에는 붙지 않는다.
   useEffect(() => {
@@ -238,7 +255,7 @@ export function GroupMessageList({
               key={message.id}
               messageId={message.id}
               isMine={isMine}
-              senderNickname={creator?.nickname ?? "알 수 없음"}
+              senderNickname={creator?.nickname ?? CHAT_UNKNOWN_SENDER_NICKNAME}
               senderAvatarUrl={creator?.profileImageUrl ?? null}
               // 투표 카드는 늘 한 장짜리다 — 연속 말풍선 묶음에 넣지 않는다.
               isFirstInGroup
@@ -280,7 +297,7 @@ export function GroupMessageList({
               key={message.id}
               messageId={message.id}
               isMine={myUserId !== null && closerId === myUserId}
-              senderNickname={closer?.nickname ?? "알 수 없음"}
+              senderNickname={closer?.nickname ?? CHAT_UNKNOWN_SENDER_NICKNAME}
               senderAvatarUrl={closer?.profileImageUrl ?? null}
               // 결과 카드도 늘 한 장짜리다 — 연속 말풍선 묶음에 넣지 않는다.
               isFirstInGroup
@@ -333,6 +350,7 @@ export function GroupMessageList({
         cardQuizId === null
           ? null
           : (quizDistribution?.items.find((item) => item.quizId === cardQuizId) ?? null);
+      const parent = message.parentMessage;
 
       items.push(
         <GroupMessageBubble
@@ -341,13 +359,25 @@ export function GroupMessageList({
           isMine={isMine}
           isFirstInGroup={isFirstInGroup}
           isLastInGroup={isLastInGroup}
-          senderNickname={sender?.nickname ?? "알 수 없음"}
+          senderNickname={sender?.nickname ?? CHAT_UNKNOWN_SENDER_NICKNAME}
           senderAvatarUrl={sender?.profileImageUrl ?? null}
           onImageClick={onImageClick}
           // 나간 회원은 memberById 에 없다 — 열 프로필이 없으니 누를 수 없게 둔다.
           onAvatarClick={sender && onSenderClick ? () => onSenderClick(sender) : undefined}
           quizOrder={quizItem?.order ?? null}
           quizMyChoiceId={quizItem?.myChoiceId ?? null}
+          quote={
+            parent && {
+              ...toReplyPreview(
+                parent,
+                myUserId,
+                senderOf(parent.senderId)?.nickname ?? CHAT_UNKNOWN_SENDER_NICKNAME,
+              ),
+              onClick: () => jumpToMessage(parent.id),
+            }
+          }
+          {...gesturesOf?.(message)}
+          isHighlighted={message.id === highlightedMessageId}
         />,
       );
 

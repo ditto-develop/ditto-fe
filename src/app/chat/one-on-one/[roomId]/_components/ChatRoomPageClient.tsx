@@ -18,6 +18,7 @@ import {
   CHAT_KEYBOARD_ANIMATION_MS,
   useChatKeyboardInset,
 } from "@/features/chat/hooks/useChatKeyboardInset";
+import { useMessageActions } from "@/features/chat/hooks/useMessageActions";
 import { useChatRoomMuteToggle } from "@/features/chat/hooks/useChatRoomMuteToggle";
 import { useSystemPeriod } from "@/features/system/hooks/useSystemPeriod";
 import { useRoomQuizCompare } from "@/features/records/hooks/useRoomQuizAnswers";
@@ -33,6 +34,7 @@ import { parseServerDateTime } from "@/shared/lib/serverDateTime";
 import { resolveStaticRouteParam } from "@/shared/lib/staticRouteParam";
 import { ChatRoomSkeleton } from "@/app/chat/_components/ChatRoomSkeleton";
 import { ChatImageViewer } from "@/app/chat/_components/ChatImageViewer";
+import { ChatMessageActionSheet } from "@/app/chat/_components/ChatMessageActionSheet";
 import { ChatRoomHeader } from "./ChatRoomHeader";
 import { MessageList } from "./MessageList";
 import { ChatInput } from "./ChatInput";
@@ -71,6 +73,7 @@ export function ChatRoomPageClient() {
     hasMore,
     loadingOlder,
     loadOlder,
+    loadUntilMessage,
     markReadThrough,
     status,
     sendText,
@@ -94,6 +97,7 @@ export function ChatRoomPageClient() {
   const { data: quizCompare, markSent } = useRoomQuizCompare(roomId, !roomEndedForQuiz);
 
   const counterpart = members[0] ?? null;
+  const partnerNickname = counterpart?.nickname ?? "상대방";
 
   // 신고 화면에서 돌아오면(`?member=`) 보던 상대 프로필을 다시 연다. 그룹 방과 같은 규칙이다.
   useEffect(() => {
@@ -131,6 +135,14 @@ export function ChatRoomPageClient() {
       ? "ENDED"
       : deriveRoomState(room, undefined, serverPeriod);
   const isEnded = roomState === "ENDED";
+  const canSendMessage = roomState === "OPEN";
+  const messageActions = useMessageActions({
+    canSendMessage,
+    myUserId,
+    nicknameOf: () => partnerNickname,
+    sendText,
+    sendImages,
+  });
   // 방이 끝나면 답변 비교도 닫힌다(서버도 7004 로 막는다). 끝나는 순간 다시 묻지 않고 숨긴다.
   useEffect(() => {
     if (isEnded) setRoomEndedForQuiz(true);
@@ -196,8 +208,6 @@ export function ChatRoomPageClient() {
     );
   }
 
-  const partnerNickname = counterpart?.nickname ?? "상대방";
-
   const endedMessage = getRoomEndedMessage({
     endedReason: endedBySystemMessage ? "USER_ENDED" : (room?.endedReason ?? null),
   });
@@ -259,6 +269,8 @@ export function ChatRoomPageClient() {
         quizOrderOf={(quizId) =>
           quizAnswers?.items.find((item) => item.quizId === quizId)?.order ?? null
         }
+        gesturesOf={messageActions.gesturesOf}
+        onLoadUntilMessage={loadUntilMessage}
       />
 
       {!isEnded && (
@@ -270,9 +282,10 @@ export function ChatRoomPageClient() {
             />
           )}
           <ChatInput
-            onSend={sendText}
-            onSendImages={sendImages}
-            disabled={roomState !== "OPEN"}
+            onSend={messageActions.sendText}
+            onSendImages={messageActions.sendImages}
+            disabled={!canSendMessage}
+            reply={messageActions.replyBar}
             quizAttachment={
               pendingQuiz
                 ? {
@@ -312,6 +325,14 @@ export function ChatRoomPageClient() {
       )}
 
       <ChatImageViewer imageUrl={viewerImageUrl} onClose={() => setViewerImageUrl(null)} />
+
+      {messageActions.isMenuOpen && (
+        <ChatMessageActionSheet
+          actions={messageActions.menuActions}
+          onSelect={messageActions.selectAction}
+          onClose={messageActions.closeMenu}
+        />
+      )}
 
       {isAnswersOpen && quizAnswers && (
         <RoomOneOnOneAnswersPage

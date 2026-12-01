@@ -31,12 +31,15 @@ import {
 import { RoomGroupAnswersPage } from "@/features/records/ui/RoomGroupAnswersPage";
 import { RoomQuizAttachmentPreview } from "@/features/records/ui/RoomQuizAttachmentPreview";
 import { useToast } from "@/context/ToastContext";
+import { useMessageActions } from "@/features/chat/hooks/useMessageActions";
 import { useChatRoomMuteToggle } from "@/features/chat/hooks/useChatRoomMuteToggle";
+import { CHAT_UNKNOWN_SENDER_NICKNAME } from "@/features/chat/model/constants";
 import { getMyMemberId } from "@/shared/lib/auth";
 import { parseServerDateTime } from "@/shared/lib/serverDateTime";
 import { resolveStaticRouteParam } from "@/shared/lib/staticRouteParam";
 import { ChatRoomSkeleton } from "@/app/chat/_components/ChatRoomSkeleton";
 import { ChatImageViewer } from "@/app/chat/_components/ChatImageViewer";
+import { ChatMessageActionSheet } from "@/app/chat/_components/ChatMessageActionSheet";
 import { GroupChatRoomHeader } from "./GroupChatRoomHeader";
 import { GroupMessageList } from "./GroupMessageList";
 import { GroupChatMenuBottomSheet } from "./GroupChatMenuBottomSheet";
@@ -105,6 +108,7 @@ export function GroupChatRoomPageClient() {
     hasMore,
     loadingOlder,
     loadOlder,
+    loadUntilMessage,
     markReadThrough,
     status,
     sendText,
@@ -167,6 +171,14 @@ export function GroupChatRoomPageClient() {
   const roomState = room ? deriveRoomState(room, undefined, serverPeriod) : "OPEN";
   const isEnded = roomState === "ENDED";
   const hasLeft = room?.hasLeft ?? false;
+  const canSendMessage = !hasLeft && roomState === "OPEN";
+  const messageActions = useMessageActions({
+    canSendMessage,
+    myUserId,
+    nicknameOf: (senderId) => memberById.get(senderId)?.nickname ?? CHAT_UNKNOWN_SENDER_NICKNAME,
+    sendText,
+    sendImages,
+  });
   // 방이 끝나면 답변 보기도 닫힌다(서버도 7004 로 막는다). 끝나는 순간 다시 묻지 않고 숨긴다.
   useEffect(() => {
     if (isEnded) setRoomEndedForQuiz(true);
@@ -370,14 +382,17 @@ export function GroupChatRoomPageClient() {
         onVoteClick={openVoteView}
         onSenderClick={setSelectedMember}
         quizDistribution={quizAnswers}
+        gesturesOf={messageActions.gesturesOf}
+        onLoadUntilMessage={loadUntilMessage}
       />
 
       {/* 나간 방은 읽기 전용이다. 입력창도 평가 버튼도 띄우지 않는다. */}
       {!isEnded && !hasLeft && (
         <ChatInput
-          onSend={sendText}
-          onSendImages={sendImages}
-          disabled={roomState !== "OPEN"}
+          onSend={messageActions.sendText}
+          onSendImages={messageActions.sendImages}
+          disabled={!canSendMessage}
+          reply={messageActions.replyBar}
           quizAttachment={
             pendingQuiz
               ? {
@@ -442,6 +457,14 @@ export function GroupChatRoomPageClient() {
       )}
 
       <ChatImageViewer imageUrl={viewerImageUrl} onClose={() => setViewerImageUrl(null)} />
+
+      {messageActions.isMenuOpen && (
+        <ChatMessageActionSheet
+          actions={messageActions.menuActions}
+          onSelect={messageActions.selectAction}
+          onClose={messageActions.closeMenu}
+        />
+      )}
 
       {isAnswersOpen && quizAnswers && (
         <RoomGroupAnswersPage

@@ -1,12 +1,20 @@
 "use client";
 
 import styled from "styled-components";
-import { selectableContent } from "@/shared/styles/selection";
 import { ChatImage } from "@/app/chat/_components/ChatImage";
 import { ChatMessageText } from "@/app/chat/_components/ChatMessageText";
+import { ChatReplyQuote } from "@/app/chat/_components/ChatReplyQuote";
+import { SwipeReplyIcon, swipeableRow } from "@/app/chat/_components/swipeReply";
+import type { ReplyQuote } from "@/app/chat/_components/ChatReplyQuote";
+import {
+  highlightedBubbleOutline,
+  imageReplyWidth,
+  messageHighlight,
+} from "@/app/chat/_components/messageHighlight";
 
 import { getSystemMessageText } from "@/features/chat";
 import type { ChatMessage, ChatOptimisticMessage } from "@/features/chat";
+import { useMessageGestures } from "@/features/chat/hooks/useMessageGestures";
 import { parseQuizCard, parseQuizHint } from "@/features/chat/lib/quizMessage";
 import { ChatQuizCardView } from "@/features/records/ui/ChatQuizCardView";
 import { RoomFirstHintCard } from "@/features/records/ui/RoomFirstHintCard";
@@ -25,6 +33,14 @@ interface MessageBubbleProps {
   onRetry?: () => void;
   /** 질문 카드의 문항 번호. 카드에는 없어 방 답변을 읽었을 때만 안다. */
   quizOrderOf?: (quizId: number) => number | null;
+  /** 답장이면 말풍선 맨 위에 그릴 인용. */
+  quote?: ReplyQuote | null;
+  /** 길게 누르면 메뉴를 연다. 메뉴를 열 수 없는 메시지는 비운다. */
+  onLongPress?: () => void;
+  /** 왼쪽으로 밀어 놓으면 답장한다. 답장할 수 없는 메시지는 비운다. */
+  onSwipeReply?: () => void;
+  /** 인용을 눌러 건너뛰어 온 원문이면 잠깐 칠한다. */
+  isHighlighted?: boolean;
 }
 
 function formatTime(date: string): string {
@@ -44,8 +60,18 @@ export function MessageBubble({
   onPartnerClick,
   onRetry,
   quizOrderOf,
+  quote = null,
+  onLongPress,
+  onSwipeReply,
+  isHighlighted = false,
 }: MessageBubbleProps) {
   const messageId = "id" in message ? message.id : undefined;
+  const { longPressHandlers, swipe } = useMessageGestures(onLongPress, onSwipeReply);
+  const rowProps = {
+    "data-chat-message-id": messageId,
+    "data-highlighted": isHighlighted || undefined,
+    ...swipe.bind,
+  };
 
   // SYSTEM 메시지는 좌우 구분 없이 가운데 안내로 표시한다.
   // content에는 문장이 아니라 사건 코드가 오므로 문구는 FE가 만든다.
@@ -72,7 +98,7 @@ export function MessageBubble({
   const deliveryStatus = "status" in message ? message.status : null;
   const unreadCount = "unreadCount" in message ? message.unreadCount : 0;
   const imageUrl = "imageUrl" in message ? message.imageUrl : null;
-  const body =
+  const messageBody =
     message.messageType === "IMAGE" ? (
       <ImageButton
         type="button"
@@ -90,6 +116,14 @@ export function MessageBubble({
     ) : (
       <BubbleText><ChatMessageText content={message.content} /></BubbleText>
     );
+  const body = (
+    <>
+      {quote && <ChatReplyQuote {...quote} />}
+      {messageBody}
+    </>
+  );
+  const isImageReply = message.messageType === "IMAGE" && quote !== null;
+  const isBareImage = message.messageType === "IMAGE" && quote === null;
 
   /*
    * 8.1 질문 카드(QUIZ_CARD). content 는 서버가 만든 카드 JSON 이다. 덧붙인 한마디는 바로 뒤 TEXT
@@ -109,20 +143,23 @@ export function MessageBubble({
   if (isMine) {
     if (quizCard) {
       return (
-        <SentRow data-chat-message-id={messageId}>
+        <SentRow {...rowProps}>
           <SentMeta>
             {unreadCount > 0 && (
               <TimeLabel aria-label={`안 읽은 사람 ${unreadCount}명`}>{unreadCount}</TimeLabel>
             )}
             <TimeLabel>{formatTime(message.createdAt)}</TimeLabel>
           </SentMeta>
-          <QuizStack $align="end">{quizCard}</QuizStack>
+          <QuizStack $align="end" data-cy="chat-bubble" {...longPressHandlers}>
+            {quizCard}
+          </QuizStack>
+          <SwipeReplyIcon offset={swipe.offset} />
         </SentRow>
       );
     }
 
     return (
-      <SentRow data-chat-message-id={messageId}>
+      <SentRow {...rowProps}>
         {deliveryStatus === "failed" ? (
           <FailureIcon aria-label="전송 실패">!</FailureIcon>
         ) : deliveryStatus === "sending" ? (
@@ -138,7 +175,10 @@ export function MessageBubble({
         <SentContent>
           <SentBubble
             $isFirstInGroup={isFirstInGroup}
-            $isImage={message.messageType === "IMAGE"}
+            $isBareImage={isBareImage}
+            $isImageReply={isImageReply}
+            data-cy="chat-bubble"
+            {...longPressHandlers}
           >
             {body}
           </SentBubble>
@@ -148,12 +188,13 @@ export function MessageBubble({
             </RetryButton>
           )}
         </SentContent>
+        <SwipeReplyIcon offset={swipe.offset} />
       </SentRow>
     );
   }
 
   return (
-    <ReceivedRow $isFirstInGroup={isFirstInGroup} data-chat-message-id={messageId}>
+    <ReceivedRow $isFirstInGroup={isFirstInGroup} {...rowProps}>
       {isFirstInGroup && (
         <AvatarSlot
           type="button"
@@ -168,11 +209,16 @@ export function MessageBubble({
         {isFirstInGroup && <NicknameLabel>{partnerNickname}</NicknameLabel>}
         <ReceivedBubbleRow>
           {quizCard ? (
-            <QuizStack $align="start">{quizCard}</QuizStack>
+            <QuizStack $align="start" data-cy="chat-bubble" {...longPressHandlers}>
+              {quizCard}
+            </QuizStack>
           ) : (
             <ReceivedBubble
               $isFirstInGroup={isFirstInGroup}
-              $isImage={message.messageType === "IMAGE"}
+              $isBareImage={isBareImage}
+              $isImageReply={isImageReply}
+              data-cy="chat-bubble"
+              {...longPressHandlers}
             >
               {body}
             </ReceivedBubble>
@@ -185,11 +231,14 @@ export function MessageBubble({
           )}
         </ReceivedBubbleRow>
       </ReceivedContainer>
+      <SwipeReplyIcon offset={swipe.offset} />
     </ReceivedRow>
   );
 }
 
 const SentRow = styled.div`
+  ${messageHighlight}
+  ${swipeableRow}
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
@@ -199,6 +248,8 @@ const SentRow = styled.div`
 `;
 
 const ReceivedRow = styled.div<{ $isFirstInGroup: boolean }>`
+  ${messageHighlight}
+  ${swipeableRow}
   display: flex;
   align-items: flex-start;
   gap: 12px;
@@ -272,26 +323,31 @@ const ReceivedBubbleRow = styled.div`
   gap: 8px;
 `;
 
-const SentBubble = styled.div<{ $isFirstInGroup: boolean; $isImage: boolean }>`
+/* 사진만 있는 말풍선은 투명하게 둔다. */
+type BubbleStyleProps = { $isFirstInGroup: boolean; $isBareImage: boolean; $isImageReply: boolean };
+
+const SentBubble = styled.div<BubbleStyleProps>`
   max-width: 255px;
-  background-color: ${({ $isImage }) =>
-    $isImage ? "transparent" : "var(--color-semantic-fill-strong)"};
+  background-color: ${({ $isBareImage }) =>
+    $isBareImage ? "transparent" : "var(--color-semantic-fill-strong)"};
   border-radius: ${({ $isFirstInGroup }) => ($isFirstInGroup ? "12px 0 12px 12px" : "12px")};
-  padding: ${({ $isImage }) => ($isImage ? "0" : "8px")};
+  padding: ${({ $isBareImage }) => ($isBareImage ? "0" : "8px")};
+  ${imageReplyWidth}
   overflow: hidden;
   word-break: break-word;
-  ${selectableContent}
+  ${highlightedBubbleOutline}
 `;
 
-const ReceivedBubble = styled.div<{ $isFirstInGroup: boolean; $isImage: boolean }>`
+const ReceivedBubble = styled.div<BubbleStyleProps>`
   max-width: 255px;
-  background-color: ${({ $isImage }) =>
-    $isImage ? "transparent" : "var(--color-semantic-static-white)"};
+  background-color: ${({ $isBareImage }) =>
+    $isBareImage ? "transparent" : "var(--color-semantic-static-white)"};
   border-radius: ${({ $isFirstInGroup }) => ($isFirstInGroup ? "0 12px 12px 12px" : "12px")};
-  padding: ${({ $isImage }) => ($isImage ? "0" : "8px")};
+  padding: ${({ $isBareImage }) => ($isBareImage ? "0" : "8px")};
+  ${imageReplyWidth}
   overflow: hidden;
   word-break: break-word;
-  ${selectableContent}
+  ${highlightedBubbleOutline}
 `;
 
 const BubbleText = styled.p`

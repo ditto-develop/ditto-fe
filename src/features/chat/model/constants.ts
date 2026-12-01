@@ -9,3 +9,6 @@ export const CHAT_IMAGE_MAX_COUNT = 10;
 
 /** 메시지 페이지 크기. BE 기본 30, 최대 100. */
 export const CHAT_PAGE_SIZE = 30;
+
+/** 보낸 사람 프로필을 못 찾을 때(나간 회원 등) 쓰는 이름. */
+export const CHAT_UNKNOWN_SENDER_NICKNAME = "알 수 없음";

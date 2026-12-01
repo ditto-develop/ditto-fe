@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, type RefObject } from "react";
 
 /**
  * 바닥에 붙어 있다고 볼 여유(px). 한 줄 높이보다 조금 크게 둔다 —
@@ -36,6 +36,21 @@ export function nextPinnedState(
   return wasPinned && el.scrollTop >= previousScrollTop;
 }
 
+/** 바닥에 붙어 있는지를 scroll 이벤트마다(remember) 기억한다. 처음에는 붙은 것으로 본다. */
+export function createPinTracker(
+  el: Pick<HTMLElement, "scrollHeight" | "scrollTop" | "clientHeight">,
+): { remember: () => void; isPinned: () => boolean } {
+  let pinned = true;
+  let lastScrollTop = el.scrollTop;
+  return {
+    remember: () => {
+      pinned = nextPinnedState(pinned, lastScrollTop, el);
+      lastScrollTop = el.scrollTop;
+    },
+    isPinned: () => pinned,
+  };
+}
+
 /** 채팅 목록만 바닥으로 내린다. scrollIntoView처럼 바깥 문서까지 움직이지 않는다. */
 export function scrollListToBottom(
   el: Pick<HTMLElement, "scrollHeight" | "scrollTop" | "scrollTo">,
@@ -66,24 +81,19 @@ export function scrollListToBottom(
  * 이벤트로 기억해 둔다.
  */
 export function useStayAtBottom(listRef: RefObject<HTMLElement | null>): void {
-  const pinnedRef = useRef(true);
-
   useEffect(() => {
     const el = listRef.current;
     if (!el) return;
 
-    let lastScrollTop = el.scrollTop;
-    const remember = () => {
-      pinnedRef.current = nextPinnedState(pinnedRef.current, lastScrollTop, el);
-      lastScrollTop = el.scrollTop;
-    };
-    remember();
-    el.addEventListener("scroll", remember, { passive: true });
+    const pin = createPinTracker(el);
+    el.addEventListener("scroll", pin.remember, { passive: true });
 
     let frame: number | null = null;
 
     const stick = () => {
-      if (!pinnedRef.current) return;
+      // 프로그램이 방금 옮긴 위치는 scroll 이벤트가 오기 전이라 아직 기억에 없다. 지금 위치로 다시 잰다.
+      pin.remember();
+      if (!pin.isPinned()) return;
       const target = listRef.current;
       if (!target) return;
       scrollListToBottom(target);
@@ -95,7 +105,7 @@ export function useStayAtBottom(listRef: RefObject<HTMLElement | null>): void {
     };
 
     const scheduleStick = () => {
-      if (frame !== null || !pinnedRef.current) return;
+      if (frame !== null || !pin.isPinned()) return;
       frame = window.requestAnimationFrame(runScheduledStick);
     };
 
@@ -132,7 +142,7 @@ export function useStayAtBottom(listRef: RefObject<HTMLElement | null>): void {
       .catch(() => undefined);
 
     return () => {
-      el.removeEventListener("scroll", remember);
+      el.removeEventListener("scroll", pin.remember);
       el.removeEventListener("load", stick, true);
       el.removeEventListener("error", stick, true);
       observer?.disconnect();

@@ -11,8 +11,12 @@ import {
   scrollListToBottom,
   useStayAtBottom,
 } from "@/features/chat/hooks/useStayAtBottom";
+import { useJumpToMessage } from "@/features/chat/hooks/useJumpToMessage";
 import { useKeepScrollOnPrepend } from "@/features/chat/hooks/useKeepScrollOnPrepend";
 import { useVisibleMessageRead } from "@/features/chat/hooks/useVisibleMessageRead";
+import type { MessageGestures } from "@/features/chat/hooks/useMessageActions";
+import type { LoadUntilResult } from "@/features/chat/hooks/useOlderMessages";
+import { toReplyPreview } from "@/features/chat/lib/chatReply";
 import { MessageBubble } from "./MessageBubble";
 import { RoomNoticeCard } from "./RoomNoticeCard";
 
@@ -33,6 +37,9 @@ interface MessageListProps {
   onRetrySend?: (localId: string) => void;
   /** 질문 카드의 문항 번호(방 답변을 읽었을 때만). 8.1. */
   quizOrderOf?: (quizId: number) => number | null;
+  /** 말풍선 길게 누르기(메뉴)·왼쪽 밀기(답장). */
+  gesturesOf?: (message: ChatMessage) => MessageGestures;
+  onLoadUntilMessage: (messageId: number) => Promise<LoadUntilResult>;
 }
 
 const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
@@ -96,6 +103,8 @@ export function MessageList({
   onPartnerClick,
   onRetrySend,
   quizOrderOf,
+  gesturesOf,
+  onLoadUntilMessage,
 }: MessageListProps) {
   const listRef = useRef<HTMLDivElement>(null);
   const isInitialLoad = useRef(true);
@@ -126,6 +135,13 @@ export function MessageList({
     messages[0]?.id ?? null,
     loadingOlder,
   );
+
+  const { highlightedMessageId, jumpToMessage } = useJumpToMessage(listRef, {
+    isLoaded: (messageId) => messages.some((message) => message.id === messageId),
+    isPrependPending,
+    loadUntilMessage: onLoadUntilMessage,
+    beginPrepend,
+  });
 
   useEffect(() => {
     const latest: ChatMessage | ChatOptimisticMessage | undefined =
@@ -253,14 +269,14 @@ export function MessageList({
         isCenteredMessage(next) ||
         !isSameDay(toDate(next.createdAt), messageDate);
 
+      const parent = message.parentMessage;
+      const isOptimistic = isOptimisticMessage(message);
+
       items.push(
         <MessageBubble
           key={key}
           message={message}
-          isMine={
-            isOptimisticMessage(message) ||
-            (myUserId !== null && message.senderId === myUserId)
-          }
+          isMine={isOptimistic || (myUserId !== null && message.senderId === myUserId)}
           isFirstInGroup={isFirstInGroup}
           isLastInGroup={isLastInGroup}
           partnerAvatarUrl={partnerAvatarUrl}
@@ -268,9 +284,15 @@ export function MessageList({
           onImageClick={onImageClick}
           onPartnerClick={onPartnerClick}
           quizOrderOf={quizOrderOf}
-          onRetry={
-            isOptimisticMessage(message) ? () => onRetrySend?.(message.localId) : undefined
+          onRetry={isOptimistic ? () => onRetrySend?.(message.localId) : undefined}
+          quote={
+            parent && {
+              ...toReplyPreview(parent, myUserId, partnerNickname),
+              onClick: () => jumpToMessage(parent.id),
+            }
           }
+          {...(isOptimistic ? undefined : gesturesOf?.(message))}
+          isHighlighted={!isOptimistic && message.id === highlightedMessageId}
         />,
       );
 

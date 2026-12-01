@@ -1,0 +1,141 @@
+{
+  "messages": [
+    {
+      "id": 34,
+      "roomId": 1,
+      "senderId": 2,
+      "messageType": "IMAGE",
+      "content": "chat/1/mock-reply-image",
+      "imageUrl": "/assets/avatar/f2.png",
+      "unreadCount": 0,
+      "createdAt": "2026-06-05 17:04:00",
+      "parentMessage": {
+        "id": 5,
+        "senderId": 1,
+        "messageType": "TEXT",
+        "content": "혹시 성수 쪽 좋아하세요? 가 보고 싶은 전시가 있어요.",
+        "imageUrl": null
+      }
+    },
+    {
+      "id": 33,
+      "roomId": 1,
+      "senderId": 1,
+      "messageType": "TEXT",
+      "content": "저도 후추요. 이름이 귀여워서요 ㅎㅎ",
+      "imageUrl": null,
+      "unreadCount": 0,
+      "createdAt": "2026-06-05 17:03:00",
+      "parentMessage": {
+        "id": 26,
+        "senderId": 2,
+        "messageType": "QUIZ_CARD",
+        "content": "{\"quizId\":4202,\"question\":\"반려견 이름을 짓는다면?\",\"choices\":[{\"choiceId\":42021,\"content\":\"후추\"},{\"choiceId\":42022,\"content\":\"소금\"}],\"senderChoiceId\":42021,\"peerChoiceId\":42021,\"hintQuestion\":\"그 이름엔 어떤 사연이 있어요?\"}",
+        "imageUrl": null
+      }
+    },
+    {
+      "id": 32,
+      "roomId": 1,
+      "senderId": 2,
+      "messageType": "TEXT",
+      "content": "사진 분위기 너무 좋네요. 어디예요?",
+      "imageUrl": null,
+      "unreadCount": 0,
+      "createdAt": "2026-06-05 17:02:00",
+      "parentMessage": {
+        "id": 29,
+        "senderId": 1,
+        "messageType": "IMAGE",
+        "content": "chat/1/mock-object-key",
+        "imageUrl": "/assets/avatar/m3.png"
+      }
+    },
+    {
+      "id": 31,
+      "roomId": 1,
+      "senderId": 2,
+      "messageType": "TEXT",
+      "content": "토요일 오후 괜찮아요!",
+      "imageUrl": null,
+      "unreadCount": 0,
+      "createdAt": "2026-06-05 17:01:00",
+      "parentMessage": {
+        "id": 28,
+        "senderId": 1,
+        "messageType": "TEXT",
+        "content": "반갑습니다! 주말에 시간 괜찮으세요?",
+        "imageUrl": null
+      }
+    },
+    {
+      "id": 30,
+      "roomId": 1,
+      "senderId": 2,
+      "messageType": "TEXT",
+      "content": "안녕하세요, 반가워요!",
+      "imageUrl": null,
+      "unreadCount": 0,
+      "createdAt": "2026-06-05 17:00:00",
+      "parentMessage": null
+    },
+    {
+      "id": 29,
+      "roomId": 1,
+      "senderId": 1,
+      "messageType": "IMAGE",
+      "content": "chat/1/mock-object-key",
+      "imageUrl": "/assets/avatar/m3.png",
+      "unreadCount": 0,
+      "createdAt": "2026-06-05 16:58:00",
+      "parentMessage": null
+    },
+    {
+      "id": 28,
+      "roomId": 1,
+      "senderId": 1,
+      "messageType": "TEXT",
+      "content": "반갑습니다! 주말에 시간 괜찮으세요?",
+      "imageUrl": null,
+      "unreadCount": 0,
+      "createdAt": "2026-06-05 16:55:00",
+      "parentMessage": null
+    },
+    {
+      "id": 26,
+      "roomId": 1,
+      "senderId": 2,
+      "messageType": "QUIZ_CARD",
+      "content": "{\"quizId\":4202,\"question\":\"반려견 이름을 짓는다면?\",\"choices\":[{\"choiceId\":42021,\"content\":\"후추\"},{\"choiceId\":42022,\"content\":\"소금\"}],\"senderChoiceId\":42021,\"peerChoiceId\":42021,\"hintQuestion\":\"그 이름엔 어떤 사연이 있어요?\"}",
+      "imageUrl": null,
+      "unreadCount": 0,
+      "createdAt": "2026-06-05 16:40:00",
+      "parentMessage": null
+    }
+  ],
+  "nextCursor": 26,
+  "archive": [
+    {
+      "id": 6,
+      "roomId": 1,
+      "senderId": 2,
+      "messageType": "TEXT",
+      "content": "좋아요, 한 번도 안 가 봤어요!",
+      "imageUrl": null,
+      "unreadCount": 0,
+      "createdAt": "2026-06-05 09:12:00",
+      "parentMessage": null
+    },
+    {
+      "id": 5,
+      "roomId": 1,
+      "senderId": 1,
+      "messageType": "TEXT",
+      "content": "혹시 성수 쪽 좋아하세요? 가 보고 싶은 전시가 있어요.",
+      "imageUrl": null,
+      "unreadCount": 0,
+      "createdAt": "2026-06-05 09:10:00",
+      "parentMessage": null
+    }
+  ]
+}
