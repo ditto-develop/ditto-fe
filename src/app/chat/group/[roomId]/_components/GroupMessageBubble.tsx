@@ -12,8 +12,7 @@ import {
   messageHighlight,
 } from "@/app/chat/_components/messageHighlight";
 import type { ChatMessage } from "@/features/chat";
-import { useLongPress } from "@/shared/hooks/useLongPress";
-import { useSwipeLeftAction } from "@/shared/hooks/useSwipeLeftAction";
+import { useMessageGestures } from "@/features/chat/hooks/useMessageGestures";
 import { parseQuizCard } from "@/features/chat/lib/quizMessage";
 import { ChatQuizCardView } from "@/features/records/ui/ChatQuizCardView";
 
@@ -66,8 +65,7 @@ export function GroupMessageBubble({
   onSwipeReply,
   isHighlighted = false,
 }: GroupMessageBubbleProps) {
-  const longPressHandlers = useLongPress(onLongPress);
-  const swipe = useSwipeLeftAction(onSwipeReply);
+  const { longPressHandlers, swipe } = useMessageGestures(onLongPress, onSwipeReply);
   const rowProps = {
     "data-chat-message-id": message.id,
     "data-highlighted": isHighlighted || undefined,

@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useRef } from "react";
 import type { MouseEvent, PointerEvent } from "react";
 
+import { hasMovedBeyondSlop } from "@/shared/lib/gestureSlop";
+
 /** 이만큼 누르고 있으면 길게 누른 것으로 본다. */
 const LONG_PRESS_DELAY_MS = 500;
-/** 누른 채 이만큼 움직이면 스크롤로 보고 취소한다. */
-const MOVE_TOLERANCE_PX = 10;
 
 export type LongPressHandlers = {
   onPointerDown: (event: PointerEvent) => void;
@@ -24,7 +24,11 @@ export type LongPressHandlers = {
  * 눌리지 않게 한다. 안드로이드 웹뷰는 길게 누르면 contextmenu 도 보내는데, 이미 불렀으면 다시 부르지 않는다.
  * onLongPress 가 없으면 아무것도 하지 않는다.
  */
-export function useLongPress(onLongPress: (() => void) | undefined): LongPressHandlers {
+export function useLongPress(onLongPress: (() => void) | undefined): {
+  handlers: LongPressHandlers;
+  /** 기다리던 길게 누르기를 취소한다. 밀기가 시작될 때 부른다. */
+  cancel: () => void;
+} {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const startRef = useRef<{ x: number; y: number } | null>(null);
   const firedRef = useRef(false);
@@ -56,8 +60,7 @@ export function useLongPress(onLongPress: (() => void) | undefined): LongPressHa
     (event: PointerEvent) => {
       const start = startRef.current;
       if (!start) return;
-      const moved = Math.hypot(event.clientX - start.x, event.clientY - start.y);
-      if (moved > MOVE_TOLERANCE_PX) cancel();
+      if (hasMovedBeyondSlop(event.clientX - start.x, event.clientY - start.y)) cancel();
     },
     [cancel],
   );
@@ -82,12 +85,15 @@ export function useLongPress(onLongPress: (() => void) | undefined): LongPressHa
   }, []);
 
   return {
-    onPointerDown,
-    onPointerMove,
-    onPointerUp: cancel,
-    onPointerCancel: cancel,
-    onPointerLeave: cancel,
-    onContextMenu,
-    onClickCapture,
+    handlers: {
+      onPointerDown,
+      onPointerMove,
+      onPointerUp: cancel,
+      onPointerCancel: cancel,
+      onPointerLeave: cancel,
+      onContextMenu,
+      onClickCapture,
+    },
+    cancel,
   };
 }

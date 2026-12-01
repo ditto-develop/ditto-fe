@@ -9,8 +9,9 @@ import {
 } from "@/shared/hooks/useSwipeLeftAction";
 
 describe("decideSwipeDirection", () => {
-  it("조금 움직여서는 정하지 않는다", () => {
+  it("조금 움직여서는 정하지 않는다(길게 누르기와 같은 기준)", () => {
     expect(decideSwipeDirection(-6, 4)).toBe("undecided");
+    expect(decideSwipeDirection(-8, -6)).toBe("undecided");
   });
 
   it("왼쪽으로 더 많이 움직이면 밀기다", () => {
@@ -44,5 +45,11 @@ describe("swipeProgress", () => {
     expect(swipeProgress(0)).toBe(0);
     expect(swipeProgress(SWIPE_THRESHOLD_PX / 2)).toBe(0.5);
     expect(swipeProgress(SWIPE_MAX_PX)).toBe(1);
+  });
+
+  it("startAt 전에는 0 이고 거기서부터 문턱까지 채운다", () => {
+    expect(swipeProgress(20, 40)).toBe(0);
+    expect(swipeProgress(50, 40)).toBe(0.5);
+    expect(swipeProgress(SWIPE_THRESHOLD_PX, 40)).toBe(1);
   });
 });

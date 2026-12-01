@@ -14,11 +14,10 @@ import {
 
 import { getSystemMessageText } from "@/features/chat";
 import type { ChatMessage, ChatOptimisticMessage } from "@/features/chat";
+import { useMessageGestures } from "@/features/chat/hooks/useMessageGestures";
 import { parseQuizCard, parseQuizHint } from "@/features/chat/lib/quizMessage";
 import { ChatQuizCardView } from "@/features/records/ui/ChatQuizCardView";
 import { RoomFirstHintCard } from "@/features/records/ui/RoomFirstHintCard";
-import { useLongPress } from "@/shared/hooks/useLongPress";
-import { useSwipeLeftAction } from "@/shared/hooks/useSwipeLeftAction";
 import { RoomNoticeCard } from "./RoomNoticeCard";
 
 interface MessageBubbleProps {
@@ -67,8 +66,7 @@ export function MessageBubble({
   isHighlighted = false,
 }: MessageBubbleProps) {
   const messageId = "id" in message ? message.id : undefined;
-  const longPressHandlers = useLongPress(onLongPress);
-  const swipe = useSwipeLeftAction(onSwipeReply);
+  const { longPressHandlers, swipe } = useMessageGestures(onLongPress, onSwipeReply);
   const rowProps = {
     "data-chat-message-id": messageId,
     "data-highlighted": isHighlighted || undefined,
