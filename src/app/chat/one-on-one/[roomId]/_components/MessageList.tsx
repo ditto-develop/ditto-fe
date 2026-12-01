@@ -269,13 +269,13 @@ export function MessageList({
         !isSameDay(toDate(next.createdAt), messageDate);
 
       const parent = message.parentMessage;
-      const sentMessage = isOptimisticMessage(message) ? null : message;
+      const isOptimistic = isOptimisticMessage(message);
 
       items.push(
         <MessageBubble
           key={key}
           message={message}
-          isMine={!sentMessage || (myUserId !== null && sentMessage.senderId === myUserId)}
+          isMine={isOptimistic || (myUserId !== null && message.senderId === myUserId)}
           isFirstInGroup={isFirstInGroup}
           isLastInGroup={isLastInGroup}
           partnerAvatarUrl={partnerAvatarUrl}
@@ -283,16 +283,15 @@ export function MessageList({
           onImageClick={onImageClick}
           onPartnerClick={onPartnerClick}
           quizOrderOf={quizOrderOf}
-          // 낙관적 메시지의 key 는 localId 다.
-          onRetry={sentMessage ? undefined : () => onRetrySend?.(key)}
+          onRetry={isOptimistic ? () => onRetrySend?.(message.localId) : undefined}
           quote={
             parent && {
               ...toReplyPreview(parent, myUserId, partnerNickname),
               onClick: () => jumpToMessage(parent.id),
             }
           }
-          onLongPress={sentMessage ? longPressHandlerOf?.(sentMessage) : undefined}
-          isHighlighted={sentMessage !== null && sentMessage.id === highlightedMessageId}
+          onLongPress={isOptimistic ? undefined : longPressHandlerOf?.(message)}
+          isHighlighted={!isOptimistic && message.id === highlightedMessageId}
         />,
       );
 

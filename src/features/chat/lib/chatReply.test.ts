@@ -44,23 +44,23 @@ describe("toReplyPreview", () => {
   it("글은 본문을 미리보기로 쓰고 썸네일이 없다", () => {
     expect(toReplyPreview(parent("TEXT", "주말에 봐요"), 1, "수민")).toEqual({
       header: "수민에게 답장",
-      preview: "주말에 봐요",
+      previewText: "주말에 봐요",
       thumbnailUrl: null,
     });
   });
 
   it("사진은 '사진'과 썸네일, 질문 카드는 문항이다", () => {
     expect(toReplyPreview(parent("IMAGE", "chat/1/key"), 1, "수민")).toMatchObject({
-      preview: "사진",
+      previewText: "사진",
       thumbnailUrl: "https://s3/9",
     });
-    expect(toReplyPreview(parent("QUIZ_CARD", QUIZ_CARD_CONTENT), 1, "수민").preview).toBe(
+    expect(toReplyPreview(parent("QUIZ_CARD", QUIZ_CARD_CONTENT), 1, "수민").previewText).toBe(
       "반려견 이름을 짓는다면?",
     );
   });
 
   it("읽지 못한 카드 JSON 을 그대로 보이지 않는다", () => {
-    expect(toReplyPreview(parent("QUIZ_CARD", "{broken"), 1, "수민").preview).toBe("질문");
+    expect(toReplyPreview(parent("QUIZ_CARD", "{broken"), 1, "수민").previewText).toBe("질문");
   });
 
   it("내 메시지에 답하면 '나에게 답장', 모르는 사람은 넘겨받은 대체 이름을 쓴다", () => {

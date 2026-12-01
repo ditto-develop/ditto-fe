@@ -86,8 +86,7 @@ export function useStayAtBottom(listRef: RefObject<HTMLElement | null>): void {
     if (!el) return;
 
     const pin = createPinTracker(el);
-    const remember = pin.remember;
-    el.addEventListener("scroll", remember, { passive: true });
+    el.addEventListener("scroll", pin.remember, { passive: true });
 
     let frame: number | null = null;
 
@@ -143,7 +142,7 @@ export function useStayAtBottom(listRef: RefObject<HTMLElement | null>): void {
       .catch(() => undefined);
 
     return () => {
-      el.removeEventListener("scroll", remember);
+      el.removeEventListener("scroll", pin.remember);
       el.removeEventListener("load", stick, true);
       el.removeEventListener("error", stick, true);
       observer?.disconnect();

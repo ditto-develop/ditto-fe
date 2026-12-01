@@ -173,7 +173,7 @@ export function GroupChatRoomPageClient() {
   const hasLeft = room?.hasLeft ?? false;
   const canSendMessage = !hasLeft && roomState === "OPEN";
   const messageActions = useMessageActions({
-    canReply: canSendMessage,
+    canSendMessage,
     myUserId,
     nicknameOf: (senderId) => memberById.get(senderId)?.nickname ?? CHAT_UNKNOWN_SENDER_NICKNAME,
     sendText,
@@ -393,7 +393,6 @@ export function GroupChatRoomPageClient() {
           onSendImages={messageActions.sendImages}
           disabled={!canSendMessage}
           reply={messageActions.replyBar}
-          onReplyClose={messageActions.clearReply}
           quizAttachment={
             pendingQuiz
               ? {
@@ -459,7 +458,7 @@ export function GroupChatRoomPageClient() {
 
       <ChatImageViewer imageUrl={viewerImageUrl} onClose={() => setViewerImageUrl(null)} />
 
-      {messageActions.longPressedMessage && (
+      {messageActions.isMenuOpen && (
         <ChatMessageActionSheet
           actions={messageActions.menuActions}
           onSelect={messageActions.selectAction}

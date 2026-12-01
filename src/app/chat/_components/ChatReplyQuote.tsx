@@ -5,13 +5,11 @@ import styled from "styled-components";
 import type { ChatReplyPreview } from "@/features/chat/lib/chatReply";
 import { Divider } from "@/shared/ui";
 
-export type ChatReplyQuoteProps = ChatReplyPreview & {
-  /** 누르면 원문으로 건너뛴다. */
-  onClick: () => void;
-};
+/** 말풍선 속 인용 데이터. 누르면 원문으로 건너뛴다. */
+export type ReplyQuote = ChatReplyPreview & { onClick: () => void };
 
 /** 답장 말풍선 맨 위의 인용. 원문 미리보기 아래에 구분선을 긋고 답장 본문이 이어진다. */
-export function ChatReplyQuote({ header, preview, thumbnailUrl, onClick }: ChatReplyQuoteProps) {
+export function ChatReplyQuote({ header, previewText, thumbnailUrl, onClick }: ReplyQuote) {
   return (
     <>
       <QuoteButton
@@ -22,7 +20,7 @@ export function ChatReplyQuote({ header, preview, thumbnailUrl, onClick }: ChatR
       >
         <QuoteText>
           <QuoteHeader>{header}</QuoteHeader>
-          <QuotePreview>{preview}</QuotePreview>
+          <QuotePreview>{previewText}</QuotePreview>
         </QuoteText>
         {thumbnailUrl && <QuoteThumbnail src={thumbnailUrl} alt="" />}
       </QuoteButton>

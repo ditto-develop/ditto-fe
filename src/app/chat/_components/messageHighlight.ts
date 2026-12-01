@@ -25,9 +25,19 @@ export const messageHighlight = css`
   }
 `;
 
-/** 내 말풍선은 띠와 같은 색이라 띠만으로는 안 보인다. 강조하는 동안 말풍선 테두리도 그린다. */
-export const highlightedBubbleOutline = css<{ $highlighted?: boolean }>`
-  box-shadow: ${({ $highlighted }) =>
-    $highlighted ? "0 0 0 var(--spacing-2px) var(--color-semantic-line-normal-strong)" : "none"};
+/**
+ * 강조된 줄 안의 말풍선에 테두리를 그린다. 내 말풍선은 띠와 같은 색이라 띠만으로는 안 보여서
+ * 1:1·그룹의 내 말풍선·상대 말풍선 모두에 건다.
+ */
+export const highlightedBubbleOutline = css`
   transition: box-shadow 0.3s ease-out;
+
+  [data-highlighted] & {
+    box-shadow: 0 0 0 var(--spacing-2px) var(--color-semantic-line-normal-strong);
+  }
+`;
+
+/** 답장 사진 말풍선은 폭을 사진에 맞춘다. 인용 글이 말풍선을 넓히면 사진 옆이 빈다. */
+export const imageReplyWidth = css<{ $isImageReply: boolean }>`
+  ${({ $isImageReply }) => $isImageReply && "width: min-content;"}
 `;

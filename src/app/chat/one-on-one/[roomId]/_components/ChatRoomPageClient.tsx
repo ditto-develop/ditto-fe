@@ -137,7 +137,7 @@ export function ChatRoomPageClient() {
   const isEnded = roomState === "ENDED";
   const canSendMessage = roomState === "OPEN";
   const messageActions = useMessageActions({
-    canReply: canSendMessage,
+    canSendMessage,
     myUserId,
     nicknameOf: () => partnerNickname,
     sendText,
@@ -286,7 +286,6 @@ export function ChatRoomPageClient() {
             onSendImages={messageActions.sendImages}
             disabled={!canSendMessage}
             reply={messageActions.replyBar}
-            onReplyClose={messageActions.clearReply}
             quizAttachment={
               pendingQuiz
                 ? {
@@ -327,7 +326,7 @@ export function ChatRoomPageClient() {
 
       <ChatImageViewer imageUrl={viewerImageUrl} onClose={() => setViewerImageUrl(null)} />
 
-      {messageActions.longPressedMessage && (
+      {messageActions.isMenuOpen && (
         <ChatMessageActionSheet
           actions={messageActions.menuActions}
           onSelect={messageActions.selectAction}

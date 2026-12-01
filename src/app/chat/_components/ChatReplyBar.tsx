@@ -2,22 +2,18 @@
 
 import styled from "styled-components";
 
-import type { ChatReplyPreview } from "@/features/chat/lib/chatReply";
+import type { ReplyBarState } from "@/features/chat/lib/chatReply";
 import { Icon } from "@/shared/ui";
 
-type ChatReplyBarProps = ChatReplyPreview & {
-  onClose: () => void;
-};
-
 /** 입력창 바로 위에 붙는 답장 대상. ×로 떼면 평소 입력창으로 돌아간다. */
-export function ChatReplyBar({ header, preview, thumbnailUrl, onClose }: ChatReplyBarProps) {
+export function ChatReplyBar({ header, previewText, thumbnailUrl, onClose }: ReplyBarState) {
   return (
     <Bar data-cy="chat-reply-bar">
       <TextColumn>
         <Header>{header}</Header>
-        <Preview>{preview}</Preview>
+        <Preview>{previewText}</Preview>
       </TextColumn>
-      {thumbnailUrl && <Thumbnail src={thumbnailUrl} alt="" />}
+      {thumbnailUrl && <Thumbnail src={thumbnailUrl} alt="" data-cy="chat-reply-bar-thumbnail" />}
       <CloseButton
         type="button"
         aria-label="답장 취소"

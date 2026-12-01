@@ -22,9 +22,12 @@ export type ChatMessageAction = "reply" | "copy";
 /** 답장 바와 말풍선 속 인용이 같이 그리는 원문 요약. */
 export type ChatReplyPreview = {
   header: string;
-  preview: string;
+  previewText: string;
   thumbnailUrl: string | null;
 };
+
+/** 입력창 위 답장 바. 바뀔 때마다 입력창에 포커스를 주려고 원문 id 를 함께 둔다. */
+export type ReplyBarState = ChatReplyPreview & { messageId: number; onClose: () => void };
 
 function isQuotableMessage(message: Pick<ChatMessage, "messageType" | "senderId">): boolean {
   return message.senderId !== null && QUOTABLE_TYPES.includes(message.messageType);
@@ -60,7 +63,7 @@ export function toReplyPreview(
 ): ChatReplyPreview {
   return {
     header: getReplyHeader(parent.senderId, myUserId, senderNickname),
-    preview: getReplyPreviewText(parent),
+    previewText: getReplyPreviewText(parent),
     thumbnailUrl: parent.messageType === "IMAGE" ? parent.imageUrl : null,
   };
 }

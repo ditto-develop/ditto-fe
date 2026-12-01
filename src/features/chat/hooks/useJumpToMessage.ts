@@ -11,7 +11,7 @@ const MAX_FIND_FRAMES = 30;
 
 type JumpOptions = {
   isLoaded: (messageId: number) => boolean;
-  /** 위로 스크롤로 과거를 붙이는 중이면 이번 이동은 건너뛴다. */
+  /** 과거를 붙이는 중(위로 스크롤이든 이전 이동이든)이면 이번 이동은 건너뛴다. */
   isPrependPending: () => boolean;
   loadUntilMessage: (messageId: number) => Promise<LoadUntilResult>;
   /** 과거를 붙이기 전에 읽던 자리를 잡아 둔다(useKeepScrollOnPrepend.beginPrepend). */
@@ -30,7 +30,6 @@ export function useJumpToMessage(
   const [highlightedMessageId, setHighlightedMessageId] = useState<number | null>(null);
   const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const findFrameRef = useRef<number | null>(null);
-  const fetchingRef = useRef(false);
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -80,7 +79,7 @@ export function useJumpToMessage(
 
   const jumpToMessage = useCallback(
     (messageId: number) => {
-      if (fetchingRef.current || isPrependPending()) return;
+      if (isPrependPending()) return;
       if (findFrameRef.current !== null) cancelAnimationFrame(findFrameRef.current);
 
       if (isLoaded(messageId)) {
@@ -88,17 +87,12 @@ export function useJumpToMessage(
         return;
       }
 
-      fetchingRef.current = true;
       beginPrepend();
-      void loadUntilMessage(messageId)
-        .then((result) => {
-          if (!mountedRef.current || result === "busy") return;
-          if (result === "found") scrollAndHighlightWhenRendered(messageId);
-          else showNotFound();
-        })
-        .finally(() => {
-          fetchingRef.current = false;
-        });
+      void loadUntilMessage(messageId).then((result) => {
+        if (!mountedRef.current || result === "busy") return;
+        if (result === "found") scrollAndHighlightWhenRendered(messageId);
+        else showNotFound();
+      });
     },
     [beginPrepend, isLoaded, isPrependPending, loadUntilMessage, scrollAndHighlightWhenRendered, showNotFound],
   );

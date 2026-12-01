@@ -17,7 +17,7 @@ type ChatMessageActionSheetProps = {
   onClose: () => void;
 };
 
-/** 말풍선을 길게 누르면 뜨는 메뉴. 배치는 대화방 메뉴(ChatMenuBottomSheet)를 따랐고 색·간격은 토큰으로 다시 썼다. */
+/** 말풍선을 길게 누르면 뜨는 메뉴. 배치는 ChatMenuBottomSheet 를 따른다. */
 export function ChatMessageActionSheet({ actions, onSelect, onClose }: ChatMessageActionSheetProps) {
   // 열려 있는 동안만 마운트된다. OS 뒤로가기로도 닫히게 한다.
   useBackClose(true, onClose);

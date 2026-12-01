@@ -4,8 +4,12 @@ import styled from "styled-components";
 import { ChatImage } from "@/app/chat/_components/ChatImage";
 import { ChatMessageText } from "@/app/chat/_components/ChatMessageText";
 import { ChatReplyQuote } from "@/app/chat/_components/ChatReplyQuote";
-import type { ChatReplyQuoteProps } from "@/app/chat/_components/ChatReplyQuote";
-import { highlightedBubbleOutline, messageHighlight } from "@/app/chat/_components/messageHighlight";
+import type { ReplyQuote } from "@/app/chat/_components/ChatReplyQuote";
+import {
+  highlightedBubbleOutline,
+  imageReplyWidth,
+  messageHighlight,
+} from "@/app/chat/_components/messageHighlight";
 import type { ChatMessage } from "@/features/chat";
 import { useLongPress } from "@/shared/hooks/useLongPress";
 import { parseQuizCard } from "@/features/chat/lib/quizMessage";
@@ -29,7 +33,7 @@ interface GroupMessageBubbleProps {
   quizOrder?: number | null;
   quizMyChoiceId?: number | null;
   /** 답장이면 말풍선 맨 위에 그릴 인용. */
-  quote?: ChatReplyQuoteProps | null;
+  quote?: ReplyQuote | null;
   /** 길게 누르면 메뉴를 연다. 메뉴를 열 수 없는 메시지는 비운다. */
   onLongPress?: () => void;
   /** 인용을 눌러 건너뛰어 온 원문이면 잠깐 칠한다. */
@@ -134,7 +138,6 @@ export function GroupMessageBubble({
         <SentBubble
           $isFirstInGroup={isFirstInGroup}
           $isImageReply={isImageReply}
-          $highlighted={isHighlighted}
           data-cy="chat-bubble"
           {...longPressHandlers}
         >
@@ -173,7 +176,6 @@ export function GroupMessageBubble({
             <ReceivedBubble
               $isFirstInGroup={isFirstInGroup}
               $isImageReply={isImageReply}
-              $highlighted={isHighlighted}
               data-cy="chat-bubble"
               {...longPressHandlers}
             >
@@ -269,8 +271,7 @@ const ReceivedBubbleRow = styled.div`
   gap: 8px;
 `;
 
-/* 답장 사진은 폭을 사진에 맞춘다. 인용 글이 말풍선을 넓히면 사진 옆이 빈다. */
-type BubbleStyleProps = { $isFirstInGroup: boolean; $isImageReply: boolean; $highlighted: boolean };
+type BubbleStyleProps = { $isFirstInGroup: boolean; $isImageReply: boolean };
 
 const SentBubble = styled.div<BubbleStyleProps>`
   max-width: 240px;
@@ -278,7 +279,7 @@ const SentBubble = styled.div<BubbleStyleProps>`
   border-radius: ${({ $isFirstInGroup }) =>
     $isFirstInGroup ? "12px 0 12px 12px" : "12px"};
   padding: 8px;
-  ${({ $isImageReply }) => $isImageReply && "width: min-content;"}
+  ${imageReplyWidth}
   word-break: break-word;
   ${highlightedBubbleOutline}
 `;
@@ -289,7 +290,7 @@ const ReceivedBubble = styled.div<BubbleStyleProps>`
   border-radius: ${({ $isFirstInGroup }) =>
     $isFirstInGroup ? "0 12px 12px 12px" : "12px"};
   padding: 8px;
-  ${({ $isImageReply }) => $isImageReply && "width: min-content;"}
+  ${imageReplyWidth}
   word-break: break-word;
   ${highlightedBubbleOutline}
 `;

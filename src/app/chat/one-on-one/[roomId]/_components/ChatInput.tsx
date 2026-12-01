@@ -14,7 +14,7 @@ import { CHAT_KEYBOARD_ANIMATION_MS } from "@/features/chat/hooks/useChatKeyboar
 import { useToast } from "@/context/ToastContext";
 import { AlertModal, Icon } from "@/shared/ui";
 import { ChatReplyBar } from "@/app/chat/_components/ChatReplyBar";
-import type { ReplyBarState } from "@/features/chat/hooks/useMessageActions";
+import type { ReplyBarState } from "@/features/chat/lib/chatReply";
 
 /**
  * 8.1 "질문 보내기" 로 입력창 위에 붙인 문항(Figma 3279:35005). 붙어 있는 동안은
@@ -35,7 +35,6 @@ interface ChatInputProps {
   quizAttachment?: ChatInputQuizAttachment | null;
   /** 답장 대상. 붙는 순간 입력창에 포커스를 준다. 질문 카드를 보내도 떼지 않는다. */
   reply?: ReplyBarState | null;
-  onReplyClose?: () => void;
 }
 
 /** BE가 code 0001로 거절하는 상한과 동일하게 맞춘다. */
@@ -48,7 +47,6 @@ export function ChatInput({
   disabled,
   quizAttachment,
   reply,
-  onReplyClose,
 }: ChatInputProps) {
   const [value, setValue] = useState("");
   const [sending, setSending] = useState(false);
@@ -152,14 +150,7 @@ export function ChatInput({
       {hasForbiddenWord && (
         <InputWarning role="status">채팅 내 금칙어가 있습니다.</InputWarning>
       )}
-      {reply && onReplyClose && (
-        <ChatReplyBar
-          header={reply.header}
-          preview={reply.preview}
-          thumbnailUrl={reply.thumbnailUrl}
-          onClose={onReplyClose}
-        />
-      )}
+      {reply && <ChatReplyBar {...reply} />}
       {quizAttachment?.preview}
       <FieldWrapper>
         {onSendImages && !quizAttachment && (
