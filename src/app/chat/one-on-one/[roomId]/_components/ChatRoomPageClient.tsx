@@ -18,13 +18,8 @@ import {
   CHAT_KEYBOARD_ANIMATION_MS,
   useChatKeyboardInset,
 } from "@/features/chat/hooks/useChatKeyboardInset";
-import { useChatReply } from "@/features/chat/hooks/useChatReply";
+import { useMessageActions } from "@/features/chat/hooks/useMessageActions";
 import { useChatRoomMuteToggle } from "@/features/chat/hooks/useChatRoomMuteToggle";
-import {
-  getReplyHeader,
-  getReplyPreviewText,
-  getReplyThumbnailUrl,
-} from "@/features/chat/lib/chatReply";
 import { useSystemPeriod } from "@/features/system/hooks/useSystemPeriod";
 import { useRoomQuizCompare } from "@/features/records/hooks/useRoomQuizAnswers";
 import { formatPairSummary, toRoomQuizMembers } from "@/features/records/lib/roomAnswers";
@@ -102,6 +97,7 @@ export function ChatRoomPageClient() {
   const { data: quizCompare, markSent } = useRoomQuizCompare(roomId, !roomEndedForQuiz);
 
   const counterpart = members[0] ?? null;
+  const partnerNickname = counterpart?.nickname ?? "상대방";
 
   // 신고 화면에서 돌아오면(`?member=`) 보던 상대 프로필을 다시 연다. 그룹 방과 같은 규칙이다.
   useEffect(() => {
@@ -139,8 +135,14 @@ export function ChatRoomPageClient() {
       ? "ENDED"
       : deriveRoomState(room, undefined, serverPeriod);
   const isEnded = roomState === "ENDED";
-  // 입력창을 쓸 수 있을 때만 답장할 수 있다. 방이 끝나면 붙어 있던 답장도 뗀다.
-  const reply = useChatReply(!isEnded && roomState === "OPEN");
+  const canSendMessage = roomState === "OPEN";
+  const messageActions = useMessageActions({
+    canReply: canSendMessage,
+    myUserId,
+    nicknameOf: () => partnerNickname,
+    sendText,
+    sendImages,
+  });
   // 방이 끝나면 답변 비교도 닫힌다(서버도 7004 로 막는다). 끝나는 순간 다시 묻지 않고 숨긴다.
   useEffect(() => {
     if (isEnded) setRoomEndedForQuiz(true);
@@ -170,16 +172,6 @@ export function ChatRoomPageClient() {
     markSent(quizId);
     setPendingQuiz(null);
     if (result === "duplicate") showToast("이미 올라온 질문이에요.", "error");
-  };
-
-  const handleSendText = async (content: string) => {
-    await sendText(content, reply.replyTarget);
-    reply.clearReply();
-  };
-
-  const handleSendImages = async (files: File[]) => {
-    await sendImages(files, reply.replyTarget);
-    reply.clearReply();
   };
 
   const handleEndChat = async () => {
@@ -215,8 +207,6 @@ export function ChatRoomPageClient() {
       </PageContainer>
     );
   }
-
-  const partnerNickname = counterpart?.nickname ?? "상대방";
 
   const endedMessage = getRoomEndedMessage({
     endedReason: endedBySystemMessage ? "USER_ENDED" : (room?.endedReason ?? null),
@@ -279,9 +269,8 @@ export function ChatRoomPageClient() {
         quizOrderOf={(quizId) =>
           quizAnswers?.items.find((item) => item.quizId === quizId)?.order ?? null
         }
-        longPressHandlerOf={reply.longPressHandlerOf}
+        longPressHandlerOf={messageActions.longPressHandlerOf}
         onLoadUntilMessage={loadUntilMessage}
-        onQuoteNotFound={() => showToast("원문을 찾을 수 없어요.", "error")}
       />
 
       {!isEnded && (
@@ -293,20 +282,11 @@ export function ChatRoomPageClient() {
             />
           )}
           <ChatInput
-            onSend={handleSendText}
-            onSendImages={handleSendImages}
-            disabled={roomState !== "OPEN"}
-            reply={
-              reply.replyTarget
-                ? {
-                    messageId: reply.replyTarget.id,
-                    header: getReplyHeader(reply.replyTarget.senderId, myUserId, partnerNickname),
-                    preview: getReplyPreviewText(reply.replyTarget),
-                    thumbnailUrl: getReplyThumbnailUrl(reply.replyTarget),
-                    onClose: reply.clearReply,
-                  }
-                : null
-            }
+            onSend={messageActions.sendText}
+            onSendImages={messageActions.sendImages}
+            disabled={!canSendMessage}
+            reply={messageActions.replyBar}
+            onReplyClose={messageActions.clearReply}
             quizAttachment={
               pendingQuiz
                 ? {
@@ -347,11 +327,11 @@ export function ChatRoomPageClient() {
 
       <ChatImageViewer imageUrl={viewerImageUrl} onClose={() => setViewerImageUrl(null)} />
 
-      {reply.menuMessage && (
+      {messageActions.longPressedMessage && (
         <ChatMessageActionSheet
-          actions={reply.menuActions}
-          onSelect={reply.selectAction}
-          onClose={reply.closeMenu}
+          actions={messageActions.menuActions}
+          onSelect={messageActions.selectAction}
+          onClose={messageActions.closeMenu}
         />
       )}
 

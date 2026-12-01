@@ -4,8 +4,8 @@ import styled from "styled-components";
 import { ChatImage } from "@/app/chat/_components/ChatImage";
 import { ChatMessageText } from "@/app/chat/_components/ChatMessageText";
 import { ChatReplyQuote } from "@/app/chat/_components/ChatReplyQuote";
-import type { ChatMessageQuote } from "@/app/chat/_components/ChatReplyQuote";
-import { messageHighlight } from "@/app/chat/_components/messageHighlight";
+import type { ChatReplyQuoteProps } from "@/app/chat/_components/ChatReplyQuote";
+import { highlightedBubbleOutline, messageHighlight } from "@/app/chat/_components/messageHighlight";
 import type { ChatMessage } from "@/features/chat";
 import { useLongPress } from "@/shared/hooks/useLongPress";
 import { parseQuizCard } from "@/features/chat/lib/quizMessage";
@@ -29,7 +29,7 @@ interface GroupMessageBubbleProps {
   quizOrder?: number | null;
   quizMyChoiceId?: number | null;
   /** 답장이면 말풍선 맨 위에 그릴 인용. */
-  quote?: ChatMessageQuote | null;
+  quote?: ChatReplyQuoteProps | null;
   /** 길게 누르면 메뉴를 연다. 메뉴를 열 수 없는 메시지는 비운다. */
   onLongPress?: () => void;
   /** 인용을 눌러 건너뛰어 온 원문이면 잠깐 칠한다. */
@@ -59,7 +59,7 @@ export function GroupMessageBubble({
 }: GroupMessageBubbleProps) {
   const longPressHandlers = useLongPress(onLongPress);
   // IMAGE는 content가 S3 key라 그대로 그리면 안 된다. 표시는 항상 imageUrl을 쓴다.
-  const content =
+  const messageBody =
     message.messageType === "IMAGE" ? (
       <ImageButton
         type="button"
@@ -75,19 +75,13 @@ export function GroupMessageBubble({
     ) : (
       <BubbleText><ChatMessageText content={message.content} /></BubbleText>
     );
-  const body = quote ? (
+  const body = (
     <>
-      <ChatReplyQuote
-        header={quote.header}
-        preview={quote.preview}
-        thumbnailUrl={quote.thumbnailUrl}
-        onClick={quote.onClick}
-      />
-      {content}
+      {quote && <ChatReplyQuote {...quote} />}
+      {messageBody}
     </>
-  ) : (
-    content
   );
+  const isImageReply = message.messageType === "IMAGE" && quote !== null;
 
   /*
    * 8.1 질문 카드(QUIZ_CARD) — 문항 + 인원 칩 + 힌트 질문 한 줄(Figma 그룹 카드 3273:37755 · 3273:37774).
@@ -109,11 +103,7 @@ export function GroupMessageBubble({
   if (isMine) {
     if (quizCard) {
       return (
-        <SentRow
-          data-chat-message-id={message.id}
-          $highlighted={isHighlighted}
-          data-highlighted={isHighlighted || undefined}
-        >
+        <SentRow data-chat-message-id={message.id} data-highlighted={isHighlighted || undefined}>
           <SentMeta>
             {message.unreadCount > 0 && (
               <TimeLabel aria-label={`안 읽은 사람 ${message.unreadCount}명`}>
@@ -130,11 +120,7 @@ export function GroupMessageBubble({
     }
 
     return (
-      <SentRow
-        data-chat-message-id={message.id}
-        $highlighted={isHighlighted}
-        data-highlighted={isHighlighted || undefined}
-      >
+      <SentRow data-chat-message-id={message.id} data-highlighted={isHighlighted || undefined}>
         {(
           <SentMeta>
             {message.unreadCount > 0 && (
@@ -145,7 +131,13 @@ export function GroupMessageBubble({
             <TimeLabel>{formatTime(message.createdAt)}</TimeLabel>
           </SentMeta>
         )}
-        <SentBubble $isFirstInGroup={isFirstInGroup} data-cy="chat-bubble" {...longPressHandlers}>
+        <SentBubble
+          $isFirstInGroup={isFirstInGroup}
+          $isImageReply={isImageReply}
+          $highlighted={isHighlighted}
+          data-cy="chat-bubble"
+          {...longPressHandlers}
+        >
           {body}
         </SentBubble>
       </SentRow>
@@ -155,7 +147,6 @@ export function GroupMessageBubble({
   return (
     <ReceivedRow
       $isFirstInGroup={isFirstInGroup}
-      $highlighted={isHighlighted}
       data-highlighted={isHighlighted || undefined}
       data-chat-message-id={message.id}
     >
@@ -179,7 +170,13 @@ export function GroupMessageBubble({
               {quizCard}
             </QuizStack>
           ) : (
-            <ReceivedBubble $isFirstInGroup={isFirstInGroup} data-cy="chat-bubble" {...longPressHandlers}>
+            <ReceivedBubble
+              $isFirstInGroup={isFirstInGroup}
+              $isImageReply={isImageReply}
+              $highlighted={isHighlighted}
+              data-cy="chat-bubble"
+              {...longPressHandlers}
+            >
               {body}
             </ReceivedBubble>
           )}
@@ -205,7 +202,7 @@ const QuizStack = styled.div<{ $align: "start" | "end" }>`
   max-width: var(--space-64);
 `;
 
-const SentRow = styled.div<{ $highlighted: boolean }>`
+const SentRow = styled.div`
   ${messageHighlight}
   display: flex;
   align-items: flex-end;
@@ -215,7 +212,7 @@ const SentRow = styled.div<{ $highlighted: boolean }>`
   width: 100%;
 `;
 
-const ReceivedRow = styled.div<{ $isFirstInGroup: boolean; $highlighted: boolean }>`
+const ReceivedRow = styled.div<{ $isFirstInGroup: boolean }>`
   ${messageHighlight}
   display: flex;
   align-items: flex-start;
@@ -272,22 +269,29 @@ const ReceivedBubbleRow = styled.div`
   gap: 8px;
 `;
 
-const SentBubble = styled.div<{ $isFirstInGroup: boolean }>`
+/* 답장 사진은 폭을 사진에 맞춘다. 인용 글이 말풍선을 넓히면 사진 옆이 빈다. */
+type BubbleStyleProps = { $isFirstInGroup: boolean; $isImageReply: boolean; $highlighted: boolean };
+
+const SentBubble = styled.div<BubbleStyleProps>`
   max-width: 240px;
   background-color: var(--color-semantic-fill-strong);
   border-radius: ${({ $isFirstInGroup }) =>
     $isFirstInGroup ? "12px 0 12px 12px" : "12px"};
   padding: 8px;
+  ${({ $isImageReply }) => $isImageReply && "width: min-content;"}
   word-break: break-word;
+  ${highlightedBubbleOutline}
 `;
 
-const ReceivedBubble = styled.div<{ $isFirstInGroup: boolean }>`
+const ReceivedBubble = styled.div<BubbleStyleProps>`
   max-width: 255px;
   background-color: var(--color-semantic-static-white);
   border-radius: ${({ $isFirstInGroup }) =>
     $isFirstInGroup ? "0 12px 12px 12px" : "12px"};
   padding: 8px;
+  ${({ $isImageReply }) => $isImageReply && "width: min-content;"}
   word-break: break-word;
+  ${highlightedBubbleOutline}
 `;
 
 const BubbleText = styled.p`

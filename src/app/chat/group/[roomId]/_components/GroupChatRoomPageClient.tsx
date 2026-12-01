@@ -31,13 +31,9 @@ import {
 import { RoomGroupAnswersPage } from "@/features/records/ui/RoomGroupAnswersPage";
 import { RoomQuizAttachmentPreview } from "@/features/records/ui/RoomQuizAttachmentPreview";
 import { useToast } from "@/context/ToastContext";
-import { useChatReply } from "@/features/chat/hooks/useChatReply";
+import { useMessageActions } from "@/features/chat/hooks/useMessageActions";
 import { useChatRoomMuteToggle } from "@/features/chat/hooks/useChatRoomMuteToggle";
-import {
-  getReplyHeader,
-  getReplyPreviewText,
-  getReplyThumbnailUrl,
-} from "@/features/chat/lib/chatReply";
+import { CHAT_UNKNOWN_SENDER_NICKNAME } from "@/features/chat/model/constants";
 import { getMyMemberId } from "@/shared/lib/auth";
 import { parseServerDateTime } from "@/shared/lib/serverDateTime";
 import { resolveStaticRouteParam } from "@/shared/lib/staticRouteParam";
@@ -175,8 +171,14 @@ export function GroupChatRoomPageClient() {
   const roomState = room ? deriveRoomState(room, undefined, serverPeriod) : "OPEN";
   const isEnded = roomState === "ENDED";
   const hasLeft = room?.hasLeft ?? false;
-  // 입력창을 쓸 수 있을 때만 답장할 수 있다. 방이 끝나거나 나가면 붙어 있던 답장도 뗀다.
-  const reply = useChatReply(!isEnded && !hasLeft && roomState === "OPEN");
+  const canSendMessage = !hasLeft && roomState === "OPEN";
+  const messageActions = useMessageActions({
+    canReply: canSendMessage,
+    myUserId,
+    nicknameOf: (senderId) => memberById.get(senderId)?.nickname ?? CHAT_UNKNOWN_SENDER_NICKNAME,
+    sendText,
+    sendImages,
+  });
   // 방이 끝나면 답변 보기도 닫힌다(서버도 7004 로 막는다). 끝나는 순간 다시 묻지 않고 숨긴다.
   useEffect(() => {
     if (isEnded) setRoomEndedForQuiz(true);
@@ -266,16 +268,6 @@ export function GroupChatRoomPageClient() {
     markSent(quizId);
     setPendingQuiz(null);
     if (result === "duplicate") showToast("이미 올라온 질문이에요.", "error");
-  };
-
-  const handleSendText = async (content: string) => {
-    await sendText(content, reply.replyTarget);
-    reply.clearReply();
-  };
-
-  const handleSendImages = async (files: File[]) => {
-    await sendImages(files, reply.replyTarget);
-    reply.clearReply();
   };
 
   const handleLeave = async () => {
@@ -390,32 +382,18 @@ export function GroupChatRoomPageClient() {
         onVoteClick={openVoteView}
         onSenderClick={setSelectedMember}
         quizDistribution={quizAnswers}
-        longPressHandlerOf={reply.longPressHandlerOf}
+        longPressHandlerOf={messageActions.longPressHandlerOf}
         onLoadUntilMessage={loadUntilMessage}
-        onQuoteNotFound={() => showToast("원문을 찾을 수 없어요.", "error")}
       />
 
       {/* 나간 방은 읽기 전용이다. 입력창도 평가 버튼도 띄우지 않는다. */}
       {!isEnded && !hasLeft && (
         <ChatInput
-          onSend={handleSendText}
-          onSendImages={handleSendImages}
-          disabled={roomState !== "OPEN"}
-          reply={
-            reply.replyTarget
-              ? {
-                  messageId: reply.replyTarget.id,
-                  header: getReplyHeader(
-                    reply.replyTarget.senderId,
-                    myUserId,
-                    memberById.get(reply.replyTarget.senderId)?.nickname ?? "알 수 없음",
-                  ),
-                  preview: getReplyPreviewText(reply.replyTarget),
-                  thumbnailUrl: getReplyThumbnailUrl(reply.replyTarget),
-                  onClose: reply.clearReply,
-                }
-              : null
-          }
+          onSend={messageActions.sendText}
+          onSendImages={messageActions.sendImages}
+          disabled={!canSendMessage}
+          reply={messageActions.replyBar}
+          onReplyClose={messageActions.clearReply}
           quizAttachment={
             pendingQuiz
               ? {
@@ -481,11 +459,11 @@ export function GroupChatRoomPageClient() {
 
       <ChatImageViewer imageUrl={viewerImageUrl} onClose={() => setViewerImageUrl(null)} />
 
-      {reply.menuMessage && (
+      {messageActions.longPressedMessage && (
         <ChatMessageActionSheet
-          actions={reply.menuActions}
-          onSelect={reply.selectAction}
-          onClose={reply.closeMenu}
+          actions={messageActions.menuActions}
+          onSelect={messageActions.selectAction}
+          onClose={messageActions.closeMenu}
         />
       )}
 

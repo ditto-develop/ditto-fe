@@ -14,7 +14,7 @@ import { CHAT_KEYBOARD_ANIMATION_MS } from "@/features/chat/hooks/useChatKeyboar
 import { useToast } from "@/context/ToastContext";
 import { AlertModal, Icon } from "@/shared/ui";
 import { ChatReplyBar } from "@/app/chat/_components/ChatReplyBar";
-import type { ChatReplyBarProps } from "@/app/chat/_components/ChatReplyBar";
+import type { ReplyBarState } from "@/features/chat/hooks/useMessageActions";
 
 /**
  * 8.1 "질문 보내기" 로 입력창 위에 붙인 문항(Figma 3279:35005). 붙어 있는 동안은
@@ -27,16 +27,15 @@ export type ChatInputQuizAttachment = {
   onSend: (content: string) => Promise<void>;
 };
 
-/** 답장 대상. 붙는 순간 입력창에 포커스를 준다. 질문 카드를 보내도 떼지 않는다(카드는 답장이 될 수 없다). */
-export type ChatInputReply = ChatReplyBarProps & { messageId: number };
-
 interface ChatInputProps {
   onSend: (content: string) => Promise<void>;
   /** 이미지 첨부. 미지정 시 첨부 버튼을 숨긴다. */
   onSendImages?: (files: File[]) => Promise<void>;
   disabled?: boolean;
   quizAttachment?: ChatInputQuizAttachment | null;
-  reply?: ChatInputReply | null;
+  /** 답장 대상. 붙는 순간 입력창에 포커스를 준다. 질문 카드를 보내도 떼지 않는다. */
+  reply?: ReplyBarState | null;
+  onReplyClose?: () => void;
 }
 
 /** BE가 code 0001로 거절하는 상한과 동일하게 맞춘다. */
@@ -49,6 +48,7 @@ export function ChatInput({
   disabled,
   quizAttachment,
   reply,
+  onReplyClose,
 }: ChatInputProps) {
   const [value, setValue] = useState("");
   const [sending, setSending] = useState(false);
@@ -152,12 +152,12 @@ export function ChatInput({
       {hasForbiddenWord && (
         <InputWarning role="status">채팅 내 금칙어가 있습니다.</InputWarning>
       )}
-      {reply && (
+      {reply && onReplyClose && (
         <ChatReplyBar
           header={reply.header}
           preview={reply.preview}
           thumbnailUrl={reply.thumbnailUrl}
-          onClose={reply.onClose}
+          onClose={onReplyClose}
         />
       )}
       {quizAttachment?.preview}

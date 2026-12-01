@@ -2,25 +2,21 @@
 
 import styled from "styled-components";
 
+import type { ChatReplyPreview } from "@/features/chat/lib/chatReply";
 import { Divider } from "@/shared/ui";
 
-export type ChatMessageQuote = {
-  /** "수민에게 답장" / "나에게 답장" */
-  header: string;
-  preview: string;
-  thumbnailUrl: string | null;
+export type ChatReplyQuoteProps = ChatReplyPreview & {
   /** 누르면 원문으로 건너뛴다. */
-  onClick?: () => void;
+  onClick: () => void;
 };
 
 /** 답장 말풍선 맨 위의 인용. 원문 미리보기 아래에 구분선을 긋고 답장 본문이 이어진다. */
-export function ChatReplyQuote({ header, preview, thumbnailUrl, onClick }: ChatMessageQuote) {
+export function ChatReplyQuote({ header, preview, thumbnailUrl, onClick }: ChatReplyQuoteProps) {
   return (
     <>
       <QuoteButton
         type="button"
         onClick={onClick}
-        disabled={!onClick}
         aria-label={`${header}, 원문 보기`}
         data-cy="chat-reply-quote"
       >
@@ -45,10 +41,6 @@ const QuoteButton = styled.button`
   background: none;
   text-align: left;
   cursor: pointer;
-
-  &:disabled {
-    cursor: default;
-  }
 `;
 
 const QuoteText = styled.span`

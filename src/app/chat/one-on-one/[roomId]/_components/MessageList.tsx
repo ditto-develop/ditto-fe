@@ -14,11 +14,8 @@ import {
 import { useJumpToMessage } from "@/features/chat/hooks/useJumpToMessage";
 import { useKeepScrollOnPrepend } from "@/features/chat/hooks/useKeepScrollOnPrepend";
 import { useVisibleMessageRead } from "@/features/chat/hooks/useVisibleMessageRead";
-import {
-  getReplyHeader,
-  getReplyPreviewText,
-  getReplyThumbnailUrl,
-} from "@/features/chat/lib/chatReply";
+import type { LoadUntilResult } from "@/features/chat/hooks/useOlderMessages";
+import { toReplyPreview } from "@/features/chat/lib/chatReply";
 import { MessageBubble } from "./MessageBubble";
 import { RoomNoticeCard } from "./RoomNoticeCard";
 
@@ -41,9 +38,7 @@ interface MessageListProps {
   quizOrderOf?: (quizId: number) => number | null;
   /** 말풍선 길게 누르기(답장·복사 메뉴). 메뉴를 열 수 없는 메시지면 undefined. */
   longPressHandlerOf?: (message: ChatMessage) => (() => void) | undefined;
-  /** 답장 원문이 나올 때까지 과거를 붙인다. */
-  onLoadUntilMessage: (messageId: number) => Promise<boolean>;
-  onQuoteNotFound: () => void;
+  onLoadUntilMessage: (messageId: number) => Promise<LoadUntilResult>;
 }
 
 const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
@@ -109,7 +104,6 @@ export function MessageList({
   quizOrderOf,
   longPressHandlerOf,
   onLoadUntilMessage,
-  onQuoteNotFound,
 }: MessageListProps) {
   const listRef = useRef<HTMLDivElement>(null);
   const isInitialLoad = useRef(true);
@@ -143,9 +137,9 @@ export function MessageList({
 
   const { highlightedMessageId, jumpToMessage } = useJumpToMessage(listRef, {
     isLoaded: (messageId) => messages.some((message) => message.id === messageId),
+    isPrependPending,
     loadUntilMessage: onLoadUntilMessage,
     beginPrepend,
-    onNotFound: onQuoteNotFound,
   });
 
   useEffect(() => {
@@ -275,15 +269,13 @@ export function MessageList({
         !isSameDay(toDate(next.createdAt), messageDate);
 
       const parent = message.parentMessage;
+      const sentMessage = isOptimisticMessage(message) ? null : message;
 
       items.push(
         <MessageBubble
           key={key}
           message={message}
-          isMine={
-            isOptimisticMessage(message) ||
-            (myUserId !== null && message.senderId === myUserId)
-          }
+          isMine={!sentMessage || (myUserId !== null && sentMessage.senderId === myUserId)}
           isFirstInGroup={isFirstInGroup}
           isLastInGroup={isLastInGroup}
           partnerAvatarUrl={partnerAvatarUrl}
@@ -291,21 +283,16 @@ export function MessageList({
           onImageClick={onImageClick}
           onPartnerClick={onPartnerClick}
           quizOrderOf={quizOrderOf}
-          onRetry={
-            isOptimisticMessage(message) ? () => onRetrySend?.(message.localId) : undefined
-          }
+          // 낙관적 메시지의 key 는 localId 다.
+          onRetry={sentMessage ? undefined : () => onRetrySend?.(key)}
           quote={
-            parent
-              ? {
-                  header: getReplyHeader(parent.senderId, myUserId, partnerNickname),
-                  preview: getReplyPreviewText(parent),
-                  thumbnailUrl: getReplyThumbnailUrl(parent),
-                  onClick: () => jumpToMessage(parent.id),
-                }
-              : null
+            parent && {
+              ...toReplyPreview(parent, myUserId, partnerNickname),
+              onClick: () => jumpToMessage(parent.id),
+            }
           }
-          onLongPress={isOptimisticMessage(message) ? undefined : longPressHandlerOf?.(message)}
-          isHighlighted={!isOptimisticMessage(message) && message.id === highlightedMessageId}
+          onLongPress={sentMessage ? longPressHandlerOf?.(sentMessage) : undefined}
+          isHighlighted={sentMessage !== null && sentMessage.id === highlightedMessageId}
         />,
       );
 

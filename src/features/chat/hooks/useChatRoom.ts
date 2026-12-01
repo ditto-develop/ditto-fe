@@ -4,16 +4,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   getChatMessages,
-  getChatMessagesFrom,
   getChatRooms,
   markChatRoomRead,
   uploadChatImages,
 } from "@/features/chat/api/chatApi";
 import { trackEvent } from "@/shared/lib/analytics";
 import type { ChatRoomType } from "@/shared/lib/analytics";
-import { buildOutgoingMessage, fetchMessagesUntil } from "@/features/chat/lib/chatReply";
+import { buildOutgoingMessage } from "@/features/chat/lib/chatReply";
 import { createChatSocket, type ChatSocket } from "@/features/chat/lib/chatSocket";
 import { isServerGeneratedMessage, parseQuizCard } from "@/features/chat/lib/quizMessage";
+import { useOlderMessages, type LoadUntilResult } from "@/features/chat/hooks/useOlderMessages";
 import { useReconnectOnResume } from "@/features/chat/hooks/useReconnectOnResume";
 import { deriveRoomState } from "@/features/chat/lib/roomState";
 import { getSystemPeriod } from "@/features/system/api/systemStateApi";
@@ -69,11 +69,7 @@ type UseChatRoomResult = {
   hasMore: boolean;
   loadingOlder: boolean;
   loadOlder: () => Promise<void>;
-  /**
-   * 답장 원문이 나올 때까지 과거를 이어 붙인다(fromMessageId 구간 조회). 이미 있으면 바로 true.
-   * 붙이는 동안 loadingOlder 가 켜져 목록의 스크롤 보정(useKeepScrollOnPrepend)이 그대로 돈다.
-   */
-  loadUntilMessage: (messageId: number) => Promise<boolean>;
+  loadUntilMessage: (messageId: number) => Promise<LoadUntilResult>;
   /** 화면에 실제로 노출된 마지막 메시지까지만 서버 읽음 커서를 올린다. */
   markReadThrough: (messageId: number) => void;
   status: ChatConnectionStatus;
@@ -147,12 +143,16 @@ export function useChatRoom(
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [nextCursor, setNextCursor] = useState<number | null>(null);
-  const [loadingOlder, setLoadingOlder] = useState(false);
   const [status, setStatus] = useState<ChatConnectionStatus>("idle");
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [optimisticMessages, setOptimisticMessages] = useState<ChatOptimisticMessage[]>([]);
+  const appendOlder = useCallback(
+    (older: ChatMessage[]) => setMessages((previous) => mergeAscending(previous, older)),
+    [],
+  );
+  const { hasMore, loadingOlder, loadOlder, loadUntilMessage, resetOlderCursor } =
+    useOlderMessages(roomId, messages[0]?.id, appendOlder);
 
   const socketRef = useRef<ChatSocket | null>(null);
   const latestIdRef = useRef<number>(0);
@@ -419,7 +419,7 @@ export function useChatRoom(
         // 응답은 최신 먼저라 역순으로 뒤집어 오름차순으로 만든다.
         const ascending = [...page.messages].reverse();
         setMessages(ascending);
-        setNextCursor(page.nextCursor);
+        resetOlderCursor(page.nextCursor);
         latestIdRef.current = ascending.length > 0 ? ascending[ascending.length - 1].id : 0;
       })
       .catch(() => {
@@ -432,7 +432,7 @@ export function useChatRoom(
     return () => {
       active = false;
     };
-  }, [roomId]);
+  }, [resetOlderCursor, roomId]);
 
   // 실시간 연결
   useEffect(() => {
@@ -480,44 +480,6 @@ export function useChatRoom(
       });
     },
     [roomId],
-  );
-
-  const loadOlder = useCallback(async () => {
-    if (nextCursor == null || loadingOlder) return;
-
-    setLoadingOlder(true);
-    try {
-      const page = await getChatMessages(roomId, nextCursor);
-      setMessages((previous) => mergeAscending(previous, page.messages));
-      setNextCursor(page.nextCursor);
-    } catch {
-      // 위로 스크롤 실패는 조용히 넘긴다. 다음 스크롤에서 다시 시도된다.
-    } finally {
-      setLoadingOlder(false);
-    }
-  }, [loadingOlder, nextCursor, roomId]);
-
-  const loadUntilMessage = useCallback(
-    async (messageId: number) => {
-      if (messages.some((message) => message.id === messageId)) return true;
-      const oldestLoadedId = messages[0]?.id;
-      if (oldestLoadedId === undefined) return false;
-
-      setLoadingOlder(true);
-      try {
-        const result = await fetchMessagesUntil(messageId, oldestLoadedId, (cursor, fromMessageId) =>
-          getChatMessagesFrom(roomId, cursor, fromMessageId),
-        );
-        setMessages((previous) => mergeAscending(previous, result.messages));
-        if (result.nextCursor !== undefined) setNextCursor(result.nextCursor);
-        return result.found;
-      } catch {
-        return false;
-      } finally {
-        setLoadingOlder(false);
-      }
-    },
-    [messages, roomId],
   );
 
   const sendText = useCallback(
@@ -595,7 +557,6 @@ export function useChatRoom(
           if (roomType) {
             trackEvent("chat_message_send", { room_type: roomType, message_type: "IMAGE" });
           }
-          // 여러 장을 보내도 답장은 첫 장 하나다.
           const parent = index === 0 ? parentMessage : null;
           if (optimisticSending) {
             addOptimisticMessage(objectKey, "IMAGE", parent);
@@ -675,7 +636,7 @@ export function useChatRoom(
     messages,
     loading,
     error,
-    hasMore: nextCursor != null,
+    hasMore,
     loadingOlder,
     loadOlder,
     loadUntilMessage,

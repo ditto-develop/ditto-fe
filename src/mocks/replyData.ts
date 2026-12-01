@@ -2,10 +2,8 @@ import type { ChatMessage, ChatParentMessage } from "@/features/chat/model/types
 import { listQuizMessages } from "@/mocks/recordsData";
 
 /*
- * 답장(인용) 목업. 1:1 은 방 1, 그룹은 방 3.
- * - 최근 답장: 첫 페이지에 섞인다. 원문은 이미 불러온 글·사진·질문 카드다.
- * - 오래된 원문: 첫 페이지에 없고 cursor·fromMessageId 조회로만 나온다. 이 원문을 인용한 답장을 누르면
- *   fromMessageId 조회를 거쳐 건너뛴다.
+ * 답장(인용) 목업. 1:1 은 방 1, 그룹은 방 3 이다. 최근 답장은 첫 페이지에 섞이고 원문도 이미 불러온 상태다.
+ * 오래된 원문은 첫 페이지에 없어서, 그걸 인용한 답장을 누르면 fromMessageId 조회를 거쳐 건너뛴다.
  */
 
 type MessageSeed = Pick<ChatMessage, "id" | "roomId" | "senderId" | "messageType" | "content" | "createdAt"> &

@@ -4,10 +4,8 @@ import {
   buildOutgoingMessage,
   fetchMessagesUntil,
   getMessageActions,
-  getReplyHeader,
-  getReplyPreviewText,
-  getReplyThumbnailUrl,
   toParentMessage,
+  toReplyPreview,
 } from "@/features/chat/lib/chatReply";
 import type { ChatMessage, ChatMessagesPage, ChatMessageType } from "@/features/chat/model/types";
 
@@ -34,35 +32,40 @@ const QUIZ_CARD_CONTENT = JSON.stringify({
   hintQuestion: null,
 });
 
-describe("getReplyPreviewText", () => {
-  it("글은 본문, 사진은 '사진', 질문 카드는 문항이다", () => {
-    expect(getReplyPreviewText({ messageType: "TEXT", content: "주말에 봐요" })).toBe("주말에 봐요");
-    expect(getReplyPreviewText({ messageType: "IMAGE", content: "chat/1/key" })).toBe("사진");
-    expect(getReplyPreviewText({ messageType: "QUIZ_CARD", content: QUIZ_CARD_CONTENT })).toBe(
+describe("toReplyPreview", () => {
+  const parent = (messageType: ChatMessageType, content: string, senderId = 2) => ({
+    id: 9,
+    senderId,
+    messageType,
+    content,
+    imageUrl: messageType === "IMAGE" ? "https://s3/9" : null,
+  });
+
+  it("글은 본문을 미리보기로 쓰고 썸네일이 없다", () => {
+    expect(toReplyPreview(parent("TEXT", "주말에 봐요"), 1, "수민")).toEqual({
+      header: "수민에게 답장",
+      preview: "주말에 봐요",
+      thumbnailUrl: null,
+    });
+  });
+
+  it("사진은 '사진'과 썸네일, 질문 카드는 문항이다", () => {
+    expect(toReplyPreview(parent("IMAGE", "chat/1/key"), 1, "수민")).toMatchObject({
+      preview: "사진",
+      thumbnailUrl: "https://s3/9",
+    });
+    expect(toReplyPreview(parent("QUIZ_CARD", QUIZ_CARD_CONTENT), 1, "수민").preview).toBe(
       "반려견 이름을 짓는다면?",
     );
   });
 
   it("읽지 못한 카드 JSON 을 그대로 보이지 않는다", () => {
-    expect(getReplyPreviewText({ messageType: "QUIZ_CARD", content: "{broken" })).toBe("질문");
-  });
-});
-
-describe("getReplyThumbnailUrl", () => {
-  it("사진 원문만 썸네일이 있다", () => {
-    expect(getReplyThumbnailUrl({ messageType: "IMAGE", imageUrl: "https://s3/1" })).toBe("https://s3/1");
-    expect(getReplyThumbnailUrl({ messageType: "TEXT", imageUrl: null })).toBeNull();
-  });
-});
-
-describe("getReplyHeader", () => {
-  it("내 메시지에 답하면 '나에게 답장'", () => {
-    expect(getReplyHeader(1, 1, "수민")).toBe("나에게 답장");
+    expect(toReplyPreview(parent("QUIZ_CARD", "{broken"), 1, "수민").preview).toBe("질문");
   });
 
-  it("남의 메시지에 답하면 보낸 사람 이름을 쓴다", () => {
-    expect(getReplyHeader(2, 1, "수민")).toBe("수민에게 답장");
-    expect(getReplyHeader(2, null, "알 수 없음")).toBe("알 수 없음에게 답장");
+  it("내 메시지에 답하면 '나에게 답장', 모르는 사람은 넘겨받은 대체 이름을 쓴다", () => {
+    expect(toReplyPreview(parent("TEXT", "a", 1), 1, "수민").header).toBe("나에게 답장");
+    expect(toReplyPreview(parent("TEXT", "a"), null, "알 수 없음").header).toBe("알 수 없음에게 답장");
   });
 });
 

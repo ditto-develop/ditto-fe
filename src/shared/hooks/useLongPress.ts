@@ -19,13 +19,10 @@ export type LongPressHandlers = {
 };
 
 /**
- * 말풍선을 길게 누르면(터치·마우스) 또는 우클릭하면 onLongPress 를 부른다.
- *
- * - 스크롤이 시작되면 브라우저가 pointercancel 을 보내고, 그 전에 손가락이 움직여도 취소한다.
- * - 길게 누른 뒤 손을 떼며 생기는 click 은 삼킨다. 사진 뷰어나 인용 이동이 함께 열리면 안 된다.
- * - 안드로이드 웹뷰는 길게 누르면 contextmenu 도 보낸다. 이미 열었으면 두 번 열지 않는다.
- *
- * onLongPress 가 없으면 아무것도 하지 않는 핸들러를 돌려준다.
+ * 길게 누르거나(터치·마우스) 우클릭하면 onLongPress 를 부른다. 손가락이 움직이거나 스크롤이 시작돼
+ * pointercancel 이 오면 취소한다. 길게 누른 뒤 손을 떼며 생기는 click 은 삼켜서 그 아래 버튼이 같이
+ * 눌리지 않게 한다. 안드로이드 웹뷰는 길게 누르면 contextmenu 도 보내는데, 이미 불렀으면 다시 부르지 않는다.
+ * onLongPress 가 없으면 아무것도 하지 않는다.
  */
 export function useLongPress(onLongPress: (() => void) | undefined): LongPressHandlers {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);

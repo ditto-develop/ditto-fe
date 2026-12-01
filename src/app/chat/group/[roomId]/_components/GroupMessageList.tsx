@@ -19,11 +19,9 @@ import {
 import { useJumpToMessage } from "@/features/chat/hooks/useJumpToMessage";
 import { useKeepScrollOnPrepend } from "@/features/chat/hooks/useKeepScrollOnPrepend";
 import { useVisibleMessageRead } from "@/features/chat/hooks/useVisibleMessageRead";
-import {
-  getReplyHeader,
-  getReplyPreviewText,
-  getReplyThumbnailUrl,
-} from "@/features/chat/lib/chatReply";
+import type { LoadUntilResult } from "@/features/chat/hooks/useOlderMessages";
+import { toReplyPreview } from "@/features/chat/lib/chatReply";
+import { CHAT_UNKNOWN_SENDER_NICKNAME } from "@/features/chat/model/constants";
 import { isServerGeneratedMessage, parseQuizCard, parseQuizHint } from "@/features/chat/lib/quizMessage";
 import type { QuizDistributionResponse } from "@/features/records/model/types";
 import { RoomFirstHintCard } from "@/features/records/ui/RoomFirstHintCard";
@@ -55,13 +53,8 @@ interface GroupMessageListProps {
   quizDistribution?: QuizDistributionResponse | null;
   /** 말풍선 길게 누르기(답장·복사 메뉴). 메뉴를 열 수 없는 메시지면 undefined. */
   longPressHandlerOf?: (message: ChatMessage) => (() => void) | undefined;
-  /** 답장 원문이 나올 때까지 과거를 붙인다. */
-  onLoadUntilMessage: (messageId: number) => Promise<boolean>;
-  onQuoteNotFound: () => void;
+  onLoadUntilMessage: (messageId: number) => Promise<LoadUntilResult>;
 }
-
-/** 보낸 사람을 못 찾을 때(나간 회원 등)의 이름. 말풍선·인용이 같이 쓴다. */
-const UNKNOWN_SENDER_NICKNAME = "알 수 없음";
 
 /** `"성수 카페거리 외 2개"`. 선택지가 없으면 빈 문자열이라 호출부가 대체 문구를 쓴다. */
 function toSummary(labels: string[]): { head: string; extraCount: number } {
@@ -103,7 +96,6 @@ export function GroupMessageList({
   quizDistribution = null,
   longPressHandlerOf,
   onLoadUntilMessage,
-  onQuoteNotFound,
 }: GroupMessageListProps) {
   const listRef = useRef<HTMLDivElement>(null);
   const isInitialLoad = useRef(true);
@@ -136,9 +128,9 @@ export function GroupMessageList({
 
   const { highlightedMessageId, jumpToMessage } = useJumpToMessage(listRef, {
     isLoaded: (messageId) => messages.some((message) => message.id === messageId),
+    isPrependPending,
     loadUntilMessage: onLoadUntilMessage,
     beginPrepend,
-    onNotFound: onQuoteNotFound,
   });
 
   // 새 메시지에서만 바닥으로 붙는다. 위로 스크롤해 과거를 불러온 직후에는 붙지 않는다.
@@ -262,7 +254,7 @@ export function GroupMessageList({
               key={message.id}
               messageId={message.id}
               isMine={isMine}
-              senderNickname={creator?.nickname ?? "알 수 없음"}
+              senderNickname={creator?.nickname ?? CHAT_UNKNOWN_SENDER_NICKNAME}
               senderAvatarUrl={creator?.profileImageUrl ?? null}
               // 투표 카드는 늘 한 장짜리다 — 연속 말풍선 묶음에 넣지 않는다.
               isFirstInGroup
@@ -304,7 +296,7 @@ export function GroupMessageList({
               key={message.id}
               messageId={message.id}
               isMine={myUserId !== null && closerId === myUserId}
-              senderNickname={closer?.nickname ?? "알 수 없음"}
+              senderNickname={closer?.nickname ?? CHAT_UNKNOWN_SENDER_NICKNAME}
               senderAvatarUrl={closer?.profileImageUrl ?? null}
               // 결과 카드도 늘 한 장짜리다 — 연속 말풍선 묶음에 넣지 않는다.
               isFirstInGroup
@@ -366,7 +358,7 @@ export function GroupMessageList({
           isMine={isMine}
           isFirstInGroup={isFirstInGroup}
           isLastInGroup={isLastInGroup}
-          senderNickname={sender?.nickname ?? UNKNOWN_SENDER_NICKNAME}
+          senderNickname={sender?.nickname ?? CHAT_UNKNOWN_SENDER_NICKNAME}
           senderAvatarUrl={sender?.profileImageUrl ?? null}
           onImageClick={onImageClick}
           // 나간 회원은 memberById 에 없다 — 열 프로필이 없으니 누를 수 없게 둔다.
@@ -374,18 +366,14 @@ export function GroupMessageList({
           quizOrder={quizItem?.order ?? null}
           quizMyChoiceId={quizItem?.myChoiceId ?? null}
           quote={
-            parent
-              ? {
-                  header: getReplyHeader(
-                    parent.senderId,
-                    myUserId,
-                    senderOf(parent.senderId)?.nickname ?? UNKNOWN_SENDER_NICKNAME,
-                  ),
-                  preview: getReplyPreviewText(parent),
-                  thumbnailUrl: getReplyThumbnailUrl(parent),
-                  onClick: () => jumpToMessage(parent.id),
-                }
-              : null
+            parent && {
+              ...toReplyPreview(
+                parent,
+                myUserId,
+                senderOf(parent.senderId)?.nickname ?? CHAT_UNKNOWN_SENDER_NICKNAME,
+              ),
+              onClick: () => jumpToMessage(parent.id),
+            }
           }
           onLongPress={longPressHandlerOf?.(message)}
           isHighlighted={message.id === highlightedMessageId}

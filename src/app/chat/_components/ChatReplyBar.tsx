@@ -2,13 +2,10 @@
 
 import styled from "styled-components";
 
+import type { ChatReplyPreview } from "@/features/chat/lib/chatReply";
 import { Icon } from "@/shared/ui";
 
-export type ChatReplyBarProps = {
-  /** "수민에게 답장" / "나에게 답장" */
-  header: string;
-  preview: string;
-  thumbnailUrl: string | null;
+type ChatReplyBarProps = ChatReplyPreview & {
   onClose: () => void;
 };
 
@@ -16,11 +13,11 @@ export type ChatReplyBarProps = {
 export function ChatReplyBar({ header, preview, thumbnailUrl, onClose }: ChatReplyBarProps) {
   return (
     <Bar data-cy="chat-reply-bar">
-      {thumbnailUrl && <Thumbnail src={thumbnailUrl} alt="" />}
       <TextColumn>
         <Header>{header}</Header>
         <Preview>{preview}</Preview>
       </TextColumn>
+      {thumbnailUrl && <Thumbnail src={thumbnailUrl} alt="" />}
       <CloseButton
         type="button"
         aria-label="답장 취소"
@@ -87,7 +84,9 @@ const CloseButton = styled.button`
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  padding: var(--spacing-2px);
+  /* 아이콘은 18px 이라 누르는 칸을 넓히고, 늘어난 만큼 바깥 여백으로 되돌린다. */
+  padding: var(--space-3);
+  margin: calc(-1 * var(--space-3));
   border: none;
   background: none;
   cursor: pointer;
