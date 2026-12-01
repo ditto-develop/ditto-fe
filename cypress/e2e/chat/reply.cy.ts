@@ -130,6 +130,21 @@ function longPress(selector: string) {
   cy.get(selector).trigger("pointerup", { pointerType: "touch", force: true });
 }
 
+/** 손가락으로 dx·dy 만큼 끌었다 놓는다. 중간 지점을 한 번 거쳐 방향이 먼저 정해지게 한다. */
+function swipe(selector: string, dx: number, dy = 0) {
+  const at = (ratio: number) => ({
+    pointerId: 1,
+    pointerType: "touch",
+    clientX: 300 + dx * ratio,
+    clientY: 300 + dy * ratio,
+    force: true,
+  });
+  cy.get(selector).trigger("pointerdown", { ...at(0), button: 0 });
+  cy.get(selector).trigger("pointermove", at(0.3));
+  cy.get(selector).trigger("pointermove", at(1));
+  cy.get(selector).trigger("pointerup", at(1));
+}
+
 function rowOf(messageId: number) {
   return `[data-chat-message-id="${messageId}"]`;
 }
@@ -281,7 +296,7 @@ describe("chat reply", () => {
       cy.contains("원문을 찾을 수 없어요.").should("be.visible");
     });
 
-    it("보낼 수 없는 방(개방 전)에서는 입력창이 잠기고 메뉴에 답장이 없다", () => {
+    it("보낼 수 없는 방(개방 전)에서는 입력창이 잠기고 밀기·메뉴로 답장할 수 없다", () => {
       cy.fixture("chat-rooms.json").then((rooms: Record<string, unknown>[]) => {
         cy.intercept("GET", "**/api/**/chat/rooms", {
           statusCode: 200,
@@ -299,9 +314,31 @@ describe("chat reply", () => {
       cy.wait("@scheduledRooms");
 
       cy.get("textarea[data-chat-composer]").should("be.disabled");
+      swipe(bubbleOf(30), -100);
+      cy.get('[data-cy="chat-reply-bar"]').should("not.exist");
       longPress(bubbleOf(30));
       cy.get('[data-cy="message-action-copy"]').should("be.visible");
       cy.get('[data-cy="message-action-reply"]').should("not.exist");
+      cy.get('[data-cy="chat-reply-bar"]').should("not.exist");
+    });
+
+    it("왼쪽으로 문턱 넘게 밀면 그 메시지에 답장한다", () => {
+      visitOneOnOne();
+
+      swipe(bubbleOf(30), -100);
+      cy.get('[data-cy="chat-reply-bar"]').should("contain", "수민에게 답장").and("contain", "안녕하세요, 반가워요!");
+      cy.get("textarea[data-chat-composer]").should("have.focus");
+      cy.get(rowOf(30)).should("not.have.attr", "style");
+    });
+
+    it("짧게 밀거나 세로로 끌면 답장하지 않는다", () => {
+      visitOneOnOne();
+
+      swipe(bubbleOf(30), -30);
+      cy.get('[data-cy="chat-reply-bar"]').should("not.exist");
+      swipe(bubbleOf(30), -8, 80);
+      cy.get('[data-cy="chat-reply-bar"]').should("not.exist");
+      swipe(bubbleOf(30), 100);
       cy.get('[data-cy="chat-reply-bar"]').should("not.exist");
     });
   });
@@ -343,6 +380,15 @@ describe("chat reply", () => {
         expect(frames.at(-1)).to.deep.equal({ content: "반가워요!", messageType: "TEXT", parentMessageId: 42 });
       });
       cy.get('[data-cy="chat-reply-bar"]').should("not.exist");
+    });
+
+    it("밀어서 답장하고, SYSTEM 메시지는 밀어도 아무 일이 없다", () => {
+      visitGroup();
+
+      swipe(rowOf(43), -100);
+      cy.get('[data-cy="chat-reply-bar"]').should("not.exist");
+      swipe(bubbleOf(42), -100);
+      cy.get('[data-cy="chat-reply-bar"]').should("contain", "수민에게 답장").and("contain", "다들 안녕하세요!");
     });
 
     it("불러오지 않은 원문으로 건너뛰어 강조한다", () => {
