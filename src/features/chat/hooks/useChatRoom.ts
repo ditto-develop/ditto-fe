@@ -4,12 +4,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   getChatMessages,
+  getChatMessagesFrom,
   getChatRooms,
   markChatRoomRead,
   uploadChatImages,
 } from "@/features/chat/api/chatApi";
 import { trackEvent } from "@/shared/lib/analytics";
 import type { ChatRoomType } from "@/shared/lib/analytics";
+import { buildOutgoingMessage, fetchMessagesUntil } from "@/features/chat/lib/chatReply";
 import { createChatSocket, type ChatSocket } from "@/features/chat/lib/chatSocket";
 import { isServerGeneratedMessage, parseQuizCard } from "@/features/chat/lib/quizMessage";
 import { useReconnectOnResume } from "@/features/chat/hooks/useReconnectOnResume";
@@ -19,6 +21,7 @@ import { CHAT_TEXT_MAX_LENGTH } from "@/features/chat/model/constants";
 import type {
   ChatConnectionStatus,
   ChatMessage,
+  ChatParentMessage,
   ChatReadEvent,
   ChatOptimisticMessage,
 } from "@/features/chat/model/types";
@@ -66,12 +69,19 @@ type UseChatRoomResult = {
   hasMore: boolean;
   loadingOlder: boolean;
   loadOlder: () => Promise<void>;
+  /**
+   * 답장 원문이 나올 때까지 과거를 이어 붙인다(fromMessageId 구간 조회). 이미 있으면 바로 true.
+   * 붙이는 동안 loadingOlder 가 켜져 목록의 스크롤 보정(useKeepScrollOnPrepend)이 그대로 돈다.
+   */
+  loadUntilMessage: (messageId: number) => Promise<boolean>;
   /** 화면에 실제로 노출된 마지막 메시지까지만 서버 읽음 커서를 올린다. */
   markReadThrough: (messageId: number) => void;
   status: ChatConnectionStatus;
   sending: boolean;
-  sendText: (content: string) => Promise<void>;
-  sendImages: (files: File[]) => Promise<void>;
+  /** parentMessage 가 있으면 답장으로 보낸다. */
+  sendText: (content: string, parentMessage?: ChatParentMessage | null) => Promise<void>;
+  /** parentMessage 는 첫 장에만 붙는다. */
+  sendImages: (files: File[], parentMessage?: ChatParentMessage | null) => Promise<void>;
   optimisticMessages: ChatOptimisticMessage[];
   retrySend: (localId: string) => void;
   /** 방 상태 때문에 실패한 전송의 안내 문구. 표시 후 clearSendError로 비운다. */
@@ -244,17 +254,24 @@ export function useChatRoom(
       );
       trackPendingSend(message);
 
-      const published = socketRef.current?.publish({
-        content: message.content,
-        messageType: message.messageType,
-      });
+      const published = socketRef.current?.publish(
+        buildOutgoingMessage(
+          message.content,
+          message.messageType,
+          message.parentMessage?.id ?? null,
+        ),
+      );
       if (!published) markSendFailed(message.localId);
     },
     [markSendFailed, trackPendingSend, updateOptimisticMessages],
   );
 
   const createOptimisticMessage = useCallback(
-    (content: string, messageType: ChatOptimisticMessage["messageType"]) => {
+    (
+      content: string,
+      messageType: ChatOptimisticMessage["messageType"],
+      parentMessage: ChatParentMessage | null,
+    ) => {
       localIdSequenceRef.current += 1;
       return {
         localId: `${roomId}-${Date.now()}-${localIdSequenceRef.current}`,
@@ -262,14 +279,19 @@ export function useChatRoom(
         messageType,
         createdAt: new Date().toISOString(),
         status: "sending",
+        parentMessage,
       } satisfies ChatOptimisticMessage;
     },
     [roomId],
   );
 
   const addOptimisticMessage = useCallback(
-    (content: string, messageType: ChatOptimisticMessage["messageType"]) => {
-      const message = createOptimisticMessage(content, messageType);
+    (
+      content: string,
+      messageType: ChatOptimisticMessage["messageType"],
+      parentMessage: ChatParentMessage | null,
+    ) => {
+      const message = createOptimisticMessage(content, messageType, parentMessage);
 
       updateOptimisticMessages((previous) => [...previous, message]);
       publishOptimisticMessage(message);
@@ -475,8 +497,31 @@ export function useChatRoom(
     }
   }, [loadingOlder, nextCursor, roomId]);
 
+  const loadUntilMessage = useCallback(
+    async (messageId: number) => {
+      if (messages.some((message) => message.id === messageId)) return true;
+      const oldestLoadedId = messages[0]?.id;
+      if (oldestLoadedId === undefined) return false;
+
+      setLoadingOlder(true);
+      try {
+        const result = await fetchMessagesUntil(messageId, oldestLoadedId, (cursor, fromMessageId) =>
+          getChatMessagesFrom(roomId, cursor, fromMessageId),
+        );
+        setMessages((previous) => mergeAscending(previous, result.messages));
+        if (result.nextCursor !== undefined) setNextCursor(result.nextCursor);
+        return result.found;
+      } catch {
+        return false;
+      } finally {
+        setLoadingOlder(false);
+      }
+    },
+    [messages, roomId],
+  );
+
   const sendText = useCallback(
-    async (content: string) => {
+    async (content: string, parentMessage: ChatParentMessage | null = null) => {
       const trimmed = content.trim();
       if (!trimmed) return;
 
@@ -485,13 +530,13 @@ export function useChatRoom(
       if (roomType) trackEvent("chat_message_send", { room_type: roomType, message_type: "TEXT" });
 
       if (optimisticSending) {
-        addOptimisticMessage(body, "TEXT");
+        addOptimisticMessage(body, "TEXT", parentMessage);
         return;
       }
 
-      const message = createOptimisticMessage(body, "TEXT");
+      const message = createOptimisticMessage(body, "TEXT", parentMessage);
       trackPendingSend(message);
-      if (!socketRef.current?.publish({ content: body, messageType: "TEXT" })) {
+      if (!socketRef.current?.publish(buildOutgoingMessage(body, "TEXT", parentMessage?.id ?? null))) {
         clearPendingSend(message.localId);
         throw new Error("연결이 끊겨 메시지를 보내지 못했어요.");
       }
@@ -539,25 +584,29 @@ export function useChatRoom(
   );
 
   const sendImages = useCallback(
-    async (files: File[]) => {
+    async (files: File[], parentMessage: ChatParentMessage | null = null) => {
       if (files.length === 0) return;
 
       setSending(true);
       try {
         // 업로드 URL 발급 → S3 직접 PUT → objectKey만 STOMP로 전송.
         const objectKeys = await uploadChatImages(roomId, files);
-        objectKeys.forEach((objectKey) => {
+        objectKeys.forEach((objectKey, index) => {
           if (roomType) {
             trackEvent("chat_message_send", { room_type: roomType, message_type: "IMAGE" });
           }
+          // 여러 장을 보내도 답장은 첫 장 하나다.
+          const parent = index === 0 ? parentMessage : null;
           if (optimisticSending) {
-            addOptimisticMessage(objectKey, "IMAGE");
+            addOptimisticMessage(objectKey, "IMAGE", parent);
             return;
           }
 
-          const message = createOptimisticMessage(objectKey, "IMAGE");
+          const message = createOptimisticMessage(objectKey, "IMAGE", parent);
           trackPendingSend(message);
-          if (!socketRef.current?.publish({ content: objectKey, messageType: "IMAGE" })) {
+          if (
+            !socketRef.current?.publish(buildOutgoingMessage(objectKey, "IMAGE", parent?.id ?? null))
+          ) {
             clearPendingSend(message.localId);
           }
         });
@@ -629,6 +678,7 @@ export function useChatRoom(
     hasMore: nextCursor != null,
     loadingOlder,
     loadOlder,
+    loadUntilMessage,
     markReadThrough,
     status,
     sending,

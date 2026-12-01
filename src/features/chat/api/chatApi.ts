@@ -3,7 +3,9 @@ import { CHAT_PAGE_SIZE } from "@/features/chat/model/constants";
 import type {
   ChatImageUploadFileRequest,
   ChatImageUploadUrlsResponse,
+  ChatMessage,
   ChatMessagesPage,
+  ChatParentMessage,
   ChatRoom,
 } from "@/features/chat/model/types";
 import { externalApiFetch } from "@/shared/lib/api/externalClient";
@@ -45,6 +47,29 @@ export async function getChatMessages(
   const query = new URLSearchParams({ size: String(size) });
   if (cursor != null) query.set("cursor", String(cursor));
 
+  return fetchMessagesPage(roomId, query);
+}
+
+/**
+ * 답장 원문으로 건너뛰기용 구간 조회. `fromMessageId <= id < cursor` 를 최신 먼저 돌려준다.
+ * 서버가 size 를 무시하고 최대 1000건까지 준다. 원문이 없으면 nextCursor 로 같은 fromMessageId 를 다시 부른다.
+ */
+export function getChatMessagesFrom(
+  roomId: number,
+  cursor: number,
+  fromMessageId: number,
+): Promise<ChatMessagesPage> {
+  const query = new URLSearchParams({
+    cursor: String(cursor),
+    fromMessageId: String(fromMessageId),
+  });
+  return fetchMessagesPage(roomId, query);
+}
+
+async function fetchMessagesPage(
+  roomId: number,
+  query: URLSearchParams,
+): Promise<ChatMessagesPage> {
   const page = await externalApiFetch<ChatMessagesPage>(
     `/api/v1/chat/rooms/${roomId}/messages?${query.toString()}`,
   );
@@ -140,20 +165,23 @@ export async function uploadChatImages(roomId: number, files: File[]): Promise<s
  * 같은 objectKey(`content`)로 이미 받아 둔 URL 이 살아 있으면 그걸 다시 쓴다
  * (stabilizeChatImageUrl).
  */
-function normalizeMessage<T extends {
-  imageUrl?: string | null;
-  content?: string;
-  messageType?: string;
-}>(message: T) {
-  const imageUrl = message.imageUrl ?? null;
-
+function normalizeMessage(message: ChatMessage): ChatMessage {
   return {
     ...message,
-    imageUrl:
-      message.messageType === "IMAGE"
-        ? stabilizeChatImageUrl(message.content ?? "", imageUrl)
-        : imageUrl,
+    imageUrl: stabilizeImageUrl(message),
+    parentMessage: message.parentMessage
+      ? { ...message.parentMessage, imageUrl: stabilizeImageUrl(message.parentMessage) }
+      : null,
   };
+}
+
+function stabilizeImageUrl(
+  message: Pick<ChatParentMessage, "messageType" | "content" | "imageUrl">,
+): string | null {
+  const imageUrl = message.imageUrl ?? null;
+  return message.messageType === "IMAGE"
+    ? stabilizeChatImageUrl(message.content ?? "", imageUrl)
+    : imageUrl;
 }
 
 /**

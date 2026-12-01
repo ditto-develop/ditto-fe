@@ -13,6 +13,7 @@ function message(id: number, content = `msg-${id}`): ChatMessage {
     imageUrl: null,
     unreadCount: 2,
     createdAt: "2026-06-03 17:00:00",
+    parentMessage: null,
   };
 }
 

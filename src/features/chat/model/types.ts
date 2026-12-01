@@ -75,6 +75,18 @@ export type ChatReadEvent = {
   lastReadMessageId: number;
 };
 
+/**
+ * 답장이 인용한 원문. 회원이 보낸 TEXT·IMAGE·QUIZ_CARD 만 인용할 수 있다(SYSTEM·QUIZ_HINT 는 안 된다).
+ * IMAGE 원문은 presigned `imageUrl` 이, QUIZ_CARD 원문은 카드 JSON 이 `content` 에 온다.
+ */
+export type ChatParentMessage = {
+  id: number;
+  senderId: number;
+  messageType: ChatMessageType;
+  content: string;
+  imageUrl: string | null;
+};
+
 /** GET /api/v1/chat/rooms/{roomId}/messages, STOMP 수신 payload 공통 형태. */
 export type ChatMessage = {
   id: number;
@@ -90,6 +102,8 @@ export type ChatMessage = {
   unreadCount: number;
   /** yyyy-MM-dd HH:mm:ss */
   createdAt: string;
+  /** 답장이면 인용한 원문. 방 목록의 lastMessage 에서는 늘 null 이다. */
+  parentMessage: ChatParentMessage | null;
 };
 
 export type QuizHintKind = "SAME" | "DIFFERENT" | "UNANIMOUS" | "SPLIT";
@@ -227,6 +241,8 @@ export type ChatOutgoingMessage =
       /** TEXT는 본문(공백 불가·최대 1000자), IMAGE는 업로드한 objectKey. */
       content: string;
       messageType: Extract<ChatSendableMessageType, "TEXT" | "IMAGE">;
+      /** 답장이면 인용할 원문 id. 질문 카드에는 붙이지 않는다(서버가 0001 로 버린다). */
+      parentMessageId?: number;
     }
   | {
       /** 덧붙인 한마디. 빈 문자열이면 카드만 올라간다. */
@@ -245,6 +261,8 @@ export type ChatOptimisticMessage = {
   messageType: Extract<ChatSendableMessageType, "TEXT" | "IMAGE">;
   createdAt: string;
   status: "sending" | "failed";
+  /** 답장으로 보낸 경우의 원문. 재전송할 때도 같은 원문으로 다시 보낸다. */
+  parentMessage: ChatParentMessage | null;
 };
 
 export type ChatRoomNotice = {
