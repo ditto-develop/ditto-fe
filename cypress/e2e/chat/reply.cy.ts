@@ -135,6 +135,7 @@ function swipe(selector: string, dx: number, dy = 0) {
   const at = (ratio: number) => ({
     pointerId: 1,
     pointerType: "touch",
+    isPrimary: true,
     clientX: 300 + dx * ratio,
     clientY: 300 + dy * ratio,
     force: true,
@@ -328,7 +329,25 @@ describe("chat reply", () => {
       swipe(bubbleOf(30), -100);
       cy.get('[data-cy="chat-reply-bar"]').should("contain", "수민에게 답장").and("contain", "안녕하세요, 반가워요!");
       cy.get("textarea[data-chat-composer]").should("have.focus");
-      cy.get(rowOf(30)).should("not.have.attr", "style");
+      // 놓으면 제자리로 돌아온다.
+      cy.get(rowOf(30)).should(($row) => {
+        expect($row[0].style.transform).to.equal("");
+        expect($row[0]).not.to.have.attr("data-swiping");
+      });
+    });
+
+    it("길게 누른 뒤 밀어도 답장 바가 생기지 않는다", () => {
+      visitOneOnOne();
+
+      const touch = (x: number) => ({ pointerId: 1, pointerType: "touch", isPrimary: true, clientX: x, clientY: 300, force: true });
+      cy.get(bubbleOf(30)).trigger("pointerdown", { ...touch(300), button: 0 });
+      cy.wait(600);
+      cy.get('[data-cy="message-action-sheet"]').should("be.visible");
+      cy.get(bubbleOf(30)).trigger("pointermove", touch(270));
+      cy.get(bubbleOf(30)).trigger("pointermove", touch(200));
+      cy.get(bubbleOf(30)).trigger("pointerup", touch(200));
+      cy.get('[data-cy="chat-reply-bar"]').should("not.exist");
+      cy.get('[data-cy="message-action-sheet"]').should("be.visible");
     });
 
     it("짧게 밀거나 세로로 끌면 답장하지 않는다", () => {
