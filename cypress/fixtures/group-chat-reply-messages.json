@@ -1,0 +1,124 @@
+{
+  "messages": [
+    {
+      "id": 49,
+      "roomId": 3,
+      "senderId": 2,
+      "messageType": "TEXT",
+      "content": "저는 루미큐브요!",
+      "imageUrl": null,
+      "unreadCount": 0,
+      "createdAt": "2026-06-05 18:43:00",
+      "parentMessage": {
+        "id": 12,
+        "senderId": 3,
+        "messageType": "TEXT",
+        "content": "다들 좋아하는 보드게임 있어요?",
+        "imageUrl": null
+      }
+    },
+    {
+      "id": 48,
+      "roomId": 3,
+      "senderId": 1,
+      "messageType": "TEXT",
+      "content": "저도 토요일 괜찮아요.",
+      "imageUrl": null,
+      "unreadCount": 0,
+      "createdAt": "2026-06-05 18:42:00",
+      "parentMessage": {
+        "id": 41,
+        "senderId": 2,
+        "messageType": "TEXT",
+        "content": "반가워요! 이번 주말 시간 어떠세요?",
+        "imageUrl": null
+      }
+    },
+    {
+      "id": 47,
+      "roomId": 3,
+      "senderId": 3,
+      "messageType": "TEXT",
+      "content": "여기 지난번에 가 봤는데 좋았어요!",
+      "imageUrl": null,
+      "unreadCount": 0,
+      "createdAt": "2026-06-05 18:41:00",
+      "parentMessage": {
+        "id": 46,
+        "senderId": 2,
+        "messageType": "IMAGE",
+        "content": "chat/3/mock-object-key",
+        "imageUrl": "/assets/avatar/f3.png"
+      }
+    },
+    {
+      "id": 46,
+      "roomId": 3,
+      "senderId": 2,
+      "messageType": "IMAGE",
+      "content": "chat/3/mock-object-key",
+      "imageUrl": "/assets/avatar/f3.png",
+      "unreadCount": 0,
+      "createdAt": "2026-06-05 18:40:00",
+      "parentMessage": null
+    },
+    {
+      "id": 43,
+      "roomId": 3,
+      "senderId": 4,
+      "messageType": "SYSTEM",
+      "content": "MEMBER_LEFT",
+      "imageUrl": null,
+      "unreadCount": 0,
+      "createdAt": "2026-06-05 18:10:00",
+      "parentMessage": null
+    },
+    {
+      "id": 42,
+      "roomId": 3,
+      "senderId": 3,
+      "messageType": "TEXT",
+      "content": "다들 안녕하세요!",
+      "imageUrl": null,
+      "unreadCount": 0,
+      "createdAt": "2026-06-05 18:00:00",
+      "parentMessage": null
+    },
+    {
+      "id": 41,
+      "roomId": 3,
+      "senderId": 2,
+      "messageType": "TEXT",
+      "content": "반가워요! 이번 주말 시간 어떠세요?",
+      "imageUrl": null,
+      "unreadCount": 0,
+      "createdAt": "2026-06-05 17:55:00",
+      "parentMessage": null
+    },
+    {
+      "id": 40,
+      "roomId": 3,
+      "senderId": 1,
+      "messageType": "TEXT",
+      "content": "저는 토요일 오후가 좋아요.",
+      "imageUrl": null,
+      "unreadCount": 0,
+      "createdAt": "2026-06-05 17:50:00",
+      "parentMessage": null
+    }
+  ],
+  "nextCursor": 40,
+  "archive": [
+    {
+      "id": 12,
+      "roomId": 3,
+      "senderId": 3,
+      "messageType": "TEXT",
+      "content": "다들 좋아하는 보드게임 있어요?",
+      "imageUrl": null,
+      "unreadCount": 0,
+      "createdAt": "2026-06-05 09:00:00",
+      "parentMessage": null
+    }
+  ]
+}

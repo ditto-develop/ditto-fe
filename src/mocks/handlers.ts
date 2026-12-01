@@ -25,6 +25,7 @@ import {
 
 import chatMessages from "@/mocks/fixtures/chat-messages.json";
 import chatRooms from "@/mocks/fixtures/chat-rooms.json";
+import { listArchivedMessages, listReplyMessages } from "@/mocks/replyData";
 import groupChatMessages from "@/mocks/fixtures/group-chat-messages.json";
 import blockedUsersFixture from "@/mocks/fixtures/blocked-users.json";
 import currentUser from "@/mocks/fixtures/current-user.json";
@@ -402,7 +403,11 @@ export const handlers = [
     const base = roomId === "3" ? groupChatMessages : chatMessages;
     // 마감 등으로 런타임에 생긴 SYSTEM 메시지와 8.1 퀴즈 메시지(힌트·카드)를 섞는다. 힌트는 방이
     // 열릴 때 남아 기존 메시지보다 오래됐으므로 id 로 다시 줄 세운다(최신순).
-    const extras = [...listQuizMessages(Number(roomId)), ...listExtraMessages(Number(roomId))];
+    const extras = [
+      ...listQuizMessages(Number(roomId)),
+      ...listExtraMessages(Number(roomId)),
+      ...listReplyMessages(Number(roomId)),
+    ];
     const page = extras.length
       ? { ...base, messages: [...extras, ...base.messages].sort((a, b) => b.id - a.id) }
       : base;
@@ -411,7 +416,23 @@ export const handlers = [
     const cursor = url.searchParams.get("cursor");
     if (!cursor) return HttpResponse.json(success(page));
 
-    const older = page.messages.filter((message) => message.id < Number(cursor));
+    // 오래된 답장 원문은 과거 조회로만 나온다(replyData).
+    const history = [...page.messages, ...listArchivedMessages(Number(roomId))].sort(
+      (a, b) => b.id - a.id,
+    );
+    const older = history.filter((message) => message.id < Number(cursor));
+
+    // 답장 원문으로 건너뛰기: fromMessageId <= id < cursor 를 size 와 상관없이 돌려준다.
+    const fromMessageId = url.searchParams.get("fromMessageId");
+    if (fromMessageId) {
+      const range = older.filter((message) => message.id >= Number(fromMessageId));
+      const oldestId = range[range.length - 1]?.id ?? Number(cursor);
+      const hasOlder = history.some((message) => message.id < oldestId);
+      return HttpResponse.json(
+        success({ messages: range, nextCursor: hasOlder ? oldestId : null }),
+      );
+    }
+
     return HttpResponse.json(success({ messages: older, nextCursor: null }));
   }),
   http.post(apiPath("/chat/rooms/[^/]+/read"), () => HttpResponse.json(success(null))),
