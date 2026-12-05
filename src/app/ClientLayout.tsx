@@ -422,6 +422,12 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
           setRootAuthResolved(true);
           return;
         }
+        // 탈퇴한 계정이면 MemberLeftGate 가 토큰을 지웠다. 로그인 버튼 화면에 그대로 둔다.
+        if (hasApiErrorCode(err, API_ERROR_CODE.MEMBER_LEFT)) {
+          setIsLoggedIn(false);
+          setRootAuthResolved(true);
+          return;
+        }
         // 그 외 에러(네트워크 등)는 기존처럼 홈으로 보내 MainSection이 처리하게 둔다.
       }
 
