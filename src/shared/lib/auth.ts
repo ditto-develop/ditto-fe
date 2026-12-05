@@ -70,6 +70,13 @@ export function isAccessTokenExpired(): boolean {
     return Date.now() >= expiry;
 }
 
+/** accessToken이 지금부터 `marginMs` 뒤에도 만료되지 않았는지. 만료 시각을 읽을 수 없으면 false. */
+export function isAccessTokenValidFor(marginMs: number): boolean {
+    const expiry = getTokenExpiryMs(getAccessToken());
+    if (expiry === null) return false;
+    return Date.now() + marginMs < expiry;
+}
+
 /**
  * 유효 세션 여부. accessToken이 있으면 로그인으로 인정한다.
  * refreshToken은 BE HttpOnly 쿠키로 관리되므로 FE에서 확인하지 않는다.

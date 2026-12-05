@@ -10,6 +10,7 @@ import {
   ACCESS_TOKEN_KEY,
   clearTokens,
   hasValidSession,
+  isAccessTokenValidFor,
 } from "@/shared/lib/auth";
 import { isSessionEnded, refreshSession } from "@/shared/lib/api/externalClient";
 import { getExternalSystemState } from "@/shared/lib/api/externalApi";
@@ -46,6 +47,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
  * 뜨고, 사용자는 최소한 다시 시도할 수 있다.
  */
 const BOOT_SPLASH_MAX_MS = 6000;
+
+/** 홈 진입 검증을 건너뛰려면 access 토큰이 이만큼은 더 살아 있어야 한다. 곧 만료될 토큰이면 미리 refresh 한다. */
+const HOME_VERIFY_SKIP_MARGIN_MS = 60_000;
 
 export function ClientLayout({ children }: { children: React.ReactNode }) {
   const [isHydrated, setIsHydrated] = useState(false);
@@ -258,6 +262,13 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!isHydrated || path !== "/home" || !isLoggedIn || webGated) return;
     if (sessionVerified.current || sessionVerifyInFlight.current) return;
+    /*
+     * access 토큰이 살아 있으면 refresh 로 검증하지 않는다. 채팅방 같은 동적 경로에서 뒤로가기를
+     * 하면 문서가 새로 떠서 매번 여기로 오는데, refresh 마다 서버가 토큰을 회전하고 그 응답을
+     * 놓치면 기기에 옛 쿠키가 남는다. 탈퇴·제재는 홈 API 가 막고, 만료되면 401 이 refresh 한다.
+     * 검증 완료로 표시하지 않아 다음 진입에서 다시 본다.
+     */
+    if (isAccessTokenValidFor(HOME_VERIFY_SKIP_MARGIN_MS)) return;
 
     sessionVerifyInFlight.current = true;
     setIsVerifyingSession(true);
