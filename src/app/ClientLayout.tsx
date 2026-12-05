@@ -259,7 +259,7 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
     };
   }, [isHydrated, syncAuthState]);
 
-  // /home 진입 시 refresh로 세션 검증. 이미 검증했거나 access 토큰이 살아 있으면 건너뜀
+  // /home 진입 시 refresh로 세션 검증
   useEffect(() => {
     if (!isHydrated || path !== "/home" || !isLoggedIn || webGated) return;
     if (sessionVerified.current || sessionVerifyInFlight.current) return;

@@ -20,6 +20,7 @@ export function MemberLeftGate() {
     const handle = () => {
       // 이 기기에서 탈퇴했으면 탈퇴 화면이 완료 안내를 띄운 뒤 직접 정리한다.
       if (pathname?.startsWith("/settings/withdraw")) return;
+      console.log("[session] 탈퇴한 계정(6012)이라 세션을 지운다");
       clearTokens();
       clearToken();
       if (pathname && normalizePathname(pathname) === "/") return;

@@ -180,10 +180,7 @@ export function notifySignupIncompleteIfBlocked(code: string): void {
   window.dispatchEvent(new CustomEvent(SIGNUP_INCOMPLETE_EVENT));
 }
 
-/**
- * 탈퇴한 회원의 토큰(6012). 다른 기기에서 탈퇴했으면 이 기기의 access 토큰이 만료될 때까지
- * 모든 보호 API 가 이 코드로 막힌다. MemberLeftGate 가 받아 세션을 지우고 첫 화면으로 보낸다.
- */
+/** 탈퇴한 회원의 토큰(6012). 세션 전체에 걸려 MemberLeftGate 가 받아 세션을 지운다. */
 export const MEMBER_LEFT_EVENT = "ditto:member-left";
 
 export function notifyMemberLeftIfBlocked(code: string): void {

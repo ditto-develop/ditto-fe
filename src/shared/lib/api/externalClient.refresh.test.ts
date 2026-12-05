@@ -102,10 +102,7 @@ describe("refreshSession", () => {
   });
 });
 
-/**
- * 서버는 refresh 를 받는 순간 토큰을 바꾼다. 기다리기 상한(8초)에서 요청까지 끊으면 새 쿠키가 담긴
- * 응답을 버려 기기에 옛 쿠키만 남는다(2026-11-23 조사). 그래서 기다리기만 멈추고 요청은 끝까지 받는다.
- */
+/** 기다리기 상한(8초)이 지나도 요청은 끊지 않는다. 이유는 `REFRESH_TIMEOUT_MS` 주석. */
 describe("refreshSession 의 기다리기 상한", () => {
   type Deferred = { signal: AbortSignal; resolve: (res: Response) => void };
   let pendingFetches: Deferred[];

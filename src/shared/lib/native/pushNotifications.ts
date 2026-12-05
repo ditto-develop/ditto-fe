@@ -68,18 +68,18 @@ async function awaitTokenDeletion(): Promise<void> {
 const RELEASE_TIMEOUT_MS = 3000;
 
 /**
- * `promise`를 최대 `ms`만큼만 기다린다.
+ * `promise`를 최대 `ms`만큼만 기다린다. 그 안에 끝났으면 true 를 돌려준다.
  *
  * 넘어가면 **기다리기를 포기할 뿐 요청을 취소하지는 않는다** — 이미 나간 해제
  * 요청은 그대로 BE에서 처리된다. 네이티브 브리지(APNs 미배선 등)가 응답하지
  * 않을 때 로그아웃·탈퇴가 통째로 멈추는 것만 막는 장치다.
  */
-function waitAtMost(promise: Promise<unknown>, ms: number): Promise<void> {
-    return new Promise<void>((resolve) => {
-        const timer = setTimeout(resolve, ms);
+function waitAtMost(promise: Promise<unknown>, ms: number): Promise<boolean> {
+    return new Promise<boolean>((resolve) => {
+        const timer = setTimeout(() => resolve(false), ms);
         const done = () => {
             clearTimeout(timer);
-            resolve();
+            resolve(true);
         };
         promise.then(done, done);
     });
@@ -506,18 +506,16 @@ export function openNotification(data: unknown, navigate: (path: string) => void
     notificationNavigationPending = true;
     // 그 화면의 뒤로 버튼이 이전 문서 대신 홈으로 가게 표시한다(navigation.goBackFromEntryScreen).
     markPushEntry(path);
+    void navigateWhenReady(path, navigate);
+}
+
+async function navigateWhenReady(path: string, navigate: (path: string) => void): Promise<void> {
     const waitStartedAt = Date.now();
-    let ready = false;
-    const readyToNavigate = whenDocumentLoaded()
-        .then(whenRefreshSettled)
-        .then(() => {
-            ready = true;
-        });
-    void waitAtMost(readyToNavigate, NAVIGATE_WAIT_MAX_MS).then(() => {
-        // 경로는 남기지 않는다. 방 번호가 들어 있다.
-        console.log(`[push] 알림 이동: ${Date.now() - waitStartedAt}ms 기다림${ready ? "" : " (상한 도달)"}`);
-        navigate(path);
-    });
+    const ready = whenDocumentLoaded().then(whenRefreshSettled);
+    const settledInTime = await waitAtMost(ready, NAVIGATE_WAIT_MAX_MS);
+    // 경로는 남기지 않는다. 방 번호가 들어 있다.
+    console.log(`[push] 알림 이동: ${Date.now() - waitStartedAt}ms 기다림${settledInTime ? "" : " (상한 도달)"}`);
+    navigate(path);
 }
 
 type PushOptions = {

@@ -163,12 +163,7 @@ function toRefreshFailure(code: string): Exclude<RefreshResult, { kind: "ok" }> 
     return { kind: "unreachable", code };
 }
 
-/**
- * 세션 자체가 끝났다는 거부인가.
- *
- * 제재(6006/6007)는 제외한다. 세션을 지우고 로그인 화면으로 보내는 대신
- * SanctionGate가 제재 안내 화면으로 보낸다(`notifySanctionedIfBlocked`).
- */
+/** 제재 거부는 세션 종료가 아니다. SanctionGate 가 제재 안내 화면으로 보낸다. */
 export function isSessionEnded(result: RefreshResult): boolean {
     return result.kind === "rejected" && SESSION_ENDED_REFRESH_CODES.includes(result.code);
 }
