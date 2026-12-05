@@ -5,7 +5,7 @@ import {
     markNotificationRead,
 } from "@/features/notification/api/notificationApi";
 import { API_ERROR_CODE, hasApiErrorCode } from "@/shared/lib/api/apiError";
-import { externalApiFetch } from "@/shared/lib/api/externalClient";
+import { externalApiFetch, whenRefreshSettled } from "@/shared/lib/api/externalClient";
 import { trackEvent } from "@/shared/lib/analytics";
 import { markPushEntry } from "@/shared/lib/navigation";
 import { clearAppBadge, syncAppBadge } from "@/shared/lib/native/appBadge";
@@ -68,18 +68,18 @@ async function awaitTokenDeletion(): Promise<void> {
 const RELEASE_TIMEOUT_MS = 3000;
 
 /**
- * `promise`를 최대 `ms`만큼만 기다린다.
+ * `promise`를 최대 `ms`만큼만 기다린다. 그 안에 끝났으면 true 를 돌려준다.
  *
  * 넘어가면 **기다리기를 포기할 뿐 요청을 취소하지는 않는다** — 이미 나간 해제
  * 요청은 그대로 BE에서 처리된다. 네이티브 브리지(APNs 미배선 등)가 응답하지
  * 않을 때 로그아웃·탈퇴가 통째로 멈추는 것만 막는 장치다.
  */
-function waitAtMost(promise: Promise<unknown>, ms: number): Promise<void> {
-    return new Promise<void>((resolve) => {
-        const timer = setTimeout(resolve, ms);
+function waitAtMost(promise: Promise<unknown>, ms: number): Promise<boolean> {
+    return new Promise<boolean>((resolve) => {
+        const timer = setTimeout(() => resolve(false), ms);
         const done = () => {
             clearTimeout(timer);
-            resolve();
+            resolve(true);
         };
         promise.then(done, done);
     });
@@ -435,10 +435,10 @@ async function markReadIfViewing(data: unknown): Promise<void> {
 }
 
 /**
- * 알림 탭 이동이 문서 로드를 기다리는 상한. 넘기면 그대로 이동한다 — 콜드 스타트 스플래시
- * 상한(ClientLayout `BOOT_SPLASH_MAX_MS`, 6초)보다 짧게 둬서 스플래시가 걷히기 전에 이동을 시작한다.
+ * 알림 탭 이동이 문서 로드와 진행 중인 refresh 를 기다리는 상한. 넘기면 그대로 이동한다.
+ * 콜드 스타트 스플래시 상한(ClientLayout `BOOT_SPLASH_MAX_MS`, 6초)보다 짧게 둔다.
  */
-const NAVIGATE_AFTER_LOAD_MAX_MS = 5000;
+const NAVIGATE_WAIT_MAX_MS = 5000;
 
 /**
  * 지금 문서의 로드(window `load`)가 끝난 다음 틱에 resolve 한다. 문서가 없으면(테스트) 다음 틱.
@@ -479,7 +479,8 @@ export function consumeNotificationNavigation(): boolean {
 /**
  * 알림을 탭했을 때. 원격 푸시 배너와 포그라운드 로컬 배너(`presentInForeground`) 모두 여기로 온다.
  * 탭은 곧 확인이므로 알림 센터의 행도 읽음으로 넘긴다(BE 위키 §앱 구현 노트).
- * 이동은 문서 로드가 끝난 뒤에 한다(`whenDocumentLoaded`).
+ * 이동은 문서 로드와 진행 중인 refresh 가 끝난 뒤에 한다(`whenDocumentLoaded`, `whenRefreshSettled`).
+ * 채팅방처럼 문서를 새로 받는 이동은 진행 중인 refresh 응답을 끊는다.
  */
 export function openNotification(data: unknown, navigate: (path: string) => void): void {
     const notificationId = extractNotificationId(data);
@@ -505,7 +506,16 @@ export function openNotification(data: unknown, navigate: (path: string) => void
     notificationNavigationPending = true;
     // 그 화면의 뒤로 버튼이 이전 문서 대신 홈으로 가게 표시한다(navigation.goBackFromEntryScreen).
     markPushEntry(path);
-    void waitAtMost(whenDocumentLoaded(), NAVIGATE_AFTER_LOAD_MAX_MS).then(() => navigate(path));
+    void navigateWhenReady(path, navigate);
+}
+
+async function navigateWhenReady(path: string, navigate: (path: string) => void): Promise<void> {
+    const waitStartedAt = Date.now();
+    const ready = whenDocumentLoaded().then(whenRefreshSettled);
+    const settledInTime = await waitAtMost(ready, NAVIGATE_WAIT_MAX_MS);
+    // 경로는 남기지 않는다. 방 번호가 들어 있다.
+    console.log(`[push] 알림 이동: ${Date.now() - waitStartedAt}ms 기다림${settledInTime ? "" : " (상한 도달)"}`);
+    navigate(path);
 }
 
 type PushOptions = {

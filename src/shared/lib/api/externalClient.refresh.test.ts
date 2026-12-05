@@ -10,7 +10,12 @@ const trackEvent = vi.hoisted(() => vi.fn());
 vi.mock("@/shared/lib/auth", () => auth);
 vi.mock("@/shared/lib/analytics/gtag", () => ({ trackEvent }));
 
-import { externalApiFetch, isSessionEnded, refreshSession } from "@/shared/lib/api/externalClient";
+import {
+  externalApiFetch,
+  isSessionEnded,
+  refreshSession,
+  whenRefreshSettled,
+} from "@/shared/lib/api/externalClient";
 
 const fetchMock = vi.fn();
 
@@ -48,13 +53,22 @@ describe("refreshSession", () => {
     expect(trackEvent).toHaveBeenCalledWith("auth_refresh", { result: "ok", code: "" });
   });
 
-  it("서버가 success:false 로 답하면 rejected 와 코드를 돌려준다", async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, { success: false, error: { code: "2001" } }));
+  it.each(["0001", "0002", "2001", "2002", "6012"])("세션 종료 코드 %s 는 rejected 다", async (code) => {
+    fetchMock.mockResolvedValue(jsonResponse(200, { success: false, error: { code } }));
 
     const result = await refreshSession();
-    expect(result).toEqual({ kind: "rejected", code: "2001" });
+    expect(result).toEqual({ kind: "rejected", code });
     expect(isSessionEnded(result)).toBe(true);
-    expect(trackEvent).toHaveBeenCalledWith("auth_refresh", { result: "rejected", code: "2001" });
+    expect(trackEvent).toHaveBeenCalledWith("auth_refresh", { result: "rejected", code });
+  });
+
+  it("세션과 무관한 서버 오류(9999)는 unreachable 이고 코드는 집계에 남긴다", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(200, { success: false, error: { code: "9999" } }));
+
+    const result = await refreshSession();
+    expect(result).toEqual({ kind: "unreachable", code: "9999" });
+    expect(isSessionEnded(result)).toBe(false);
+    expect(trackEvent).toHaveBeenCalledWith("auth_refresh", { result: "unreachable", code: "9999" });
   });
 
   it("제재 거부는 세션 종료로 보지 않는다(제재 화면이 받는다)", async () => {
@@ -88,11 +102,7 @@ describe("refreshSession", () => {
   });
 });
 
-/**
- * 서버는 refresh 를 받는 순간 토큰을 바꾸고 옛 토큰을 30초 뒤 만료시킨다. 기다리기 상한(8초)에서
- * 요청까지 끊으면 새 쿠키가 담긴 응답을 버려, 30초 뒤의 다음 refresh 가 2002 로 로그아웃된다
- * (2026-11-23 조사). 그래서 기다리기만 멈추고 요청은 끝까지 받는다.
- */
+/** 기다리기 상한(8초)이 지나도 요청은 끊지 않는다. 이유는 `REFRESH_TIMEOUT_MS` 주석. */
 describe("refreshSession 의 기다리기 상한", () => {
   type Deferred = { signal: AbortSignal; resolve: (res: Response) => void };
   let pendingFetches: Deferred[];
@@ -164,6 +174,26 @@ describe("refreshSession 의 기다리기 상한", () => {
     expect(auth.setTokens).toHaveBeenCalledWith("new");
   });
 
+  it("whenRefreshSettled 는 8초 기다리기 상한이 지나도 요청의 응답이 올 때까지 기다린다", async () => {
+    holdFetch();
+    const settled = vi.fn();
+
+    const result = refreshSession();
+    void whenRefreshSettled().then(settled);
+    await vi.advanceTimersByTimeAsync(8000);
+    await expect(result).resolves.toEqual({ kind: "unreachable" });
+    expect(settled).not.toHaveBeenCalled();
+
+    pendingFetches[0].resolve(jsonResponse(200, { success: true, data: { accessToken: "new" } }));
+    await flush();
+    expect(settled).toHaveBeenCalled();
+  });
+
+  it("whenRefreshSettled 는 진행 중인 요청이 없으면 바로 끝난다", async () => {
+    await expect(whenRefreshSettled()).resolves.toBeUndefined();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("요청 상한(20초)에 걸리면 끊고, 다음 refresh 는 새 요청을 보낸다", async () => {
     holdFetch();
 
@@ -197,5 +227,14 @@ describe("externalApiFetch 의 401 재시도", () => {
 
     await expect(externalApiFetch("/api/v1/chat/rooms")).rejects.toMatchObject({ status: 401 });
     expect(auth.clearTokens).toHaveBeenCalledTimes(1);
+  });
+
+  it("refresh 가 서버 오류(9999)로 실패하면 토큰을 지우지 않는다", async () => {
+    fetchMock
+      .mockResolvedValueOnce(unauthorized())
+      .mockResolvedValueOnce(jsonResponse(200, { success: false, error: { code: "9999" } }));
+
+    await expect(externalApiFetch("/api/v1/chat/rooms")).rejects.toMatchObject({ status: 401 });
+    expect(auth.clearTokens).not.toHaveBeenCalled();
   });
 });

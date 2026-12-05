@@ -4,12 +4,14 @@ import { Splash } from "@/components/splash/Splash";
 import { useHomeReady } from "@/context/HomeReadyContext";
 import { WebDownloadContainer } from "@/features/download/containers/WebDownloadContainer";
 import { SanctionGate } from "@/features/sanction";
+import { MemberLeftGate } from "@/features/auth/ui/MemberLeftGate";
 import { SignupIncompleteGate } from "@/features/auth/ui/SignupIncompleteGate";
 import { MswProvider } from "@/mocks/MswProvider";
 import {
   ACCESS_TOKEN_KEY,
   clearTokens,
   hasValidSession,
+  isAccessTokenValidFor,
 } from "@/shared/lib/auth";
 import { isSessionEnded, refreshSession } from "@/shared/lib/api/externalClient";
 import { getExternalSystemState } from "@/shared/lib/api/externalApi";
@@ -46,6 +48,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
  * 뜨고, 사용자는 최소한 다시 시도할 수 있다.
  */
 const BOOT_SPLASH_MAX_MS = 6000;
+
+/** 홈 진입 검증을 건너뛰려면 access 토큰이 이만큼은 더 살아 있어야 한다. 곧 만료될 토큰이면 미리 refresh 한다. */
+const HOME_VERIFY_SKIP_MARGIN_MS = 60_000;
 
 export function ClientLayout({ children }: { children: React.ReactNode }) {
   const [isHydrated, setIsHydrated] = useState(false);
@@ -254,10 +259,18 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
     };
   }, [isHydrated, syncAuthState]);
 
-  // /home 진입 시 refresh로 세션 유효성 검증 (이미 검증한 세션은 건너뜀)
+  // /home 진입 시 refresh로 세션 검증
   useEffect(() => {
     if (!isHydrated || path !== "/home" || !isLoggedIn || webGated) return;
     if (sessionVerified.current || sessionVerifyInFlight.current) return;
+    /*
+     * 동적 경로에서 뒤로가기를 하면 문서가 새로 떠서 매번 여기로 온다. 그때마다 refresh 하면
+     * 토큰 회전 응답을 놓칠 기회만 늘어난다. 탈퇴·제재는 홈 API 응답으로 Gate 가 처리한다.
+     */
+    if (isAccessTokenValidFor(HOME_VERIFY_SKIP_MARGIN_MS)) {
+      console.log("[session] access 토큰이 살아 있어 홈 진입 검증 refresh 를 건너뛴다");
+      return;
+    }
 
     sessionVerifyInFlight.current = true;
     setIsVerifyingSession(true);
@@ -386,7 +399,8 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
       /*
        * 서버에 닿지 못했으면(unreachable) 토큰을 지우지 않고 기존 토큰으로 홈으로 간다.
        * 예전에는 여기서 지워서, 푸시를 탭해 문서가 바뀌는 사이 refresh 가 끊기면 쿠키가
-       * 멀쩡한데도 로그아웃됐다. 검증 완료로 표시하지 않으므로 홈 진입 검증이 한 번 더 묻는다.
+       * 멀쩡한데도 로그아웃됐다. 검증 완료로 표시하지 않으므로 access 토큰이 만료돼 있으면 홈 진입
+       * 검증이 한 번 더 묻고, 살아 있으면 만료 뒤 401 이 refresh 한다.
        */
       const verified = result.kind === "ok";
 
@@ -405,6 +419,12 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
         if (hasApiErrorCode(err, API_ERROR_CODE.SIGNUP_INCOMPLETE)) {
           // 로그인 버튼 화면에 그대로 둔다. sessionVerified는 세우지 않는다 —
           // 다음 진입(또는 회원가입 완료 후)에 다시 확인해야 한다.
+          setRootAuthResolved(true);
+          return;
+        }
+        // 탈퇴한 계정이면 MemberLeftGate 가 토큰을 지웠다. 로그인 버튼 화면에 그대로 둔다.
+        if (hasApiErrorCode(err, API_ERROR_CODE.MEMBER_LEFT)) {
+          setIsLoggedIn(false);
           setRootAuthResolved(true);
           return;
         }
@@ -534,6 +554,7 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
         <>
           <SanctionGate />
           <SignupIncompleteGate />
+          <MemberLeftGate />
           {/* children은 항상 마운트 — Splash가 오버레이로 덮음 */}
           <MswProvider>{children}</MswProvider>
           {showSplash && <Splash />}

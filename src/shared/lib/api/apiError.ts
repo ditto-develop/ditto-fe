@@ -46,10 +46,16 @@ export function describeError(err: unknown): string {
 export const API_ERROR_CODE = {
   /** 잘못된 요청값(필수값·파일 규칙·reason/source) */
   INVALID_REQUEST: "0001",
+  /** 인증 필요. refresh 에서는 토큰 주인 회원이 없을 때 온다. */
+  UNAUTHORIZED: "0002",
   /** 권한 없음(차단된 상대의 프로필 조회, 본인이 아닌 회원 탈퇴 등) */
   FORBIDDEN: "0003",
   /** 대상 없음 */
   NOT_FOUND: "0004",
+  /** 서버에 없는 refresh 토큰(로그아웃했거나 새 토큰이 이미 쓰여 지워짐) */
+  REFRESH_TOKEN_NOT_FOUND: "2001",
+  /** 만료된 refresh 토큰 */
+  REFRESH_TOKEN_EXPIRED: "2002",
   /** 자기 자신 신고 */
   REPORT_SELF: "6001",
   /** 동일 대상의 검토 대기 신고가 이미 존재 */
@@ -172,6 +178,15 @@ export function notifySignupIncompleteIfBlocked(code: string): void {
   if (typeof window === "undefined") return;
   if (code !== API_ERROR_CODE.SIGNUP_INCOMPLETE) return;
   window.dispatchEvent(new CustomEvent(SIGNUP_INCOMPLETE_EVENT));
+}
+
+/** 탈퇴한 회원의 토큰(6012). 세션 전체에 걸려 MemberLeftGate 가 받아 세션을 지운다. */
+export const MEMBER_LEFT_EVENT = "ditto:member-left";
+
+export function notifyMemberLeftIfBlocked(code: string): void {
+  if (typeof window === "undefined") return;
+  if (code !== API_ERROR_CODE.MEMBER_LEFT) return;
+  window.dispatchEvent(new CustomEvent(MEMBER_LEFT_EVENT));
 }
 
 export function isApiError(error: unknown): error is ApiError {
