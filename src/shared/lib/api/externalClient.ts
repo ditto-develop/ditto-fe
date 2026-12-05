@@ -2,6 +2,7 @@ import {
     API_ERROR_CODE,
     ApiError,
     BLOCKING_SANCTION_CODES,
+    notifyMemberLeftIfBlocked,
     notifySanctionedIfBlocked,
     notifySignupIncompleteIfBlocked,
 } from "@/shared/lib/api/apiError";
@@ -86,6 +87,7 @@ function toApiError(
 
     notifySanctionedIfBlocked(code);
     notifySignupIncompleteIfBlocked(code);
+    notifyMemberLeftIfBlocked(code);
 
     return new ApiError(getErrorMessage(json?.error, fallback), code, statusCode);
 }

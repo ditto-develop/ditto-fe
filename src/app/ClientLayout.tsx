@@ -4,6 +4,7 @@ import { Splash } from "@/components/splash/Splash";
 import { useHomeReady } from "@/context/HomeReadyContext";
 import { WebDownloadContainer } from "@/features/download/containers/WebDownloadContainer";
 import { SanctionGate } from "@/features/sanction";
+import { MemberLeftGate } from "@/features/auth/ui/MemberLeftGate";
 import { SignupIncompleteGate } from "@/features/auth/ui/SignupIncompleteGate";
 import { MswProvider } from "@/mocks/MswProvider";
 import {
@@ -545,6 +546,7 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
         <>
           <SanctionGate />
           <SignupIncompleteGate />
+          <MemberLeftGate />
           {/* children은 항상 마운트 — Splash가 오버레이로 덮음 */}
           <MswProvider>{children}</MswProvider>
           {showSplash && <Splash />}
