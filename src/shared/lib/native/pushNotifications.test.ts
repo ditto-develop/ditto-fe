@@ -12,8 +12,10 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 
 // 실제 클라이언트는 항상 Promise 다. 등록 응답 형태는 BE 위키 §1(`registered`).
 const externalApiFetch = vi.fn(async () => ({ registered: true }));
+const whenRefreshSettled = vi.fn(async () => {});
 vi.mock("@/shared/lib/api/externalClient", () => ({
   externalApiFetch: (...args: unknown[]) => externalApiFetch(...args),
+  whenRefreshSettled: () => whenRefreshSettled(),
 }));
 
 const appAddListener = vi.fn(async () => ({ remove: async () => {} }));
@@ -450,6 +452,34 @@ describe("알림 탭 이동 시점", () => {
 
     await vi.advanceTimersByTimeAsync(1);
     expect(navigate).toHaveBeenCalledWith("/matching/group/");
+  });
+
+  it("진행 중인 refresh 가 끝나기 전에는 이동하지 않는다", async () => {
+    const { openNotification } = await import("@/shared/lib/native/pushNotifications");
+    let settleRefresh = () => {};
+    whenRefreshSettled.mockImplementationOnce(() => new Promise<void>((resolve) => (settleRefresh = resolve)));
+    const navigate = vi.fn();
+
+    openNotification({ deepLink: "/chat/one-on-one/305/" }, navigate);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(navigate).not.toHaveBeenCalled();
+
+    settleRefresh();
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith("/chat/one-on-one/305/"));
+  });
+
+  it("refresh 가 끝나지 않아도 상한이 지나면 이동한다", async () => {
+    vi.useFakeTimers();
+    const { openNotification } = await import("@/shared/lib/native/pushNotifications");
+    whenRefreshSettled.mockImplementationOnce(() => new Promise<void>(() => {}));
+    const navigate = vi.fn();
+
+    openNotification({ deepLink: "/chat/one-on-one/305/" }, navigate);
+    await vi.advanceTimersByTimeAsync(4999);
+    expect(navigate).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(navigate).toHaveBeenCalledWith("/chat/one-on-one/305/");
   });
 
   it("딥링크로 이동을 맡은 탭만 루트 → 홈 리다이렉트를 한 번 막는다", async () => {

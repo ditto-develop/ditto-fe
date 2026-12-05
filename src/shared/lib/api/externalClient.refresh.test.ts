@@ -10,7 +10,12 @@ const trackEvent = vi.hoisted(() => vi.fn());
 vi.mock("@/shared/lib/auth", () => auth);
 vi.mock("@/shared/lib/analytics/gtag", () => ({ trackEvent }));
 
-import { externalApiFetch, isSessionEnded, refreshSession } from "@/shared/lib/api/externalClient";
+import {
+  externalApiFetch,
+  isSessionEnded,
+  refreshSession,
+  whenRefreshSettled,
+} from "@/shared/lib/api/externalClient";
 
 const fetchMock = vi.fn();
 
@@ -171,6 +176,25 @@ describe("refreshSession 의 기다리기 상한", () => {
     await expect(second).resolves.toEqual({ kind: "ok", accessToken: "new" });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(auth.setTokens).toHaveBeenCalledWith("new");
+  });
+
+  it("whenRefreshSettled 는 진행 중인 요청의 응답이 올 때까지 기다린다", async () => {
+    holdFetch();
+    const settled = vi.fn();
+
+    void refreshSession();
+    void whenRefreshSettled().then(settled);
+    await flush();
+    expect(settled).not.toHaveBeenCalled();
+
+    pendingFetches[0].resolve(jsonResponse(200, { success: true, data: { accessToken: "new" } }));
+    await flush();
+    expect(settled).toHaveBeenCalled();
+  });
+
+  it("whenRefreshSettled 는 진행 중인 요청이 없으면 바로 끝난다", async () => {
+    await expect(whenRefreshSettled()).resolves.toBeUndefined();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("요청 상한(20초)에 걸리면 끊고, 다음 refresh 는 새 요청을 보낸다", async () => {

@@ -233,6 +233,15 @@ function requestRefresh(): Promise<RefreshResult> {
     return request;
 }
 
+/**
+ * 날아가고 있는 refresh 요청이 있으면 응답이 올 때까지 기다린다. 없으면 바로 끝난다.
+ * 문서를 새로 받는 이동이 응답을 끊으면 새 refresh 쿠키가 저장되지 않아, 이동 전에 기다릴 때 쓴다.
+ */
+export function whenRefreshSettled(): Promise<void> {
+    if (!refreshRequest) return Promise.resolve();
+    return refreshRequest.then(() => undefined);
+}
+
 // 토큰 refresh 정본: 동시에 여러 401이 발생해도 refresh 요청은 1회만 발생(single-flight).
 // generated client(client.ts)의 tryRefreshToken도 이 함수로 위임된다.
 let refreshPromise: Promise<RefreshResult> | null = null;
