@@ -63,13 +63,6 @@ export function getMyMemberId(): number | null {
     }
 }
 
-/** accessToken이 만료됐는지 판단한다. 판단 불가(JWT 아님/exp 없음)면 false. */
-export function isAccessTokenExpired(): boolean {
-    const expiry = getTokenExpiryMs(getAccessToken());
-    if (expiry === null) return false;
-    return Date.now() >= expiry;
-}
-
 /** accessToken이 지금부터 `marginMs` 뒤에도 만료되지 않았는지. 만료 시각을 읽을 수 없으면 false. */
 export function isAccessTokenValidFor(marginMs: number): boolean {
     const expiry = getTokenExpiryMs(getAccessToken());
