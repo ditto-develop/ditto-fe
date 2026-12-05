@@ -177,13 +177,14 @@ describe("refreshSession 의 기다리기 상한", () => {
     expect(auth.setTokens).toHaveBeenCalledWith("new");
   });
 
-  it("whenRefreshSettled 는 진행 중인 요청의 응답이 올 때까지 기다린다", async () => {
+  it("whenRefreshSettled 는 8초 기다리기 상한이 지나도 요청의 응답이 올 때까지 기다린다", async () => {
     holdFetch();
     const settled = vi.fn();
 
-    void refreshSession();
+    const result = refreshSession();
     void whenRefreshSettled().then(settled);
-    await flush();
+    await vi.advanceTimersByTimeAsync(8000);
+    await expect(result).resolves.toEqual({ kind: "unreachable" });
     expect(settled).not.toHaveBeenCalled();
 
     pendingFetches[0].resolve(jsonResponse(200, { success: true, data: { accessToken: "new" } }));

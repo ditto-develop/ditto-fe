@@ -267,7 +267,10 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
      * 동적 경로에서 뒤로가기를 하면 문서가 새로 떠서 매번 여기로 온다. 그때마다 refresh 하면
      * 토큰 회전 응답을 놓칠 기회만 늘어난다. 탈퇴·제재는 홈 API 응답으로 Gate 가 처리한다.
      */
-    if (isAccessTokenValidFor(HOME_VERIFY_SKIP_MARGIN_MS)) return;
+    if (isAccessTokenValidFor(HOME_VERIFY_SKIP_MARGIN_MS)) {
+      console.log("[session] access 토큰이 살아 있어 홈 진입 검증 refresh 를 건너뛴다");
+      return;
+    }
 
     sessionVerifyInFlight.current = true;
     setIsVerifyingSession(true);

@@ -440,7 +440,7 @@ describe("알림 탭 이동 시점", () => {
     await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith("/matching/group/"));
   });
 
-  it("load 가 오지 않아도 상한이 지나면 이동한다", async () => {
+  it("load 가 오지 않아도 5초 상한이 지나면 이동한다", async () => {
     vi.useFakeTimers();
     const { openNotification } = await import("@/shared/lib/native/pushNotifications");
     Object.assign(globalThis, { document: { readyState: "loading" } });
@@ -468,7 +468,7 @@ describe("알림 탭 이동 시점", () => {
     await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith("/chat/one-on-one/305/"));
   });
 
-  it("refresh 가 끝나지 않아도 상한이 지나면 이동한다", async () => {
+  it("refresh 가 끝나지 않아도 5초 상한이 지나면 이동한다", async () => {
     vi.useFakeTimers();
     const { openNotification } = await import("@/shared/lib/native/pushNotifications");
     whenRefreshSettled.mockImplementationOnce(() => new Promise<void>(() => {}));

@@ -506,8 +506,18 @@ export function openNotification(data: unknown, navigate: (path: string) => void
     notificationNavigationPending = true;
     // 그 화면의 뒤로 버튼이 이전 문서 대신 홈으로 가게 표시한다(navigation.goBackFromEntryScreen).
     markPushEntry(path);
-    const readyToNavigate = whenDocumentLoaded().then(whenRefreshSettled);
-    void waitAtMost(readyToNavigate, NAVIGATE_WAIT_MAX_MS).then(() => navigate(path));
+    const waitStartedAt = Date.now();
+    let ready = false;
+    const readyToNavigate = whenDocumentLoaded()
+        .then(whenRefreshSettled)
+        .then(() => {
+            ready = true;
+        });
+    void waitAtMost(readyToNavigate, NAVIGATE_WAIT_MAX_MS).then(() => {
+        // 경로는 남기지 않는다. 방 번호가 들어 있다.
+        console.log(`[push] 알림 이동: ${Date.now() - waitStartedAt}ms 기다림${ready ? "" : " (상한 도달)"}`);
+        navigate(path);
+    });
 }
 
 type PushOptions = {
