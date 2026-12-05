@@ -1,4 +1,5 @@
 import {
+    API_ERROR_CODE,
     ApiError,
     BLOCKING_SANCTION_CODES,
     notifySanctionedIfBlocked,
@@ -132,10 +133,34 @@ function waitAtMost<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T>
  */
 export type RefreshResult =
     | { kind: "ok"; accessToken: string }
-    /** 서버가 success:false로 답함. 코드는 0001·0002·2001·2002·6006·6007·6012 등. */
+    /** 서버가 세션 종료(`SESSION_ENDED_REFRESH_CODES`)나 제재로 거부했다. */
     | { kind: "rejected"; code: string }
-    /** 네트워크 오류·취소·타임아웃·5xx — 세션 상태를 알 수 없다. */
-    | { kind: "unreachable" };
+    /**
+     * 네트워크 오류·취소·타임아웃·5xx, 또는 세션과 무관한 서버 오류(9999 등). 세션 상태를 알 수 없다.
+     * 서버가 답한 코드가 있으면 `code`에 남긴다(집계용).
+     */
+    | { kind: "unreachable"; code?: string };
+
+/**
+ * refresh 거부 중 세션이 끝났다고 볼 코드. 0001은 refresh 쿠키가 없을 때 온다.
+ *
+ * 이 목록과 제재 코드 밖의 실패는 `unreachable`로 본다. 서버가 처리하지 못한 예외는 9999로
+ * 오는데, 이를 세션 종료로 보면 쿠키가 멀쩡한 사용자가 서버 오류 한 번에 로그아웃된다.
+ */
+const SESSION_ENDED_REFRESH_CODES: readonly string[] = [
+    API_ERROR_CODE.INVALID_REQUEST,
+    API_ERROR_CODE.UNAUTHORIZED,
+    API_ERROR_CODE.REFRESH_TOKEN_NOT_FOUND,
+    API_ERROR_CODE.REFRESH_TOKEN_EXPIRED,
+    API_ERROR_CODE.MEMBER_LEFT,
+];
+
+function toRefreshFailure(code: string): RefreshResult {
+    if (SESSION_ENDED_REFRESH_CODES.includes(code) || BLOCKING_SANCTION_CODES.includes(code)) {
+        return { kind: "rejected", code };
+    }
+    return { kind: "unreachable", code };
+}
 
 /**
  * 세션 자체가 끝났다는 거부인가.
@@ -150,7 +175,7 @@ export function isSessionEnded(result: RefreshResult): boolean {
 function reportRefresh(result: RefreshResult): void {
     trackEvent("auth_refresh", {
         result: result.kind,
-        code: result.kind === "rejected" ? result.code : "",
+        code: result.kind === "ok" ? "" : (result.code ?? ""),
     });
 }
 
@@ -194,7 +219,7 @@ function requestRefresh(): Promise<RefreshResult> {
             if (res.ok && json?.success && newToken) return { kind: "ok", accessToken: newToken };
             // 서버가 세션을 판정한 응답이 아니다(게이트웨이 오류·본문 없음).
             if (res.status >= 500 || !json) return { kind: "unreachable" };
-            return { kind: "rejected", code: getErrorCode(json.error) };
+            return toRefreshFailure(getErrorCode(json.error));
         } catch {
             return { kind: "unreachable" };
         }

@@ -48,13 +48,22 @@ describe("refreshSession", () => {
     expect(trackEvent).toHaveBeenCalledWith("auth_refresh", { result: "ok", code: "" });
   });
 
-  it("서버가 success:false 로 답하면 rejected 와 코드를 돌려준다", async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, { success: false, error: { code: "2001" } }));
+  it.each(["0001", "0002", "2001", "2002", "6012"])("세션 종료 코드 %s 는 rejected 다", async (code) => {
+    fetchMock.mockResolvedValue(jsonResponse(200, { success: false, error: { code } }));
 
     const result = await refreshSession();
-    expect(result).toEqual({ kind: "rejected", code: "2001" });
+    expect(result).toEqual({ kind: "rejected", code });
     expect(isSessionEnded(result)).toBe(true);
-    expect(trackEvent).toHaveBeenCalledWith("auth_refresh", { result: "rejected", code: "2001" });
+    expect(trackEvent).toHaveBeenCalledWith("auth_refresh", { result: "rejected", code });
+  });
+
+  it("세션과 무관한 서버 오류(9999)는 unreachable 이고 코드는 집계에 남긴다", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(200, { success: false, error: { code: "9999" } }));
+
+    const result = await refreshSession();
+    expect(result).toEqual({ kind: "unreachable", code: "9999" });
+    expect(isSessionEnded(result)).toBe(false);
+    expect(trackEvent).toHaveBeenCalledWith("auth_refresh", { result: "unreachable", code: "9999" });
   });
 
   it("제재 거부는 세션 종료로 보지 않는다(제재 화면이 받는다)", async () => {
@@ -197,5 +206,14 @@ describe("externalApiFetch 의 401 재시도", () => {
 
     await expect(externalApiFetch("/api/v1/chat/rooms")).rejects.toMatchObject({ status: 401 });
     expect(auth.clearTokens).toHaveBeenCalledTimes(1);
+  });
+
+  it("refresh 가 서버 오류(9999)로 실패하면 토큰을 지우지 않는다", async () => {
+    fetchMock
+      .mockResolvedValueOnce(unauthorized())
+      .mockResolvedValueOnce(jsonResponse(200, { success: false, error: { code: "9999" } }));
+
+    await expect(externalApiFetch("/api/v1/chat/rooms")).rejects.toMatchObject({ status: 401 });
+    expect(auth.clearTokens).not.toHaveBeenCalled();
   });
 });

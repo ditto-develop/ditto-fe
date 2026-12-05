@@ -46,6 +46,12 @@ export function describeError(err: unknown): string {
 export const API_ERROR_CODE = {
   /** 잘못된 요청값(필수값·파일 규칙·reason/source) */
   INVALID_REQUEST: "0001",
+  /** 인증 필요. refresh 에서는 토큰 주인 회원이 없을 때 온다. */
+  UNAUTHORIZED: "0002",
+  /** 서버에 없는 refresh 토큰(로그아웃했거나 새 토큰이 이미 쓰여 지워짐) */
+  REFRESH_TOKEN_NOT_FOUND: "2001",
+  /** 만료된 refresh 토큰 */
+  REFRESH_TOKEN_EXPIRED: "2002",
   /** 권한 없음(차단된 상대의 프로필 조회, 본인이 아닌 회원 탈퇴 등) */
   FORBIDDEN: "0003",
   /** 대상 없음 */
