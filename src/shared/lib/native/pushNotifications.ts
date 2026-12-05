@@ -436,7 +436,7 @@ async function markReadIfViewing(data: unknown): Promise<void> {
 
 /**
  * 알림 탭 이동이 문서 로드와 진행 중인 refresh 를 기다리는 상한. 넘기면 그대로 이동한다.
- * 콜드 스타트 스플래시 상한(ClientLayout `BOOT_SPLASH_MAX_MS`, 6초)보다 짧게 둬서 스플래시가 걷히기 전에 이동을 시작한다.
+ * 콜드 스타트 스플래시 상한(ClientLayout `BOOT_SPLASH_MAX_MS`, 6초)보다 짧게 둔다.
  */
 const NAVIGATE_WAIT_MAX_MS = 5000;
 
@@ -479,8 +479,8 @@ export function consumeNotificationNavigation(): boolean {
 /**
  * 알림을 탭했을 때. 원격 푸시 배너와 포그라운드 로컬 배너(`presentInForeground`) 모두 여기로 온다.
  * 탭은 곧 확인이므로 알림 센터의 행도 읽음으로 넘긴다(BE 위키 §앱 구현 노트).
- * 이동은 문서 로드가 끝나고(`whenDocumentLoaded`) 진행 중인 refresh 가 끝난 뒤에 한다(`whenRefreshSettled`).
- * 채팅방처럼 문서를 새로 받는 이동이 refresh 응답을 끊으면 서버는 토큰을 바꿨는데 기기에는 옛 쿠키가 남는다.
+ * 이동은 문서 로드와 진행 중인 refresh 가 끝난 뒤에 한다(`whenDocumentLoaded`, `whenRefreshSettled`).
+ * 채팅방처럼 문서를 새로 받는 이동은 진행 중인 refresh 응답을 끊는다.
  */
 export function openNotification(data: unknown, navigate: (path: string) => void): void {
     const notificationId = extractNotificationId(data);

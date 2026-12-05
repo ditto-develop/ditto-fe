@@ -39,11 +39,10 @@ const REFRESH_PATH = "/api/v1/users/auth/refresh";
  * `isVerifyingSession`이 true로 굳어 **Splash가 화면을 영구히 덮는다** — 사용자에게는
  * "스플래시에서 안 넘어간다"로 보인다. 그래서 이 시간이 지나면 호출부에는 `unreachable`을 준다.
  *
- * 다만 요청 자체는 끊지 않는다(`REFRESH_REQUEST_LIMIT_MS`). 서버는 refresh를 받는 순간
- * refresh 토큰을 새로 발급한다. 8초에 abort 하면 느린 망(앱 복귀 직후 등)에서 새 쿠키가 담긴
- * 응답을 우리가 버려 기기에는 옛 쿠키만 남는다. 끝까지 받으면 쿠키는 웹뷰가 알아서 저장한다.
- * 서버가 옛 쿠키를 30초만 받아 주던 때(서버 ADR 0034)는 이게 바로 2002 로그아웃이었다(2026-11-23 조사).
- * 지금은 새 쿠키가 한 번 쓰이기 전까지 옛 쿠키도 받아 준다(서버 ADR 0060).
+ * 다만 요청 자체는 끊지 않는다(`REFRESH_REQUEST_LIMIT_MS`). 서버는 refresh를 받는 순간 토큰을
+ * 회전한다. 응답을 버리면 새 쿠키가 저장되지 않아 기기에 회전 전 쿠키만 남는다. 서버가 그 쿠키를
+ * 새 쿠키가 쓰이기 전까지 받아 주긴 하지만(서버 ADR 0060), 예전 30초 유예 때는 이게 로그아웃
+ * 원인이었다(2026-11-23 조사). 끝까지 받으면 쿠키는 웹뷰가 알아서 저장한다.
  */
 const REFRESH_TIMEOUT_MS = 8000;
 
@@ -182,7 +181,7 @@ function reportRefresh(result: RefreshResult): void {
 }
 
 /**
- * 지금 날아가고 있는 refresh **요청**. 호출부가 기다리기를 멈춰도(`REFRESH_TIMEOUT_MS`)
+ * 진행 중인 refresh **요청**. 호출부가 기다리기를 멈춰도(`REFRESH_TIMEOUT_MS`)
  * 응답이 오거나 요청 상한(`REFRESH_REQUEST_LIMIT_MS`)에 걸릴 때까지 남아 있다.
  *
  * 그 사이 refresh를 다시 부르면 새 요청을 보내지 않고 여기에 합류한다. 새로 보내면 같은 옛
@@ -236,8 +235,9 @@ function requestRefresh(): Promise<RefreshResult> {
 }
 
 /**
- * 날아가고 있는 refresh 요청이 있으면 응답이 올 때까지 기다린다. 없으면 바로 끝난다.
- * 문서를 새로 받는 이동이 응답을 끊으면 새 refresh 쿠키가 저장되지 않아, 이동 전에 기다릴 때 쓴다.
+ * 진행 중인 refresh 요청의 응답까지 기다린다. 없으면 바로 끝난다.
+ * `refreshSession`의 8초 기다리기 상한과 상관없이 요청이 끝날 때까지 기다린다. 응답이 와야 새 쿠키가
+ * 저장되기 때문이다(`REFRESH_TIMEOUT_MS` 주석).
  */
 export function whenRefreshSettled(): Promise<void> {
     if (!refreshRequest) return Promise.resolve();

@@ -259,15 +259,13 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
     };
   }, [isHydrated, syncAuthState]);
 
-  // /home 진입 시 refresh로 세션 유효성 검증 (이미 검증한 세션은 건너뜀)
+  // /home 진입 시 refresh로 세션 검증. 이미 검증했거나 access 토큰이 살아 있으면 건너뜀
   useEffect(() => {
     if (!isHydrated || path !== "/home" || !isLoggedIn || webGated) return;
     if (sessionVerified.current || sessionVerifyInFlight.current) return;
     /*
-     * access 토큰이 살아 있으면 refresh 로 검증하지 않는다. 채팅방 같은 동적 경로에서 뒤로가기를
-     * 하면 문서가 새로 떠서 매번 여기로 오는데, refresh 마다 서버가 토큰을 회전하고 그 응답을
-     * 놓치면 기기에 옛 쿠키가 남는다. 탈퇴·제재는 홈 API 가 막고, 만료되면 401 이 refresh 한다.
-     * 검증 완료로 표시하지 않아 다음 진입에서 다시 본다.
+     * 동적 경로에서 뒤로가기를 하면 문서가 새로 떠서 매번 여기로 온다. 그때마다 refresh 하면
+     * 토큰 회전 응답을 놓칠 기회만 늘어난다. 탈퇴·제재는 홈 API 응답으로 Gate 가 처리한다.
      */
     if (isAccessTokenValidFor(HOME_VERIFY_SKIP_MARGIN_MS)) return;
 
@@ -398,7 +396,8 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
       /*
        * 서버에 닿지 못했으면(unreachable) 토큰을 지우지 않고 기존 토큰으로 홈으로 간다.
        * 예전에는 여기서 지워서, 푸시를 탭해 문서가 바뀌는 사이 refresh 가 끊기면 쿠키가
-       * 멀쩡한데도 로그아웃됐다. 검증 완료로 표시하지 않으므로 홈 진입 검증이 한 번 더 묻는다.
+       * 멀쩡한데도 로그아웃됐다. 검증 완료로 표시하지 않으므로 access 토큰이 만료돼 있으면 홈 진입
+       * 검증이 한 번 더 묻고, 살아 있으면 만료 뒤 401 이 refresh 한다.
        */
       const verified = result.kind === "ok";
 
