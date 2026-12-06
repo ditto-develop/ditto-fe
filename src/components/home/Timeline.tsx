@@ -1,8 +1,10 @@
 "use client";
 
-import { Body1Normal } from "@/shared/ui";
+import { Body1Normal, Icon } from "@/shared/ui";
 import { Card } from "@/components/display/Card";
-import { useMemo } from "react";
+import { WeeklyGuideSheet } from "@/components/home/_parts/WeeklyGuideSheet";
+import { trackEvent } from "@/shared/lib/analytics";
+import { useMemo, useState } from "react";
 import styled from "styled-components";
 import Lottie from "lottie-react";
 import rippleAnimation from "@/assets/ripple.json";
@@ -100,6 +102,33 @@ const NumberCircle = styled.div`
   z-index: 2; /* 선보다 위에 위치 */
 `;
 
+/*
+ * 제목 옆 가이드 버튼. 아이콘은 20px 이지만 누르는 범위는 ::after 로 사방 12px 넓혀 44px 이 되게 한다 —
+ * 버튼 자체를 키우면 제목 줄 높이가 늘어 카드 위 여백이 Figma 와 달라진다.
+ */
+const GuideButton = styled.button`
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--color-semantic-label-alternative);
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -12px;
+  }
+
+  /* 탭으로 누른 뒤 남는 포커스 테두리는 지우고, 키보드로 왔을 때만 보인다. */
+  &:focus:not(:focus-visible) {
+    outline: none;
+  }
+`;
+
 // --- Component ---
 
 function Timeline({ currentStep }: TimelineProps) {
@@ -163,14 +192,25 @@ export function TimeLine({ date = new Date() }: TimeLineProps) {
     return 3;
   }, [date]);
 
+  const [guideOpen, setGuideOpen] = useState(false);
+
+  const openGuide = () => {
+    trackEvent("guide_open", { entry: "home_timeline" });
+    setGuideOpen(true);
+  };
+
   return (
-    <Card
-      title="타임라인"
-      viewSection={
-        <>
-          <Timeline currentStep={currentStep} />
-        </>
-      }
-    />
+    <>
+      <Card
+        title="타임라인"
+        titleAction={
+          <GuideButton type="button" aria-label="디토 이용 가이드" onClick={openGuide}>
+            <Icon name="status.circleQuestion" size={20} />
+          </GuideButton>
+        }
+        viewSection={<Timeline currentStep={currentStep} />}
+      />
+      {guideOpen && <WeeklyGuideSheet onClose={() => setGuideOpen(false)} />}
+    </>
   );
 }

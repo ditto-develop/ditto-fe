@@ -37,6 +37,7 @@ export const ICON_PATHS = {
   "status.circleBlock": "/icons/status/circle-block.svg",
   "status.circleCheckFill": "/icons/status/circle-check-fill.svg",
   "status.circleExclamation": "/icons/status/circle-exclamation.svg",
+  "status.circleQuestion": "/icons/status/circle-question.svg",
   "status.clockYellow": "/icons/status/clock-yellow.svg",
   "status.error": "/icons/status/error.svg",
   "status.profileCheck": "/icons/status/profile-check.svg",

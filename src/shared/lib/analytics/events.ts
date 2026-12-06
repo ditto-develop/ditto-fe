@@ -192,6 +192,14 @@ export interface AnalyticsEventMap {
   /** 알림을 눌러 앱으로 들어왔다. 딥링크 유무로 어디로 보냈는지 구분한다. */
   notification_open: { has_deep_link: boolean };
 
+  /**
+   * 이용 가이드 시트를 열었다. 홈 타임라인 제목 옆 ? 아이콘에서 연다.
+   * 노출 이벤트가 없으므로 분모는 홈 `screen_view` 로 본다.
+   */
+  guide_open: { entry: GuideEntry };
+  /** 가이드 시트에서 [자세한 가이드 보기]를 눌러 노션 가이드로 나갔다. `guide_open` 이 분모다. */
+  guide_detail_open: { entry: GuideEntry };
+
   /** 탈퇴 사유 선택 화면까지 갔다. 실제 탈퇴보다 훨씬 많아야 정상이다. */
   withdraw_start: Record<string, never>;
   /** 탈퇴 완료. `reason` 은 정해진 선택지 값이며, 자유 입력(reasonDetail)은 싣지 않는다. */
@@ -206,6 +214,9 @@ export type NotifyPromptAction = "enable" | "request" | "settings" | "guide";
 
 /** 채팅방 종류. 1:1 과 그룹은 참여 양상이 전혀 달라 반드시 나눠 본다. */
 export type ChatRoomType = "one_on_one" | "group";
+
+/** 이용 가이드를 연 자리. 지금은 홈 타임라인 하나다. */
+export type GuideEntry = "home_timeline";
 
 /** 홈에서 기간마다 하나씩 뜨는 카드. */
 export type CardName = "quiz" | "matching";
