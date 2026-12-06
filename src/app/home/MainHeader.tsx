@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import styled from "styled-components";
 
 import { useNotificationBellDot } from "@/features/notification/hooks/useNotificationBellDot";
+import { SETTINGS_EXTERNAL_LINKS } from "@/features/settings/model/externalLinks";
 import { useTesterModeTap } from "@/shared/lib/hooks/useTesterModeTap";
 
 const Header = styled.div`
@@ -35,6 +36,25 @@ const LogoBox = styled.div`
 const Logo = styled.img`
     display: block;
     height: 22px;
+`;
+
+const Actions = styled.div`
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+`;
+
+/** 노션 가이드(설정 > 가이드와 같은 문서)를 연다. 기획 요청(12/3) "홈화면 헤더에 가이드 추가". */
+const GuideButton = styled.button`
+    padding: var(--space-1) 0 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+    font-size: var(--typography-label-1-normal-font-size);
+    font-weight: var(--typography-label-1-normal-font-weight);
+    line-height: var(--typography-label-1-normal-line-height);
+    letter-spacing: var(--typography-label-1-normal-letter-spacing);
+    color: var(--color-semantic-label-neutral);
 `;
 
 const AlarmButton = styled.button`
@@ -77,20 +97,29 @@ export function MainHeader(){
                 />
             </LogoBox>
 
-            <AlarmButton
-                type="button"
-                aria-label="알림"
-                onClick={() => {
-                    bell.markSeen();
-                    router.push("/notifications");
-                }}
-            >
-                <AlarmIcon
-                    src='/icons/navigation/alarm.svg'
-                    alt=""
-                />
-                {bell.showDot && <AlarmDot data-testid="notification-bell-dot" />}
-            </AlarmButton>
+            <Actions>
+                <GuideButton
+                    type="button"
+                    data-testid="home-guide"
+                    onClick={() => window.open(SETTINGS_EXTERNAL_LINKS.guide, "_blank", "noopener,noreferrer")}
+                >
+                    가이드
+                </GuideButton>
+                <AlarmButton
+                    type="button"
+                    aria-label="알림"
+                    onClick={() => {
+                        bell.markSeen();
+                        router.push("/notifications");
+                    }}
+                >
+                    <AlarmIcon
+                        src='/icons/navigation/alarm.svg'
+                        alt=""
+                    />
+                    {bell.showDot && <AlarmDot data-testid="notification-bell-dot" />}
+                </AlarmButton>
+            </Actions>
         </Header>
     )
 }
