@@ -1,6 +1,8 @@
 import {
+    API_ERROR_CODE,
     ApiError,
     BLOCKING_SANCTION_CODES,
+    notifyMemberLeftIfBlocked,
     notifySanctionedIfBlocked,
     notifySignupIncompleteIfBlocked,
 } from "@/shared/lib/api/apiError";
@@ -37,11 +39,10 @@ const REFRESH_PATH = "/api/v1/users/auth/refresh";
  * `isVerifyingSession`이 true로 굳어 **Splash가 화면을 영구히 덮는다** — 사용자에게는
  * "스플래시에서 안 넘어간다"로 보인다. 그래서 이 시간이 지나면 호출부에는 `unreachable`을 준다.
  *
- * 다만 요청 자체는 끊지 않는다(`REFRESH_REQUEST_LIMIT_MS`). 서버는 refresh를 받는 순간
- * refresh 토큰을 새로 발급하고 옛 토큰을 30초 뒤 만료시킨다(서버 ADR 0034). 예전처럼 8초에
- * abort 하면, 느린 망(앱 복귀 직후 등)에서 서버는 이미 토큰을 바꿨는데 새 쿠키가 담긴 응답을
- * 우리가 버린다. 기기에는 옛 쿠키만 남고, 30초 뒤의 다음 refresh가 2002로 거부돼 로그아웃된다
- * (2026-11-23 조사 — 운영 로그의 2002 묶음). 끝까지 받으면 쿠키는 웹뷰가 알아서 저장한다.
+ * 다만 요청 자체는 끊지 않는다(`REFRESH_REQUEST_LIMIT_MS`). 서버는 refresh를 받는 순간 토큰을
+ * 회전한다. 응답을 버리면 새 쿠키가 저장되지 않아 기기에 회전 전 쿠키만 남는다. 서버가 그 쿠키를
+ * 새 쿠키가 쓰이기 전까지 받아 주긴 하지만(서버 ADR 0060), 예전 30초 유예 때는 이게 로그아웃
+ * 원인이었다(2026-11-23 조사). 끝까지 받으면 쿠키는 웹뷰가 알아서 저장한다.
  */
 const REFRESH_TIMEOUT_MS = 8000;
 
@@ -85,6 +86,7 @@ function toApiError(
 
     notifySanctionedIfBlocked(code);
     notifySignupIncompleteIfBlocked(code);
+    notifyMemberLeftIfBlocked(code);
 
     return new ApiError(getErrorMessage(json?.error, fallback), code, statusCode);
 }
@@ -132,35 +134,54 @@ function waitAtMost<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T>
  */
 export type RefreshResult =
     | { kind: "ok"; accessToken: string }
-    /** 서버가 success:false로 답함. 코드는 0001·0002·2001·2002·6006·6007·6012 등. */
+    /** 서버가 세션 종료(`SESSION_ENDED_REFRESH_CODES`)나 제재로 거부했다. */
     | { kind: "rejected"; code: string }
-    /** 네트워크 오류·취소·타임아웃·5xx — 세션 상태를 알 수 없다. */
-    | { kind: "unreachable" };
+    /**
+     * 네트워크 오류·취소·타임아웃·5xx, 또는 세션과 무관한 서버 오류(9999 등). 세션 상태를 알 수 없다.
+     * 서버가 답한 코드가 있으면 `code`에 남긴다(집계용).
+     */
+    | { kind: "unreachable"; code?: string };
 
 /**
- * 세션 자체가 끝났다는 거부인가.
+ * refresh 거부 중 세션이 끝났다고 볼 코드. 0001은 refresh 쿠키가 없을 때 온다.
  *
- * 제재(6006/6007)는 제외한다 — 세션을 지우고 로그인 화면으로 보내는 대신
- * SanctionGate가 제재 안내 화면으로 보낸다(`notifySanctionedIfBlocked`).
+ * 이 목록과 제재 코드 밖의 실패는 `unreachable`로 본다. 서버가 처리하지 못한 예외는 9999로
+ * 오는데, 이를 세션 종료로 보면 쿠키가 멀쩡한 사용자가 서버 오류 한 번에 로그아웃된다.
  */
+const SESSION_ENDED_REFRESH_CODES: readonly string[] = [
+    API_ERROR_CODE.INVALID_REQUEST,
+    API_ERROR_CODE.UNAUTHORIZED,
+    API_ERROR_CODE.REFRESH_TOKEN_NOT_FOUND,
+    API_ERROR_CODE.REFRESH_TOKEN_EXPIRED,
+    API_ERROR_CODE.MEMBER_LEFT,
+];
+
+function toRefreshFailure(code: string): Exclude<RefreshResult, { kind: "ok" }> {
+    if (SESSION_ENDED_REFRESH_CODES.includes(code) || BLOCKING_SANCTION_CODES.includes(code)) {
+        return { kind: "rejected", code };
+    }
+    return { kind: "unreachable", code };
+}
+
+/** 제재 거부는 세션 종료가 아니다. SanctionGate 가 제재 안내 화면으로 보낸다. */
 export function isSessionEnded(result: RefreshResult): boolean {
-    return result.kind === "rejected" && !BLOCKING_SANCTION_CODES.includes(result.code);
+    return result.kind === "rejected" && SESSION_ENDED_REFRESH_CODES.includes(result.code);
 }
 
 function reportRefresh(result: RefreshResult): void {
     trackEvent("auth_refresh", {
         result: result.kind,
-        code: result.kind === "rejected" ? result.code : "",
+        code: result.kind === "ok" ? "" : (result.code ?? ""),
     });
 }
 
 /**
- * 지금 날아가고 있는 refresh **요청**. 호출부가 기다리기를 멈춰도(`REFRESH_TIMEOUT_MS`)
+ * 진행 중인 refresh **요청**. 호출부가 기다리기를 멈춰도(`REFRESH_TIMEOUT_MS`)
  * 응답이 오거나 요청 상한(`REFRESH_REQUEST_LIMIT_MS`)에 걸릴 때까지 남아 있다.
  *
  * 그 사이 refresh를 다시 부르면 새 요청을 보내지 않고 여기에 합류한다. 새로 보내면 같은 옛
- * 쿠키를 또 들고 가는데, 먼저 보낸 요청이 이미 토큰을 바꿨다면 서버는 그 쿠키를 30초만
- * 받아 준다. 합류하면 먼저 보낸 요청의 새 쿠키를 그대로 받는다.
+ * 쿠키를 또 들고 가서 서버가 새 토큰을 하나 더 발급한다. 합류하면 먼저 보낸 요청의 새 쿠키를
+ * 그대로 받는다.
  *
  * 결과만 돌려주고 JS 상태는 건드리지 않는다. 반영은 제때 받은 호출부(`refreshSession`)가 한다.
  */
@@ -194,7 +215,7 @@ function requestRefresh(): Promise<RefreshResult> {
             if (res.ok && json?.success && newToken) return { kind: "ok", accessToken: newToken };
             // 서버가 세션을 판정한 응답이 아니다(게이트웨이 오류·본문 없음).
             if (res.status >= 500 || !json) return { kind: "unreachable" };
-            return { kind: "rejected", code: getErrorCode(json.error) };
+            return toRefreshFailure(getErrorCode(json.error));
         } catch {
             return { kind: "unreachable" };
         }
@@ -206,6 +227,16 @@ function requestRefresh(): Promise<RefreshResult> {
     };
     request.then(clear, clear);
     return request;
+}
+
+/**
+ * 진행 중인 refresh 요청의 응답까지 기다린다. 없으면 바로 끝난다.
+ * `refreshSession`의 8초 기다리기 상한과 상관없이 요청이 끝날 때까지 기다린다. 응답이 와야 새 쿠키가
+ * 저장되기 때문이다(`REFRESH_TIMEOUT_MS` 주석).
+ */
+export function whenRefreshSettled(): Promise<void> {
+    if (!refreshRequest) return Promise.resolve();
+    return refreshRequest.then(() => undefined);
 }
 
 // 토큰 refresh 정본: 동시에 여러 401이 발생해도 refresh 요청은 1회만 발생(single-flight).
