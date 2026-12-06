@@ -36,6 +36,13 @@ const TitleGroup = styled.div`
   gap: 8px;
 `;
 
+/* 제목 바로 뒤에 붙는 작은 버튼(예: 타임라인 가이드 ?)과 제목을 한 줄에 세운다. */
+const TitleRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 4px;
+`;
+
 // ✅ AlertBadge 스타일 수정 (Props에 따라 색상 변경)
 const AlertBadge = styled.div<{ $status: AlertStatus }>`
   /* 상태에 따른 배경색 매핑 */
@@ -137,6 +144,8 @@ export const DecoImg = styled.img`
 
 interface CardProps {
   title: string;
+  /** 제목 바로 옆에 붙는 요소. 오른쪽 끝의 `alert` 배지와 달리 제목에 딸린 보조 버튼을 둔다. */
+  titleAction?: ReactNode;
   subTitle?: string | ReactNode;
   contentBadge?: string; // ✅ New Prop
   contentBadgeColor?: AlertStatus; // ✅ New Prop for Badge Color
@@ -153,6 +162,7 @@ interface CardProps {
 
 export function Card({
   title,
+  titleAction,
   subTitle,
   contentBadge,
   contentBadgeColor = 'destructive', // Default to destructive (red)
@@ -175,7 +185,14 @@ export function Card({
       {/* 1. Header Area */}
       <HeaderSection>
         <TitleGroup>
-          <Heading2Bold $weight="bold">{title}</Heading2Bold>
+          {titleAction ? (
+            <TitleRow>
+              <Heading2Bold $weight="bold">{title}</Heading2Bold>
+              {titleAction}
+            </TitleRow>
+          ) : (
+            <Heading2Bold $weight="bold">{title}</Heading2Bold>
+          )}
           {subTitle && <Label1Normal $weight="medium">{subTitle}</Label1Normal>}
         </TitleGroup>
 
