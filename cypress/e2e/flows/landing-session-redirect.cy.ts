@@ -51,21 +51,18 @@ describe("landing session redirect", () => {
     cy.location("pathname", { timeout: 8000 }).should("match", /^\/home\/?$/);
   });
 
-  it("stays on landing and clears the stored access token when refresh fails", () => {
+  it("stays on landing and clears the stored access token when the server rejects refresh", () => {
     cy.mockApi();
     cy.intercept("POST", "**/auth/refresh", (req) => {
       req.reply({
-        statusCode: 401,
+        statusCode: 200,
         headers: {
           "access-control-allow-origin": req.headers.origin ?? "*",
           "access-control-allow-credentials": "true",
         },
-        body: {
-          success: false,
-          error: "Unauthorized",
-        },
+        body: { success: false, error: { code: "2002", message: "리프레시 토큰이 만료되었습니다." } },
       });
-    }).as("refreshTokenUnauthorized");
+    }).as("refreshExpired");
 
     cy.visit("/", {
       onBeforeLoad(win) {
