@@ -150,6 +150,9 @@ export function MatchingDay({
    */
   const timeLeft = useTargetDayCountdown(isChatTime || secretRound ? 1 : 5);
 
+  /** 시크릿 라운드 후보 카드는 정규 매칭과 구분해 "시크릿 매칭"으로 부른다(기획 12/5). */
+  const cardTitle = secretRound ? "시크릿 매칭" : "이번주 매칭";
+
   /**
    * 그룹 매칭은 됐지만 아직 대화 기간이 아닐 때의 잠긴 버튼(그룹 방은 금 00:00 에 열린다).
    * 눌러도 아무 일이 없으면 고장난 것처럼 보인다 — 언제 열리는지 알려 준다.
@@ -286,7 +289,7 @@ export function MatchingDay({
   if (matchType === "beforematch") {
     return (
       <Card
-        title="이번주 매칭"
+        title={cardTitle}
         alert={!isChatTime ? "결과 확인" : undefined}
         alertType={!isChatTime ? "destructive" : undefined}
         subTitle={
@@ -317,7 +320,7 @@ export function MatchingDay({
   return (
     <>
       <Card
-        title={isChatTime ? "이번주 만남" : "이번주 매칭"}
+        title={isChatTime ? "이번주 만남" : cardTitle}
         alert={!isChatTime ? "결과 확인" : undefined}
         alertType={!isChatTime ? "destructive" : undefined}
         subTitle={

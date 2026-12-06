@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, Suspense } from "react";
 import styled, { css, keyframes } from "styled-components";
-import { AlertModal, EmptyState, Label1Normal, Label2, Title2, Title3 } from "@/shared/ui";
+import { EmptyState, Label1Normal, Label2, Title2, Title3 } from "@/shared/ui";
 import { Nav } from "@/shared/ui";
 import { ActionButton, ActionSheet } from "@/components/input/Action";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -48,22 +48,14 @@ function pickQuizSet(
   return (quizData.quizSets ?? []).find((quizSet) => quizSet.matchingType === matchingType);
 }
 
-/** 늦은 응시 제출이 토 20:00 마감에 걸렸을 때(4007). 그 답은 서버에 저장되지 않았다. */
-const SECRET_CLOSED_TOAST = "이번 주 시크릿 매칭 참여가 마감됐어요.";
-
 /**
  * 이번 주에 다른 유형을 이미 완주했다(4005). 그룹 완주자는 금 00:00 전이거나 성사된 그룹에 수락했으면 1:1 을 못
  * 푼다(서버 위키 Frontend-Secret-Matching-Guide §2). 그 답은 저장되지 않았다.
  */
 const OTHER_TYPE_COMPLETED_TOAST = "이번 주에는 이미 다른 유형의 퀴즈를 완료했어요.";
 
-function isSecretMatchingClosed(err: unknown): boolean {
-  return hasApiErrorCode(err, API_ERROR_CODE.QUIZ_SECRET_MATCHING_CLOSED);
-}
-
 /** 답이 저장되지 않아 더 풀어도 소용없는 제출 거절이면 안내 문구, 아니면 null. */
 function blockedSubmitMessage(err: unknown): string | null {
-  if (isSecretMatchingClosed(err)) return SECRET_CLOSED_TOAST;
   if (hasApiErrorCode(err, API_ERROR_CODE.QUIZ_OTHER_TYPE_ALREADY_COMPLETED)) return OTHER_TYPE_COMPLETED_TOAST;
   return null;
 }
@@ -74,8 +66,8 @@ function QuizContent() {
   const { showToast } = useToast();
   const matchingType = searchParams.get("type"); // 'ONE_TO_ONE' | 'GROUP' | null
   /**
-   * 시크릿 매칭 늦은 응시(목~토 19:59). 홈 시크릿 카드의 [퀴즈 풀어보기]만 이 값을 싣는다.
-   * 목~일에는 `quiz-sets/current-week` 가 비어 있어 셋을 직접 읽는다(BE ADR 0053).
+   * 시크릿 매칭 늦은 응시(목~일). 홈 시크릿 카드의 [퀴즈 풀어보기]·[지난 퀴즈 풀어보기]만 이 값을 싣는다.
+   * 목~일에는 `quiz-sets/current-week` 가 비어 있어 셋을 직접 읽는다(BE ADR 0053). 토 20:00 뒤 답은 기록에만 남는다(ADR 0061).
    */
   const lateQuizSetId = searchParams.get(LATE_QUIZ_SET_QUERY_KEY) || null;
   const isLate = lateQuizSetId !== null;
@@ -101,9 +93,7 @@ function QuizContent() {
   const [isFadingOut, setIsFadingOut] = useState(false);
   const [restarting, setRestarting] = useState(false);
   const [lateQuizzes, setLateQuizzes] = useState<QuizDto[] | null>(null);
-  /** 늦은 응시 셋을 열려는데 이미 마감(4007)이었다. 안내 모달을 띄우고 홈으로 보낸다. */
-  const [lateClosed, setLateClosed] = useState(false);
-  /** 제출이 막혔다(4007·4005). 예약된 다음 문항·완료 화면 전환을 멈춘다. */
+  /** 제출이 막혔다(4005). 예약된 다음 문항·완료 화면 전환을 멈춘다. */
   const submitBlockedRef = useRef(false);
   /** 마지막 문항의 제출. 늦은 응시 완료 화면은 이게 끝난 뒤 다음 라운드를 다시 묻는다. */
   const [lastSubmission, setLastSubmission] = useState<Promise<unknown> | null>(null);
@@ -124,10 +114,9 @@ function QuizContent() {
         const firstUnanswered = progress.quizzes.findIndex((quiz) => !quiz.userAnswer);
         if (progress.quizzes.length > 0 && firstUnanswered === -1) setIsFinish(true);
         else if (firstUnanswered > 0) setCurrentStep(firstUnanswered);
-      } catch (err: unknown) {
+      } catch {
         if (ignore) return;
-        if (isSecretMatchingClosed(err)) setLateClosed(true);
-        else setError("퀴즈를 불러오지 못했어요.");
+        setError("퀴즈를 불러오지 못했어요.");
       } finally {
         if (!ignore) setLoading(false);
       }
@@ -200,7 +189,7 @@ function QuizContent() {
 
     // 서버에 답변 제출 (비동기, 실패해도 UI 진행)
     // 단, 제재(6008)는 답변이 저장되지 않으므로 사용자에게 알린다.
-    // 시크릿 매칭 마감(4007)·다른 유형 완주(4005)도 답이 저장되지 않는다 — 더 풀어도 소용없으니 멈추고 홈으로 보낸다.
+    // 다른 유형 완주(4005)도 답이 저장되지 않는다 — 더 풀어도 소용없으니 멈추고 홈으로 보낸다.
     const submission = submitExternalQuizAnswer(currentQuiz.id, choiceId);
     if (isLastQuiz) setLastSubmission(submission);
     submission.catch((err: unknown) => {
@@ -286,28 +275,6 @@ function QuizContent() {
     return <div>Error: {error}</div>; // Or a proper error component
   }
 
-  // 늦은 응시 셋을 열려는데 토 20:00 마감이 지났다(4007). 홈 카드보다 늦게 들어온 경우라 모달로 분명히 알린다.
-  if (lateClosed) {
-    return (
-      <Page>
-        <Nav prev={() => router.replace("/home")} label={matchingLabel} />
-        <AlertModal
-          isOpen
-          title="시크릿 매칭이 마감됐어요"
-          message={
-            <>
-              이번 주 매칭은 토요일 저녁 8시에 모두 끝났어요.
-              <br />
-              다음 주 월요일에 새 퀴즈로 다시 만나요!
-            </>
-          }
-          confirmParams={{ text: "홈으로", onClick: () => router.replace("/home") }}
-          onClose={() => router.replace("/home")}
-        />
-      </Page>
-    );
-  }
-
   // 고른 종류의 세트가 이번 주에 없다. 다른 종류로 바꿔치기하지 않고 그대로 알린다.
   if (!isLate && matchingType && !selectedQuizSet) {
     return (
@@ -345,7 +312,11 @@ function QuizContent() {
         />
       )}
       {isFinish ? (
-        <FinishView matchingLabel={matchingLabel} isLate={isLate} lastSubmission={lastSubmission} />
+        <FinishView
+          matchingLabel={matchingLabel}
+          lateQuizSetId={lateQuizSetId}
+          lastSubmission={lastSubmission}
+        />
       ) : (
         <Page>
           <Nav
@@ -619,50 +590,94 @@ const getRandomImage = () => {
   return `/quiz/img/${num}.svg`;
 };
 
+/** 늦은 응시 완료 뒤 서버가 알려 준 다음 단계. `null` 이면 아직 묻는 중이다. */
+type LateOutcome =
+  /** 남은 시크릿 라운드가 있다. 요일을 못 읽으면 null 이고 화면은 "금·토"로 쓴다. */
+  | { kind: "round"; roundDay: SecretRoundDay | null }
+  /** 방금 마지막 답을 냈는데 토 20:00 라운드까지 끝났다(ENDED). 답은 매칭되지 않고 퀴즈 기록에만 남았다(서버 ADR 0061). */
+  | { kind: "recordOnly" }
+  /**
+   * 이미 다 푼 셋을 다시 열었는데 이번 주 매칭이 끝났다(ENDED). 금요일에 풀어 라운드에 든 사람도 여기 오므로
+   * "기록에만 저장됐어요"라고 단정하지 않는다.
+   */
+  | { kind: "ended" };
+
 /**
- * 늦은 응시 완료 화면의 라운드 요일. 서버가 준 다음 라운드 시각으로 정한다 — 제출이 금 20:00 을 넘겼으면
- * 토요일이다. 못 읽으면 null 이고 화면은 "금·토"로 쓴다.
+ * 늦은 응시 완료 화면이 무엇을 안내할지. 서버가 준 상태로 정한다 — 제출이 금 20:00 을 넘겼으면 토요일 라운드이고,
+ * 토 20:00 을 넘겼으면 남은 라운드가 없어 기록에만 남는다(홈 종료 카드의 [지난 퀴즈 풀어보기], 기획 [1129]).
  *
  * 서버 가이드(Frontend-Secret-Matching-Guide §2): 답 제출 응답에는 라운드 정보가 없어 **마지막 문항 제출이 끝난 뒤**
  * `secret-state` 를 다시 부른다. 제출보다 먼저 물으면 아직 완주 전 상태(ELIGIBLE)의 라운드를 읽는다.
- * 이미 다 풀어 둔 셋을 다시 열었으면(`after` 없음) 바로 묻는다.
+ * 이미 다 풀어 둔 셋을 다시 열었으면(`after` 없음) 바로 묻는다. 묻지 못하면 라운드 안내로 둔다(예전 동작).
  */
-function useNextSecretRoundDay(enabled: boolean, after: Promise<unknown> | null): SecretRoundDay | null {
-  const [roundDay, setRoundDay] = useState<SecretRoundDay | null>(null);
+function useLateQuizOutcome(enabled: boolean, after: Promise<unknown> | null): LateOutcome | null {
+  const [outcome, setOutcome] = useState<LateOutcome | null>(null);
   useEffect(() => {
     if (!enabled) return;
     let alive = true;
     (after ?? Promise.resolve())
       .catch(() => undefined)
       .then(() => getSecretMatchingStatus())
-      .then((status) => {
-        if (alive) setRoundDay(toSecretRoundDay(status.nextRoundAt));
+      .then((status): LateOutcome => {
+        if (status.state !== "ENDED") return { kind: "round", roundDay: toSecretRoundDay(status.nextRoundAt) };
+        return after ? { kind: "recordOnly" } : { kind: "ended" };
       })
-      .catch(() => undefined);
+      .catch((): LateOutcome => ({ kind: "round", roundDay: null }))
+      .then((next) => {
+        if (alive) setOutcome(next);
+      });
     return () => {
       alive = false;
     };
   }, [enabled, after]);
-  return roundDay;
+  return outcome;
+}
+
+const REGULAR_FINISH_LINES = [
+  "목요일에 매칭 결과가 공개돼요.",
+  "나와 같은 선택을 한 사람을 만날 수 있어요.",
+  "조금만 기다려주세요!",
+];
+
+/**
+ * 완료 화면 안내. 시안 E: 늦은 참여는 목요일 정규 결과가 아니라 금·토 저녁 8시 시크릿 매칭 결과를 기다린다.
+ * 늦은 응시는 서버 답을 받기 전에는 비워 둔다 — 라운드 안내가 떴다가 "기록에 저장됐어요"로 바뀌지 않게.
+ */
+function finishLines(isLate: boolean, outcome: LateOutcome | null): string[] {
+  if (!isLate) return REGULAR_FINISH_LINES;
+  if (outcome === null) return [];
+  switch (outcome.kind) {
+    case "recordOnly":
+      return ["이번 주 매칭은 끝나서 답은 퀴즈 기록에 저장됐어요.", "다른 사람들은 어떤 답을 골랐는지 확인해 보세요."];
+    case "ended":
+      return ["이번 주 매칭은 모두 끝났어요.", "퀴즈 기록에서 내 답을 확인해 보세요."];
+    case "round":
+      return [
+        `${outcome.roundDay ?? "금·토"} 저녁 8시에 시크릿 매칭 결과가 공개돼요.`,
+        "나와 같은 선택을 한 사람을 만날 수 있어요.",
+        "조금만 기다려주세요!",
+      ];
+  }
 }
 
 function FinishView({
   matchingLabel,
-  isLate,
+  lateQuizSetId,
   lastSubmission,
 }: {
   matchingLabel: string;
-  isLate: boolean;
+  /** 늦은 응시로 푼 셋. 정규 응시면 null. */
+  lateQuizSetId: string | null;
   lastSubmission: Promise<unknown> | null;
 }) {
   const router = useRouter();
   const [imgSrc] = useState(getRandomImage);
   const isGroup = matchingLabel === "그룹 매칭";
-  const roundDay = useNextSecretRoundDay(isLate, lastSubmission);
-  // 시안 E: 늦은 참여는 목요일 정규 결과가 아니라 금·토 저녁 8시 시크릿 매칭 결과를 기다린다.
-  const revealLine = isLate
-    ? `${roundDay ?? "금·토"} 저녁 8시에 시크릿 매칭 결과가 공개돼요.`
-    : "목요일에 매칭 결과가 공개돼요.";
+  const isLate = lateQuizSetId !== null;
+  const lateOutcome = useLateQuizOutcome(isLate, lastSubmission);
+  // 이번 주 매칭이 끝났으면 기다릴 결과가 없어 기록으로 보낸다.
+  const showRecordLink = lateOutcome?.kind === "recordOnly" || lateOutcome?.kind === "ended";
+  const lines = finishLines(isLate, lateOutcome);
 
     return(
         <PageContainer>
@@ -690,10 +705,10 @@ function FinishView({
                     <img src="/icons/status/check.svg" alt="" />
                   </CircleIconWrapper>
                 </LabelContainer>
-                <div>
-                  <Label1Normal>{revealLine}</Label1Normal>
-                  <Label1Normal>나와 같은 선택을 한 사람을 만날 수 있어요.</Label1Normal>
-                  <Label1Normal>조금만 기다려주세요!</Label1Normal>
+                <div data-testid="quiz-finish-lines">
+                  {lines.map((line) => (
+                    <Label1Normal key={line}>{line}</Label1Normal>
+                  ))}
                 </div>
             </TopContainer>
 
@@ -701,10 +716,19 @@ function FinishView({
               <RandomImg src={imgSrc} />
             </MiddleContainer>
 
-            {/* 매칭 알림이나 OS 알림 권한이 꺼져 있을 때만 묻는다(QuizNotifyPrompt). */}
-            <QuizNotifyPrompt
-              defaultCaption={isLate ? "매칭되면 바로 알려드릴게요" : "결과를 놓치지 않도록 알려드릴게요"}
-            />
+            {showRecordLink && lateQuizSetId ? (
+              // 기다릴 매칭이 없으니 알림 권한 대신 방금 푼 기록으로 보낸다.
+              <ActionSheet layout="column">
+                <ActionButton onClick={() => router.push(`/records/${lateQuizSetId}`)}>퀴즈 기록 보기</ActionButton>
+              </ActionSheet>
+            ) : (
+              /* 매칭 알림이나 OS 알림 권한이 꺼져 있을 때만 묻는다(QuizNotifyPrompt). 늦은 응시는 서버 답을 받은 뒤 띄운다. */
+              (!isLate || lateOutcome !== null) && (
+                <QuizNotifyPrompt
+                  defaultCaption={isLate ? "매칭되면 바로 알려드릴게요" : "결과를 놓치지 않도록 알려드릴게요"}
+                />
+              )
+            )}
         </PageContainer>
     )
 }

@@ -72,7 +72,7 @@ export function QuizRecordDetailContainer({ quizSetId }: QuizRecordDetailContain
 
             {revealed ? (
               <ListSlot>
-                <RecordResultList questions={data.answers} participantCount={data.participantCount} />
+                <RecordResultList questions={data.answers} />
               </ListSlot>
             ) : (
               <>

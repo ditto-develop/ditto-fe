@@ -23,7 +23,7 @@ type CardCopy = {
   cta?: string;
 };
 
-function copyOf(state: SecretMatchingCardState, roundDay: SecretRoundDay | null): CardCopy {
+function copyOf(state: SecretMatchingCardState, roundDay: SecretRoundDay | null, canTakeQuiz: boolean): CardCopy {
   const when = `${roundDay ?? "금·토"} 저녁 8시`;
   switch (state) {
     case "ELIGIBLE":
@@ -46,12 +46,19 @@ function copyOf(state: SecretMatchingCardState, roundDay: SecretRoundDay | null)
         illustration: "/assets/illustration/quizpeople.svg",
       };
     case "ENDED":
-      return {
-        title: "진행 중인 매칭이 없어요.",
-        lines: ["이번 주 매칭은 모두 끝났어요.", "기다리는 동안 지난 퀴즈를 풀어보세요."],
-        illustration: "/assets/illustration/empty-state.png",
-        cta: "지난 퀴즈 풀어보기",
-      };
+      // 이번 주 1:1 을 안 풀었으면 풀게 한다(답은 기록에만 남는다). 이미 풀었으면 풀 퀴즈가 없어 버튼을 두지 않는다.
+      return canTakeQuiz
+        ? {
+            title: "진행 중인 매칭이 없어요.",
+            lines: ["이번 주 매칭은 모두 끝났어요.", "기다리는 동안 지난 퀴즈를 풀어보세요."],
+            illustration: "/assets/illustration/empty-state.png",
+            cta: "지난 퀴즈 풀어보기",
+          }
+        : {
+            title: "진행 중인 매칭이 없어요.",
+            lines: ["이번 주 매칭은 모두 끝났어요.", "다음 주 월요일에 새 퀴즈로 만나요."],
+            illustration: "/assets/illustration/empty-state.png",
+          };
   }
 }
 
@@ -66,21 +73,21 @@ const CARD_STATE_NAME: Record<SecretMatchingCardState, string> = {
 export function SecretMatchingCard({
   state,
   roundDay,
+  canTakeQuiz,
   onStartQuiz,
-  onOpenRecords,
 }: {
   state: SecretMatchingCardState;
   roundDay: SecretRoundDay | null;
-  /** ELIGIBLE 의 [퀴즈 풀어보기]. 바텀시트 없이 1:1 퀴즈로 바로 간다. */
+  /** 서버 `canTakeQuiz`. ENDED 에서 버튼을 띄울지 정한다. */
+  canTakeQuiz: boolean;
+  /** ELIGIBLE 의 [퀴즈 풀어보기]·ENDED 의 [지난 퀴즈 풀어보기]. 바텀시트 없이 이번 주 1:1 퀴즈로 바로 간다. */
   onStartQuiz?: () => void;
-  /** ENDED 의 [지난 퀴즈 풀어보기] → 기록 탭. */
-  onOpenRecords?: () => void;
 }) {
-  const copy = copyOf(state, roundDay);
+  const copy = copyOf(state, roundDay, canTakeQuiz);
   const cardState = CARD_STATE_NAME[state];
   useCardImpression("matching", cardState);
 
-  const onCta = state === "ELIGIBLE" ? onStartQuiz : state === "ENDED" ? onOpenRecords : undefined;
+  const onCta = copy.cta ? onStartQuiz : undefined;
 
   return (
     <CardContainer data-testid="secret-matching-card" data-state={state}>
@@ -101,7 +108,7 @@ export function SecretMatchingCard({
           <ActionContainer>
             <ActionButton
               onClick={() => {
-                trackCardClick("matching", cardState, state === "ELIGIBLE" ? "start_quiz" : "open_records");
+                trackCardClick("matching", cardState, state === "ELIGIBLE" ? "start_quiz" : "start_past_quiz");
                 onCta();
               }}
             >

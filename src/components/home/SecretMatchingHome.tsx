@@ -15,7 +15,7 @@ import { AlertModal } from "@/shared/ui";
  *
  * - [퀴즈 풀어보기] → 바텀시트 없이 이번 주 1:1 퀴즈로 바로 간다. 정규 퀴즈 카드(ThisWeekQuiz)처럼 소개 노트가
  *   모자라면 먼저 작성하게 한다.
- * - [지난 퀴즈 풀어보기] → 기록 탭.
+ * - [지난 퀴즈 풀어보기](ENDED, 서버 `canTakeQuiz`) → 같은 1:1 퀴즈. 토 20:00 뒤라 답은 매칭되지 않고 기록에만 남는다.
  */
 export function SecretMatchingHome({
   state,
@@ -62,8 +62,8 @@ export function SecretMatchingHome({
       <SecretMatchingCard
         state={state}
         roundDay={toSecretRoundDay(status.nextRoundAt)}
+        canTakeQuiz={status.canTakeQuiz}
         onStartQuiz={startQuiz}
-        onOpenRecords={() => router.push("/records")}
       />
     </>
   );

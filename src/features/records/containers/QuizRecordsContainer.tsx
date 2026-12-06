@@ -6,13 +6,12 @@ import styled from "styled-components";
 import { MainBottomNav } from "@/app/home/MainBottomNav";
 import { useQuizRecords } from "@/features/records/hooks/useQuizRecords";
 import { PastRecordCard } from "@/features/records/ui/PastRecordCard";
-import { RecordSummaryTiles } from "@/features/records/ui/RecordSummaryTiles";
 import { RecordsLoadError, RecordsTabSkeleton } from "@/features/records/ui/RecordsStates";
 import { ThisWeekRecordCard } from "@/features/records/ui/ThisWeekRecordCard";
 import { EmptyState } from "@/shared/ui";
 
 /**
- * 8.1 기록 탭 [3254:37041] — 상단 요약 3칸, 이번 주 카드, 지난 퀴즈 목록.
+ * 8.1 기록 탭 [3254:37041] — 이번 주 카드, 지난 퀴즈 목록. 상단 요약 3칸은 기획 요청(12/2)으로 뺐다.
  *
  * 목록은 서버가 최신 주부터 주고, 맨 위 카드는 서버의 `currentWeek` 가 가리키는 주다 —
  * 운영 주의 경계(월 00:00)를 FE 시계로 판정하지 않는다.
@@ -49,10 +48,10 @@ export function QuizRecordsContainer() {
 
         {data && (
           <>
-            <Top>
-              <RecordSummaryTiles summary={data.summary} />
-              {currentWeek &&
-                current.map((record) => (
+            {/* 비어 있는 Top 도 Body 의 gap 을 먹어 지난 퀴즈가 내려간다 — 카드가 있을 때만 둔다. */}
+            {currentWeek && current.length > 0 && (
+              <Top>
+                {current.map((record) => (
                   <ThisWeekRecordCard
                     key={record.quizSetId}
                     record={record}
@@ -60,7 +59,8 @@ export function QuizRecordsContainer() {
                     onOpen={openRecord}
                   />
                 ))}
-            </Top>
+              </Top>
+            )}
 
             {data.weeks.length === 0 && (
               <EmptySlot>

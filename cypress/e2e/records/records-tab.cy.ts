@@ -44,7 +44,7 @@ describe("퀴즈 기록 탭", () => {
     });
   });
 
-  it("요약 3칸·이번 주 카드·지난 퀴즈를 보이고, 이번 주 카드에서 내 답변으로 간다", () => {
+  it("이번 주 카드·지난 퀴즈를 보이고, 이번 주 카드에서 내 답변으로 간다", () => {
     // 통계 공개(10/29 00:00)까지 10:49:25 남은 시각으로 고정한다. 시간대는 앱과 같은 브라우저 기준이다.
     cy.clock(new Date(2026, 9, 28, 13, 10, 35).getTime(), ["Date"]);
     cy.visit("/records");
@@ -53,9 +53,9 @@ describe("퀴즈 기록 탭", () => {
     cy.contains("h1", "퀴즈 기록").should("be.visible");
     cy.contains("nav a", "기록").should("have.attr", "aria-current", "page");
 
-    cy.contains("참여한 주").next().should("have.text", "3");
-    cy.contains("답한 질문").next().should("have.text", "36");
-    cy.contains("소수 의견").next().should("have.text", "5");
+    // 상단 요약 3칸(참여한 주·답한 질문·소수 의견)은 두지 않는다(기획 12/2 퀴즈기록 ui 수정).
+    cy.contains("참여한 주").should("not.exist");
+    cy.contains("답한 질문").should("not.exist");
 
     // 메타 줄에 "N주차" 를 쓰지 않는다 — 달마다 다시 세서 다른 달의 주와 겹쳐 보였다(QA 1119).
     cy.contains("1:1 · 10월 26일 주").should("be.visible");
@@ -115,7 +115,7 @@ describe("퀴즈 기록 탭", () => {
 
     cy.contains("질문별 선택").should("be.visible");
     // 비율은 마감 통계 기준이다 — 늦게 푼 사람(시크릿 매칭)도 같은 숫자를 보므로 모두에게 기준을 밝힌다.
-    cy.get('[data-testid="record-section-caption"]').should("have.text", "선택 비율은 퀴즈 참여자 312명 기준이에요");
+    cy.get('[data-testid="record-section-caption"]').should("have.text", "선택 비율은 해당 주 퀴즈 참여자 기준이에요");
     cy.get('[data-testid="record-result"]').should("have.length", 12);
     cy.get('[data-testid="record-result"]')
       .eq(2)
