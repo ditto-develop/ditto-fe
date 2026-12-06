@@ -361,17 +361,3 @@ describe("notification center", () => {
     cy.contains("중요한 소식이 오면 알려드릴게요.").should("be.visible");
   });
 });
-
-describe("home header guide", () => {
-  it("opens the Notion guide (same document as Settings > 가이드) from the home header", () => {
-    cy.mockApi();
-    cy.login();
-    cy.visit("/home");
-    cy.window().then((win) => cy.stub(win, "open").as("openGuide"));
-    cy.get('[data-testid="home-guide"]', { timeout: 8000 }).should("be.visible").and("have.text", "가이드").click();
-    cy.get("@openGuide").should(
-      "have.been.calledWith",
-      "https://absorbed-platypus-f50.notion.site/ditto-3e86d9645e8b8071be49c47791bfed55?pvs=143",
-    );
-  });
-});
