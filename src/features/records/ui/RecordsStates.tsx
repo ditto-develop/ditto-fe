@@ -4,15 +4,10 @@ import styled from "styled-components";
 
 import { Button, SkeletonBlock } from "@/shared/ui";
 
-/** 기록 탭 첫 로딩 — 요약 3칸(86px)과 이번 주 카드 자리를 같은 크기로 깐다. */
+/** 기록 탭 첫 로딩 — 이번 주 카드 자리를 같은 크기로 깐다. */
 export function RecordsTabSkeleton() {
   return (
     <SkeletonStack aria-busy="true" aria-label="기록을 불러오는 중">
-      <TileRow>
-        <SkeletonBlock $width="100%" $height="86px" $radius="var(--radius-radi-4)" />
-        <SkeletonBlock $width="100%" $height="86px" $radius="var(--radius-radi-4)" />
-        <SkeletonBlock $width="100%" $height="86px" $radius="var(--radius-radi-4)" />
-      </TileRow>
       <SkeletonBlock $width="100%" $height="280px" $radius="var(--radius-radi-4)" />
     </SkeletonStack>
   );
@@ -52,12 +47,6 @@ const SkeletonStack = styled.div`
   flex-direction: column;
   gap: var(--space-5);
   padding: 0 var(--space-4);
-`;
-
-const TileRow = styled.div`
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-4);
 `;
 
 const ErrorBox = styled.div`

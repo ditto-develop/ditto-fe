@@ -6,7 +6,6 @@
  * fixture 의 다음 라운드("2026-06-06 20:00:00", 시간대 표기 없는 KST)가 "토요일"로 보여야 한다.
  */
 
-const SECRET_CLOSED_CODE = "4007";
 const OTHER_TYPE_COMPLETED_CODE = "4005";
 
 function failure(code: string, statusCode: number) {
@@ -82,12 +81,52 @@ describe("시크릿 매칭 홈 카드", () => {
     cy.contains("이번엔 인연이 닿지 않았지만").should("not.exist");
   });
 
-  it("토 20:00 라운드 뒤에는 종료 카드에서 기록 탭으로 간다", () => {
+  it("토 20:00 라운드 뒤에 1:1 을 안 풀었으면 종료 카드에서 이번 주 퀴즈를 풀고, 완료 화면이 기록으로 보낸다", () => {
     visitHomeWith("secret-matching-ended.json");
 
     cy.contains("이번 주 매칭은 모두 끝났어요.", { timeout: 6000 }).should("be.visible");
     cy.contains("button", "지난 퀴즈 풀어보기").click();
-    cy.location("pathname", { timeout: 6000 }).should("match", /^\/records\/?$/);
+    cy.location("pathname", { timeout: 6000 }).should("match", /^\/quiz\/current\/?$/);
+    cy.location("search").should("include", "quizSetId=101").and("include", "type=ONE_TO_ONE");
+
+    cy.wait("@getQuizSetWithProgress");
+    cy.contains("button", "가볍게 취미 이야기", { timeout: 6000 }).click();
+    cy.wait("@submitAnswer");
+
+    // 완주 뒤 다시 읽은 상태가 ENDED 라 라운드가 아니라 기록 저장을 알린다(BE ADR 0061).
+    cy.contains("퀴즈 참여 완료", { timeout: 6000 }).should("be.visible");
+    cy.contains("이번 주 매칭은 끝나서 답은 퀴즈 기록에 저장됐어요.").should("be.visible");
+    cy.contains("시크릿 매칭 결과가 공개돼요").should("not.exist");
+    cy.contains("button", "퀴즈 기록 보기").click();
+    cy.location("pathname", { timeout: 6000 }).should("match", /^\/records\/101\/?$/);
+  });
+
+  it("이미 다 푼 셋을 매칭이 끝난 뒤 다시 열면 기록 저장을 단정하지 않고 기록으로 보낸다", () => {
+    cy.clockPeriod("CHATTING");
+    cy.mockApi({ secretMatchingFixture: "secret-matching-ended.json" });
+    cy.fixture("quiz-set-with-progress.json").then((data: { quizzes: Array<Record<string, unknown>> }) => {
+      const answered = { ...data, quizzes: data.quizzes.map((quiz) => ({ ...quiz, userAnswer: { choiceId: "2001" } })) };
+      cy.intercept("GET", "**/api/v1/quiz-progress/quiz-sets/*", { success: true, data: answered, error: null }).as(
+        "getAnsweredQuizSet",
+      );
+    });
+    cy.login();
+    cy.visit("/quiz/current?type=ONE_TO_ONE&quizSetId=101");
+    cy.wait("@getAnsweredQuizSet");
+
+    // 금요일에 풀어 라운드에 들었던 사람도 여기 온다 — "기록에만 저장됐어요"는 방금 낸 답일 때만 쓴다.
+    cy.contains("퀴즈 참여 완료", { timeout: 6000 }).should("be.visible");
+    cy.contains("이번 주 매칭은 모두 끝났어요.").should("be.visible");
+    cy.contains("답은 퀴즈 기록에 저장됐어요").should("not.exist");
+    cy.contains("button", "퀴즈 기록 보기").should("be.visible");
+  });
+
+  it("토 20:00 라운드 뒤에 이미 1:1 을 풀었으면 종료 카드에 버튼이 없다", () => {
+    visitHomeWith("secret-matching-ended-completed.json");
+
+    cy.contains("이번 주 매칭은 모두 끝났어요.", { timeout: 6000 }).should("be.visible");
+    cy.contains("다음 주 월요일에 새 퀴즈로 만나요.").should("be.visible");
+    cy.get('[data-testid="secret-matching-card"] button').should("not.exist");
   });
 
   it("시크릿 라운드가 후보를 주면 기존 후보 카드를 쓰고, 결과 화면 머리글과 시크릿 후보 표시가 바뀐다", () => {
@@ -96,7 +135,9 @@ describe("시크릿 매칭 홈 카드", () => {
       matchingStatusFixture: "matching-status.json",
     });
 
-    cy.contains("이번주 매칭", { timeout: 6000 }).should("be.visible");
+    // 시크릿 라운드 후보 카드는 정규와 구분해 제목이 "시크릿 매칭"이다(기획 12/5).
+    cy.contains("시크릿 매칭", { timeout: 6000 }).should("be.visible");
+    cy.contains("이번주 매칭").should("not.exist");
     cy.contains("결과 확인").should("be.visible");
     cy.contains("진행 중인 대화가 없어요.").should("not.exist");
 
@@ -189,18 +230,6 @@ describe("시크릿 매칭 늦은 응시 제출 거절", () => {
     cy.login();
   });
 
-  it("토 20:00 이 지나 제출이 거절되면(4007) 토스트로 알리고 홈으로 돌아간다", () => {
-    cy.intercept("POST", "**/api/v1/quiz-progress/answers*", failure(SECRET_CLOSED_CODE, 400)).as("submitClosed");
-    cy.visit("/quiz/current?type=ONE_TO_ONE&quizSetId=101");
-
-    cy.contains("button", "가볍게 취미 이야기", { timeout: 6000 }).click();
-    cy.wait("@submitClosed");
-
-    cy.contains("이번 주 시크릿 매칭 참여가 마감됐어요.", { timeout: 6000 }).should("be.visible");
-    cy.location("pathname", { timeout: 6000 }).should("match", /^\/home\/?$/);
-    cy.contains("퀴즈 참여 완료").should("not.exist");
-  });
-
   it("이번 주에 다른 유형을 이미 완주했으면(4005) 토스트로 알리고 홈으로 돌아간다", () => {
     cy.intercept("POST", "**/api/v1/quiz-progress/answers*", failure(OTHER_TYPE_COMPLETED_CODE, 409)).as(
       "submitOtherType",
@@ -213,15 +242,5 @@ describe("시크릿 매칭 늦은 응시 제출 거절", () => {
     cy.contains("이번 주에는 이미 다른 유형의 퀴즈를 완료했어요.", { timeout: 6000 }).should("be.visible");
     cy.location("pathname", { timeout: 6000 }).should("match", /^\/home\/?$/);
     cy.contains("퀴즈 참여 완료").should("not.exist");
-  });
-
-  it("마감 뒤에 퀴즈를 열면 안내 모달을 띄우고 홈으로 보낸다", () => {
-    cy.intercept("GET", "**/api/v1/quiz-progress/quiz-sets/*", failure(SECRET_CLOSED_CODE, 400)).as("quizClosed");
-    cy.visit("/quiz/current?type=ONE_TO_ONE&quizSetId=101");
-
-    cy.wait("@quizClosed");
-    cy.contains("시크릿 매칭이 마감됐어요", { timeout: 6000 }).should("be.visible");
-    cy.contains("button", "홈으로").click();
-    cy.location("pathname", { timeout: 6000 }).should("match", /^\/home\/?$/);
   });
 });

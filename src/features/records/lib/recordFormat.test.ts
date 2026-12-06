@@ -57,10 +57,9 @@ describe("recordFormat", () => {
   });
 });
 
-describe("formatResultBasis", () => {
-  it("마감 통계 참여자 수를 천 단위로 끊어 쓴다", async () => {
-    const { formatResultBasis } = await import("@/features/records/lib/recordFormat");
-    expect(formatResultBasis(312)).toBe("선택 비율은 퀴즈 참여자 312명 기준이에요");
-    expect(formatResultBasis(1204)).toBe("선택 비율은 퀴즈 참여자 1,204명 기준이에요");
+describe("RESULT_BASIS_CAPTION", () => {
+  it("인원 수 없이 해당 주 참여자 기준이라고만 밝힌다", async () => {
+    const { RESULT_BASIS_CAPTION } = await import("@/features/records/lib/recordFormat");
+    expect(RESULT_BASIS_CAPTION).toBe("선택 비율은 해당 주 퀴즈 참여자 기준이에요");
   });
 });

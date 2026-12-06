@@ -18,7 +18,8 @@ import { parseServerDateTime } from "@/shared/lib/serverDateTime";
  * - `WAITING`       늦게 완주했고 자기 라운드(`nextRoundAt`) 전.
  * - `AUTO_ENTERED`  완주했고 성사가 없어 다음 라운드에 자동으로 들어간다(토 20:00 전).
  * - `ELIGIBLE`      1:1 퀴즈를 아직 안 풀었다(중간에 멈춘 것 포함, 토 20:00 전). 홈 CTA → 1:1 퀴즈.
- * - `ENDED`         토 20:00 라운드까지 끝났다. 이번 주 매칭 종료.
+ * - `ENDED`         토 20:00 라운드까지 끝났다. 이번 주 매칭 종료. 1:1 을 안 풀었으면 `canTakeQuiz` 로 이번 주 퀴즈를
+ *                   풀 수 있다 — 그 답은 매칭되지 않고 퀴즈 기록에만 남는다(서버 ADR 0061).
  */
 export type SecretMatchingState = "NONE" | "SECRET_RESULT" | "WAITING" | "AUTO_ENTERED" | "ELIGIBLE" | "ENDED";
 
@@ -40,6 +41,8 @@ export type SecretMatchingStatus = {
    * `SECRET_RESULT` 는 null.
    */
   nextRoundAt: string | null;
+  /** 지금 이번 주 1:1 퀴즈를 풀 수 있는가. `ELIGIBLE`, 그리고 안 푼 채 맞은 `ENDED` 에서 true. */
+  canTakeQuiz: boolean;
 };
 
 /** 시크릿 매칭 홈 카드가 맡는 상태. `NONE`·`SECRET_RESULT` 는 기존 카드가 그린다. */

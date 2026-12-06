@@ -16,6 +16,8 @@ type ExternalSecretMatchingState = {
   nextRoundAt: string | null;
   quizSetId: number | null;
   weekStartedOn: string;
+  /** 서버 이슈 #410 / PR #411 부터. 그 전 서버는 주지 않는다 — 없으면 false(퀴즈 버튼을 감춘다). */
+  canTakeQuiz?: boolean;
 };
 
 const KNOWN_STATES: ReadonlySet<string> = new Set<SecretMatchingState>(SECRET_MATCHING_STATES);
@@ -28,5 +30,6 @@ export async function getSecretMatchingStatus(): Promise<SecretMatchingStatus> {
     state,
     quizSetId: data.quizSetId === null || data.quizSetId === undefined ? null : String(data.quizSetId),
     nextRoundAt: data.nextRoundAt ?? null,
+    canTakeQuiz: data.canTakeQuiz === true,
   };
 }
