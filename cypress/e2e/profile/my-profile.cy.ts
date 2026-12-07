@@ -17,6 +17,20 @@ describe("my profile", () => {
     cy.login();
   });
 
+  it("노쇼 횟수가 내려와도 받은 평가에 보이지 않는다", () => {
+    cy.fixture("my-ratings.json").then((ratings) => {
+      cy.intercept("GET", "**/api/v1/users/me/ratings", {
+        success: true,
+        data: { ...ratings, noShowCount: 2 },
+      }).as("getMyRatings");
+    });
+    cy.visit("/profile");
+    cy.wait("@getMyRatings");
+
+    cy.contains("대화가 편하고 좋았어요").should("be.visible");
+    cy.contains("노쇼").should("not.exist");
+  });
+
   it("shows my profile summary and routes to edit screens", () => {
     cy.visit("/profile");
 

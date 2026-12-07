@@ -38,6 +38,7 @@ export interface RatingSummary {
     averageScore: number;
     totalCount: number;
     publicThreshold: number;
+    /** 서버는 계속 내려주지만 화면에는 보이지 않는다. 평가에서 노쇼를 더 고르지 않아 옛 숫자만 남는다(#52). */
     noShowCount: number | null;
     ratings?: Array<{
         comment?: string;

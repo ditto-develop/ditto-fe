@@ -20,7 +20,7 @@ export function RatingFormFields({
   return (
     <Fields>
       <FieldSection>
-        <FieldTitle>1. 오프라인 만남 성사 여부 <Required>*</Required></FieldTitle>
+        <FieldTitle>1. 많이 친해졌나요? <Required>*</Required></FieldTitle>
         <MeetingStatusSelect
           value={value.meetingStatus}
           onChange={(meetingStatus) => onChange({ ...value, meetingStatus })}

@@ -34,9 +34,6 @@ export function ReceivedRatingsCard({ ratingSummary }: ReceivedRatingsCardProps)
                         <CountText>({totalCount})</CountText>
                     </ScoreRow>
                     <ChipRow aria-label="받은 평가 코멘트">
-                        {(publicRatingSummary.noShowCount ?? 0) > 0 && (
-                            <NoShowChip>⚠ 노쇼 {publicRatingSummary.noShowCount}회</NoShowChip>
-                        )}
                         {comments.map((comment) => (
                             <RatingChip key={comment}>{comment}</RatingChip>
                         ))}
@@ -153,11 +150,6 @@ const MoreChip = styled(RatingChip)`
   line-height: var(--typography-label-2-line-height);
   letter-spacing: var(--typography-label-2-letter-spacing);
   color: var(--color-semantic-label-alternative);
-`;
-
-const NoShowChip = styled(RatingChip)`
-  background-color: var(--color-atomic-brickRed-99);
-  color: var(--color-semantic-status-negative);
 `;
 
 const EmptyContent = styled.div`

@@ -6,8 +6,17 @@
  * 성사 여부는 제출 응답의 rematch로만 관측한다.
  */
 
-/** 화면 문구는 응답에 없다. MEETING_STATUS_LABEL로 FE가 매핑한다. */
-export type MeetingStatus = "MET" | "APPOINTMENT_MADE" | "CHAT_ONLY" | "NO_SHOW";
+/**
+ * 화면 문구는 응답에 없다. MEETING_STATUS_OPTIONS로 FE가 매핑한다.
+ * APPOINTMENT_MADE·NO_SHOW는 오프라인 만남 문항 시절 값이라 더 고르지 않지만, 옛 응답에 남아 있다(#52).
+ */
+export type MeetingStatus =
+  | "MET"
+  | "CONTACT_EXCHANGED"
+  | "CHAT_ONLY"
+  | "NO_REPLY"
+  | "APPOINTMENT_MADE"
+  | "NO_SHOW";
 
 /** 평가가 열리는 방은 PERSONAL·GROUP 둘뿐이다. REMATCH 방은 평가를 열지 않는다. */
 export type ReviewMatchType = "PERSONAL" | "GROUP";
