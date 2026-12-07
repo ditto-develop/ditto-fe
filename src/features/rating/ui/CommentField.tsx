@@ -1,11 +1,16 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
 import styled from "styled-components";
 
 import { containsForbiddenWord } from "@/features/chat";
 import { FORBIDDEN_COMMENT_MESSAGE } from "@/features/rating/model/labels";
+import { revealAboveKeyboard } from "@/shared/lib/keyboardViewport";
 
 const MAX_LENGTH = 50;
+/** iOS 앱은 키보드가 다 올라온 뒤 WebView를 줄인다. 그 뒤에 한 번 더 맞춘다. */
+const REVEAL_RETRY_DELAYS_MS = [200, 450];
 
 interface CommentFieldProps {
   value: string;
@@ -19,9 +24,17 @@ interface CommentFieldProps {
  */
 export function CommentField({ value, onChange, onFocusChange }: CommentFieldProps) {
   const hasForbiddenWord = containsForbiddenWord(value);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const [focused, setFocused] = useState(false);
+  useRevealAboveKeyboardWhileFocused(wrapperRef, focused);
+
+  const handleFocusChange = (nextFocused: boolean) => {
+    setFocused(nextFocused);
+    onFocusChange?.(nextFocused);
+  };
 
   return (
-    <Wrapper>
+    <Wrapper ref={wrapperRef}>
       <Field $invalid={hasForbiddenWord}>
         <TextArea
           value={value}
@@ -30,14 +43,36 @@ export function CommentField({ value, onChange, onFocusChange }: CommentFieldPro
           aria-invalid={hasForbiddenWord || undefined}
           placeholder="예: 따뜻해요, 재밌어요, 약속 잘 지켜요"
           onChange={(event) => onChange(event.target.value)}
-          onFocus={() => onFocusChange?.(true)}
-          onBlur={() => onFocusChange?.(false)}
+          onFocus={() => handleFocusChange(true)}
+          onBlur={() => handleFocusChange(false)}
         />
         <Counter aria-live="polite">{value.length}/{MAX_LENGTH}</Counter>
       </Field>
       {hasForbiddenWord && <Warning role="status">{FORBIDDEN_COMMENT_MESSAGE}</Warning>}
     </Wrapper>
   );
+}
+
+/** 입력 중에는 키보드가 열리고 화면 크기가 바뀔 때마다 입력란을 키보드 위로 올린다. */
+function useRevealAboveKeyboardWhileFocused(targetRef: RefObject<HTMLElement | null>, focused: boolean) {
+  useEffect(() => {
+    if (!focused) return;
+    const target = targetRef.current;
+    if (!target) return;
+
+    const reveal = () => revealAboveKeyboard(target);
+    reveal();
+    const timers = REVEAL_RETRY_DELAYS_MS.map((delay) => window.setTimeout(reveal, delay));
+    const viewport = window.visualViewport;
+    viewport?.addEventListener("resize", reveal);
+    window.addEventListener("resize", reveal);
+
+    return () => {
+      timers.forEach((timer) => window.clearTimeout(timer));
+      viewport?.removeEventListener("resize", reveal);
+      window.removeEventListener("resize", reveal);
+    };
+  }, [targetRef, focused]);
 }
 
 const Wrapper = styled.div`
