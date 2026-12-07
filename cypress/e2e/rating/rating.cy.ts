@@ -56,7 +56,7 @@ describe("rating system", () => {
     cy.contains("1. 많이 친해졌나요?", { timeout: 8000 }).should("be.visible");
     cy.get('[role="radiogroup"][aria-label="많이 친해졌나요?"] button')
       .then(($options) => [...$options].map((option) => option.textContent?.trim()))
-      .should("deep.equal", ["만났어요 😊", "연락처 교환했어요 📱", "채팅만 했어요 💬", "답장이 없었어요 😢"]);
+      .should("deep.equal", ["만났어요 😊", "연락처 교환했어요 🤝", "채팅만 했어요 💬", "답장이 없었어요 😢"]);
 
     cy.contains("button", "답장이 없었어요").click();
     cy.get('button[aria-label="3점"]').click();
