@@ -49,6 +49,21 @@ describe("rating system", () => {
     cy.location("pathname").should("match", /^\/home\/?$/);
   });
 
+  it("1번 문항은 얼마나 친해졌는지 묻고 오프라인 약속·노쇼는 고르지 않는다", () => {
+    cy.visit("/chat/one-on-one/1/rate");
+    cy.wait("@getMemberReviews");
+
+    cy.contains("1. 많이 친해졌나요?", { timeout: 8000 }).should("be.visible");
+    cy.get('[role="radiogroup"][aria-label="많이 친해졌나요?"] button')
+      .then(($options) => [...$options].map((option) => option.textContent?.trim()))
+      .should("deep.equal", ["만났어요 😊", "연락처 교환했어요 🤝", "채팅만 했어요 💬", "답장이 없었어요 😢"]);
+
+    cy.contains("button", "답장이 없었어요").click();
+    cy.get('button[aria-label="3점"]').click();
+    cy.contains("button", "평가 제출하기").click();
+    cy.wait("@submitMemberReview").its("request.body.meetingStatus").should("eq", "NO_REPLY");
+  });
+
   // 필수 항목이 비면 CTA는 비활성 모양이지만, 눌러서 무엇이 빠졌는지 볼 수 있다.
   // 토스트는 떠 있는 동안 새 호출을 무시하므로 경우마다 새로 진입한다.
   it("필수 항목을 모두 비운 채 누르면 둘 다 필수라고 알려준다", () => {
@@ -56,17 +71,17 @@ describe("rating system", () => {
     cy.wait("@getMemberReviews");
 
     cy.contains("button", "평가 제출하기", { timeout: 8000 }).click();
-    cy.contains("만남 성사 여부와 별점은 필수로 선택해야 해요.").should("be.visible");
+    cy.contains("친해진 정도와 별점은 필수로 선택해야 해요.").should("be.visible");
     cy.get("@submitMemberReview.all").should("have.length", 0);
   });
 
-  it("만남 성사 여부만 비운 채 누르면 그 항목을 알려준다", () => {
+  it("친해진 정도만 비운 채 누르면 그 항목을 알려준다", () => {
     cy.visit("/chat/one-on-one/1/rate");
     cy.wait("@getMemberReviews");
 
     cy.get('button[aria-label="5점"]', { timeout: 8000 }).click();
     cy.contains("button", "평가 제출하기").click();
-    cy.contains("만남 성사 여부는 필수로 선택해야 해요.").should("be.visible");
+    cy.contains("친해진 정도는 필수로 선택해야 해요.").should("be.visible");
     cy.get("@submitMemberReview.all").should("have.length", 0);
   });
 
@@ -258,7 +273,7 @@ describe("rating system", () => {
     cy.contains("2/2").should("be.visible");
     cy.contains("button", "평가 제출하기").should("have.attr", "aria-disabled", "true");
 
-    cy.contains("button", "약속 잡았어요").click();
+    cy.contains("button", "연락처 교환했어요").click();
     cy.get('button[aria-label="5점"]').click();
     cy.get('textarea[aria-label="한줄 코멘트"]').type("즐거웠어요");
     cy.contains("button", "평가 제출하기").should("not.exist");
@@ -267,7 +282,7 @@ describe("rating system", () => {
 
     cy.wait("@submitMemberReview").then(({ request }) => {
       expect(request.body).to.deep.equal({
-        meetingStatus: "APPOINTMENT_MADE",
+        meetingStatus: "CONTACT_EXCHANGED",
         rating: 5,
         comment: "즐거웠어요",
         wantsOneToOneRematch: false,

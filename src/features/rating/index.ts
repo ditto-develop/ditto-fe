@@ -12,4 +12,4 @@ export type {
   SubmitReviewBody,
 } from "./model/types";
 export { getMemberReviews, isAnswered, submitMemberReview } from "./api/reviewApi";
-export { MEETING_STATUS_OPTIONS, toMeetingStatusLabel } from "./model/labels";
+export { MEETING_STATUS_OPTIONS } from "./model/labels";

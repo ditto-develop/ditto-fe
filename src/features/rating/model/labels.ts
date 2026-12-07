@@ -4,14 +4,10 @@ import { toLocationLabel } from "@/shared/lib/profileLabels";
 /** MeetingStatus 화면 문구는 응답에 없다. 선택지 순서도 여기가 정본이다. */
 export const MEETING_STATUS_OPTIONS: ReadonlyArray<{ value: MeetingStatus; label: string }> = [
   { value: "MET", label: "만났어요 😊" },
-  { value: "APPOINTMENT_MADE", label: "약속 잡았어요 📅" },
+  { value: "CONTACT_EXCHANGED", label: "연락처 교환했어요 🤝" },
   { value: "CHAT_ONLY", label: "채팅만 했어요 💬" },
-  { value: "NO_SHOW", label: "노쇼 당했어요 😢" },
+  { value: "NO_REPLY", label: "답장이 없었어요 😢" },
 ];
-
-export function toMeetingStatusLabel(value: MeetingStatus): string {
-  return MEETING_STATUS_OPTIONS.find((option) => option.value === value)?.label ?? value;
-}
 
 /** 상대가 완전 삭제되면 프로필 5개 필드가 null로 내려온다. */
 export function toTargetNickname(target: ReviewTarget): string {
@@ -34,8 +30,8 @@ export function toMissingRequiredMessage(form: ReviewFormValue): string | null {
   const missingMeetingStatus = form.meetingStatus === null;
   const missingRating = form.rating <= 0;
 
-  if (missingMeetingStatus && missingRating) return "만남 성사 여부와 별점은 필수로 선택해야 해요.";
-  if (missingMeetingStatus) return "만남 성사 여부는 필수로 선택해야 해요.";
+  if (missingMeetingStatus && missingRating) return "친해진 정도와 별점은 필수로 선택해야 해요.";
+  if (missingMeetingStatus) return "친해진 정도는 필수로 선택해야 해요.";
   if (missingRating) return "별점은 필수로 선택해야 해요.";
   return null;
 }

@@ -12,7 +12,7 @@ interface MeetingStatusSelectProps {
 
 export function MeetingStatusSelect({ value, onChange }: MeetingStatusSelectProps) {
   return (
-    <ChipGrid role="radiogroup" aria-label="오프라인 만남 성사 여부">
+    <ChipGrid role="radiogroup" aria-label="많이 친해졌나요?">
       {MEETING_STATUS_OPTIONS.map((option) => (
         <MultiSelectChip
           key={option.value}
