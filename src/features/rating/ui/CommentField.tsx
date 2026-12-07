@@ -9,7 +9,7 @@ import { FORBIDDEN_COMMENT_MESSAGE } from "@/features/rating/model/labels";
 import { revealAboveKeyboard } from "@/shared/lib/keyboardViewport";
 
 const MAX_LENGTH = 50;
-/** iOS 앱은 키보드가 다 올라온 뒤 WebView를 줄인다. 그 뒤에 한 번 더 맞춘다. */
+/** 키보드가 올라오고 하단 버튼이 사라지면서 자리가 바뀌어 다시 맞춘다. 온보딩 Step_3와 같은 값. */
 const REVEAL_RETRY_DELAYS_MS = [200, 450];
 
 interface CommentFieldProps {
@@ -53,7 +53,6 @@ export function CommentField({ value, onChange, onFocusChange }: CommentFieldPro
   );
 }
 
-/** 입력 중에는 키보드가 열리고 화면 크기가 바뀔 때마다 입력란을 키보드 위로 올린다. */
 function useRevealAboveKeyboardWhileFocused(targetRef: RefObject<HTMLElement | null>, focused: boolean) {
   useEffect(() => {
     if (!focused) return;
@@ -66,9 +65,13 @@ function useRevealAboveKeyboardWhileFocused(targetRef: RefObject<HTMLElement | n
     const viewport = window.visualViewport;
     viewport?.addEventListener("resize", reveal);
     window.addEventListener("resize", reveal);
+    // 금칙어 경고가 붙으면 화면 크기는 그대로라 resize로는 못 잡는다.
+    const sizeObserver = new ResizeObserver(reveal);
+    sizeObserver.observe(target);
 
     return () => {
       timers.forEach((timer) => window.clearTimeout(timer));
+      sizeObserver.disconnect();
       viewport?.removeEventListener("resize", reveal);
       window.removeEventListener("resize", reveal);
     };
