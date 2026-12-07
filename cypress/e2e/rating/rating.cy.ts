@@ -107,6 +107,44 @@ describe("rating system", () => {
     cy.get('textarea[aria-label="한줄 코멘트"]').should("not.have.attr", "aria-invalid");
   });
 
+  /** iOS 앱은 키보드가 다 올라온 뒤 WebView 자체를 줄인다. 화면 높이를 줄여 그 상황을 흉내 낸다. */
+  describe("한줄 코멘트를 누르면 키보드에 가리지 않는다", () => {
+    const KEYBOARD_HEIGHT = 336;
+    const COMMENT = 'textarea[aria-label="한줄 코멘트"]';
+
+    beforeEach(() => {
+      cy.viewport(375, 812);
+      cy.visit("/chat/one-on-one/1/rate");
+      cy.wait("@getMemberReviews");
+      // 입력란이 화면 아래쪽에 막 보이기 시작한 상태에서 누른다.
+      cy.get(COMMENT, { timeout: 8000 }).then(($comment) => {
+        const { top } = $comment[0].getBoundingClientRect();
+        cy.window().then((win) => win.scrollBy(0, top - (win.innerHeight - 120)));
+      });
+      cy.get(COMMENT).then(($comment) => $comment[0].focus({ preventScroll: true }));
+      cy.viewport(375, 812 - KEYBOARD_HEIGHT);
+    });
+
+    it("입력란이 줄어든 화면 안으로 올라온다", () => {
+      cy.window().then((win) => {
+        cy.get(COMMENT).should(($comment) => {
+          expect($comment[0].getBoundingClientRect().bottom).to.be.at.most(win.innerHeight);
+        });
+      });
+    });
+
+    it("금칙어 경고가 붙어도 화면 안에 있다", () => {
+      // 키보드가 다 올라와 보정 타이머(450ms)가 끝난 뒤에 입력한다.
+      cy.wait(600);
+      cy.get(COMMENT).type("시발", { scrollBehavior: false });
+      cy.window().then((win) => {
+        cy.contains("코멘트에 사용할 수 없는 표현이 있어요.").should(($warning) => {
+          expect($warning[0].getBoundingClientRect().bottom).to.be.at.most(win.innerHeight);
+        });
+      });
+    });
+  });
+
   it("1:1 평가를 건너뛸 때 확인을 요청한다", () => {
     cy.visit("/chat/one-on-one/1/rate");
     cy.wait("@getMemberReviews");
