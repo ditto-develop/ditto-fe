@@ -109,20 +109,28 @@ describe("rating system", () => {
 
   /** iOS 앱은 키보드가 다 올라온 뒤 WebView 자체를 줄인다. 화면 높이를 줄여 그 상황을 흉내 낸다. */
   describe("한줄 코멘트를 누르면 키보드에 가리지 않는다", () => {
+    const SCREEN = { width: 375, height: 812 };
     const KEYBOARD_HEIGHT = 336;
+    const FIELD_TOP_FROM_SCREEN_BOTTOM = 120;
     const COMMENT = 'textarea[aria-label="한줄 코멘트"]';
 
     beforeEach(() => {
-      cy.viewport(375, 812);
+      cy.viewport(SCREEN.width, SCREEN.height);
       cy.visit("/chat/one-on-one/1/rate");
       cy.wait("@getMemberReviews");
-      // 입력란이 화면 아래쪽에 막 보이기 시작한 상태에서 누른다.
       cy.get(COMMENT, { timeout: 8000 }).then(($comment) => {
         const { top } = $comment[0].getBoundingClientRect();
-        cy.window().then((win) => win.scrollBy(0, top - (win.innerHeight - 120)));
+        cy.window().then((win) =>
+          win.scrollBy(0, top - (win.innerHeight - FIELD_TOP_FROM_SCREEN_BOTTOM)),
+        );
       });
-      cy.get(COMMENT).then(($comment) => $comment[0].focus({ preventScroll: true }));
-      cy.viewport(375, 812 - KEYBOARD_HEIGHT);
+      // Cypress나 브라우저가 대신 스크롤하면 버그가 가려진다. 포커스만 준다.
+      cy.get(COMMENT).then(($comment) => {
+        const { bottom } = $comment[0].getBoundingClientRect();
+        expect(bottom, "줄어들 화면 밖에서 누른다").to.be.greaterThan(SCREEN.height - KEYBOARD_HEIGHT);
+        $comment[0].focus({ preventScroll: true });
+      });
+      cy.viewport(SCREEN.width, SCREEN.height - KEYBOARD_HEIGHT);
     });
 
     it("입력란이 줄어든 화면 안으로 올라온다", () => {
@@ -134,7 +142,7 @@ describe("rating system", () => {
     });
 
     it("금칙어 경고가 붙어도 화면 안에 있다", () => {
-      // 키보드가 다 올라와 보정 타이머(450ms)가 끝난 뒤에 입력한다.
+      // 재시도 타이머(마지막 450ms)가 끝난 뒤에 입력해야 타이머가 경고를 대신 올려 주지 않는다.
       cy.wait(600);
       cy.get(COMMENT).type("시발", { scrollBehavior: false });
       cy.window().then((win) => {
