@@ -66,12 +66,12 @@ function useRevealAboveKeyboardWhileFocused(targetRef: RefObject<HTMLElement | n
     viewport?.addEventListener("resize", reveal);
     window.addEventListener("resize", reveal);
     // 금칙어 경고가 붙으면 화면 크기는 그대로라 resize로는 못 잡는다.
-    const sizeObserver = new ResizeObserver(reveal);
-    sizeObserver.observe(target);
+    const targetResizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(reveal);
+    targetResizeObserver?.observe(target);
 
     return () => {
       timers.forEach((timer) => window.clearTimeout(timer));
-      sizeObserver.disconnect();
+      targetResizeObserver?.disconnect();
       viewport?.removeEventListener("resize", reveal);
       window.removeEventListener("resize", reveal);
     };
