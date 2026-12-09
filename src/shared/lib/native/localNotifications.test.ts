@@ -12,6 +12,7 @@ const getDeliveredNotifications = vi.fn(
   }),
 );
 const removeDeliveredNotificationsById = vi.fn(async () => {});
+const createChannel = vi.fn(async () => {});
 
 vi.mock("@capacitor/local-notifications", () => ({
   LocalNotifications: {
@@ -22,12 +23,15 @@ vi.mock("@capacitor/local-notifications", () => ({
     getDeliveredNotifications: () => getDeliveredNotifications(),
     removeDeliveredNotificationsById: (...a: unknown[]) =>
       removeDeliveredNotificationsById(...(a as [])),
+    createChannel: (...a: unknown[]) => createChannel(...(a as [])),
   },
 }));
 
 const isNativeApp = vi.fn(() => false);
+const getNativePlatform = vi.fn((): "ios" | "android" | "web" => "web");
 vi.mock("@/shared/lib/native/platform", () => ({
   isNativeApp: () => isNativeApp(),
+  getNativePlatform: () => getNativePlatform(),
 }));
 
 afterEach(() => vi.clearAllMocks());
@@ -99,6 +103,60 @@ describe("showForegroundNotification", () => {
     ];
     expect(notifications[0].isExactNotification).toBe(false);
     expect(notifications[0].schedule).toBeUndefined();
+  });
+
+  it("소리·진동이 켜진 채널과 기본 소리로 띄운다", async () => {
+    isNativeApp.mockReturnValue(true);
+    const { PUSH_CHANNEL_ID, showForegroundNotification } = await import(
+      "@/shared/lib/native/localNotifications"
+    );
+
+    await showForegroundNotification({ title: "t", body: "b", deepLink: null, notificationId: null });
+
+    const [{ notifications }] = schedule.mock.calls[0] as unknown as [
+      { notifications: Array<{ channelId?: string; sound?: string }> },
+    ];
+    expect(notifications[0].channelId).toBe(PUSH_CHANNEL_ID);
+    expect(notifications[0].sound).toBe("default");
+  });
+});
+
+describe("알림 채널", () => {
+  it("Android 에서는 진동이 켜진 디토 채널을 만든다 — 서버가 같은 id 로 보낸다", async () => {
+    isNativeApp.mockReturnValue(true);
+    getNativePlatform.mockReturnValue("android");
+    const { initLocalNotifications } = await import("@/shared/lib/native/localNotifications");
+
+    await initLocalNotifications({ onOpen: () => {} });
+
+    expect(createChannel).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "ditto_default", vibration: true, importance: 3 }),
+    );
+  });
+
+  it("iOS·웹에서는 채널을 만들지 않는다", async () => {
+    const { initLocalNotifications } = await import("@/shared/lib/native/localNotifications");
+
+    isNativeApp.mockReturnValue(true);
+    getNativePlatform.mockReturnValue("ios");
+    await initLocalNotifications({ onOpen: () => {} });
+    isNativeApp.mockReturnValue(false);
+    getNativePlatform.mockReturnValue("web");
+    await initLocalNotifications({ onOpen: () => {} });
+
+    expect(createChannel).not.toHaveBeenCalled();
+  });
+
+  it("채널 생성이 실패해도 탭 리스너는 연결한다", async () => {
+    isNativeApp.mockReturnValue(true);
+    getNativePlatform.mockReturnValue("android");
+    createChannel.mockRejectedValueOnce(new Error("boom"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { initLocalNotifications } = await import("@/shared/lib/native/localNotifications");
+
+    await initLocalNotifications({ onOpen: () => {} });
+
+    expect(addListener).toHaveBeenCalledWith("localNotificationActionPerformed", expect.any(Function));
   });
 });
 
