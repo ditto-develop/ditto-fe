@@ -307,5 +307,6 @@ npm run assets:play -- --screenshots ~/Downloads/shots # + 스크린샷 변환
 1. **다운로드 화면에 Google Play 버튼을 켠다** — `.github/workflows/deploy-prod.yml` 의 deploy 잡 Build 스텝 `env:` 에
    `NEXT_PUBLIC_PLAY_STORE_RELEASED: 'true'` 를 넣고 배포한다. 출시 알림 신청 버튼이 Google Play 버튼으로 바뀐다.
    **프로덕션 공개가 끝난 뒤에** 켠다 — 그 전에는 Play 주소가 "찾을 수 없음"이다.
+   → 2026-12-09 켰다(Play 공개 페이지 "디토 - Google Play 앱" 확인 후).
 2. 출시 알림 신청자에게 안내 메일(BE 어드민 CSV) → 발송 완료 표시.
 3. `app-store-submission.md` §3-6 처럼 **심사 중에는 프로덕션 웹 배포를 멈춘다** — 앱이 `ditto.pics` 를 그대로 띄운다.
