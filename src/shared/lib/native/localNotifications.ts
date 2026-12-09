@@ -1,7 +1,7 @@
 import type { PluginListenerHandle } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
 
-import { isNativeApp } from "@/shared/lib/native/platform";
+import { getNativePlatform, isNativeApp } from "@/shared/lib/native/platform";
 
 /**
  * 서버 FCM을 포그라운드에서 표시하기 위한 로컬 알림 보조 모듈.
@@ -21,6 +21,35 @@ const LEGACY_SCHEDULED_NOTIFICATION_IDS = [
     ...Array.from({ length: 8 }, (_, week) => 2000 + week),
 ];
 
+/**
+ * Android 알림 채널 — 소리와 진동이 켜진 디토 기본 채널.
+ *
+ * **서버와 같은 값이다.** ditto-server `FcmMessageComposer` 가 앱이 꺼져 있을 때 오는 푸시를
+ * 이 채널로 보낸다. 채널이 아직 없는 기기(이 코드가 돌기 전)는 FCM 이 기본 채널("기타")로
+ * 떨어뜨리므로, 어느 쪽이 먼저 배포돼도 알림이 사라지지는 않는다.
+ *
+ * Android 8+ 는 소리·진동이 알림이 아니라 **채널**에 붙고, 한 번 만든 채널은 앱이 설정을 바꿀 수
+ * 없다(사용자가 휴대폰 설정에서 바꾼다). 진동·중요도를 다시 정하려면 id 를 새로 만든다.
+ * 소리는 비워 두면 시스템 기본 알림음이다.
+ */
+export const PUSH_CHANNEL_ID = "ditto_default";
+
+/** 같은 id 로 다시 만들어도 Android 가 기존 채널(사용자 설정 포함)을 그대로 둔다. 실패해도 조용히 넘어간다. */
+async function ensurePushChannel(): Promise<void> {
+    if (getNativePlatform() !== "android") return;
+    try {
+        await LocalNotifications.createChannel({
+            id: PUSH_CHANNEL_ID,
+            name: "디토 알림",
+            description: "채팅·매칭·알림 센터 알림",
+            importance: 3,
+            vibration: true,
+        });
+    } catch (err: unknown) {
+        console.error("[localNotifications] 알림 채널 생성 실패:", err);
+    }
+}
+
 type LocalNotificationOptions = {
     /**
      * 로컬 배너를 탭했을 때. 배너에 실어 둔 원격 푸시 payload(`deepLink`·`notificationId`)를
@@ -39,6 +68,9 @@ export async function initLocalNotifications({
     onOpen,
 }: LocalNotificationOptions): Promise<() => void> {
     if (!isNativeApp()) return () => {};
+
+    // 로그인 직후 디바이스 토큰을 등록하기 전에 돈다 — 첫 푸시부터 이 채널로 받는다.
+    await ensurePushChannel();
 
     const handles: PluginListenerHandle[] = [];
 
@@ -129,6 +161,13 @@ export async function showForegroundNotification({
                      * 화면이 열린다. 예약이 없는 알림이라 정확도와 무관하니 끈다. iOS 는 무시한다.
                      */
                     isExactNotification: false,
+                    // Android: 소리·진동이 켜진 채널. iOS 는 무시한다.
+                    channelId: PUSH_CHANNEL_ID,
+                    /**
+                     * iOS: 값이 없으면 소리·진동 없이 배너만 뜬다. 앱에 "default" 라는 파일이 없으면
+                     * 시스템 기본 알림음을 쓴다. 무음 모드면 햅틱 설정에 따라 진동으로 대신한다. Android 는 채널 소리를 쓴다.
+                     */
+                    sound: "default",
                     // 없는 값은 싣지 않는다 — 네이티브 브리지로 null 을 넘길 이유가 없다.
                     extra: {
                         ...(deepLink ? { deepLink } : {}),
