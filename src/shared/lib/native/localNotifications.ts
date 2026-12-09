@@ -165,7 +165,7 @@ export async function showForegroundNotification({
                     channelId: PUSH_CHANNEL_ID,
                     /**
                      * iOS: 값이 없으면 소리·진동 없이 배너만 뜬다. 앱에 "default" 라는 파일이 없으면
-                     * 시스템 기본 알림음을 쓴다. 무음 모드면 진동만 온다. Android 는 채널 소리를 쓴다.
+                     * 시스템 기본 알림음을 쓴다. 무음 모드면 햅틱 설정에 따라 진동으로 대신한다. Android 는 채널 소리를 쓴다.
                      */
                     sound: "default",
                     // 없는 값은 싣지 않는다 — 네이티브 브리지로 null 을 넘길 이유가 없다.
