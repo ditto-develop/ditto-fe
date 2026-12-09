@@ -156,6 +156,7 @@ function StoreActions({
           $variant="solid"
           $size="large"
         >
+          <StoreGlyph src="/assets/logo/google-play.svg" alt="" aria-hidden="true" width={20} height={20} />
           Google Play에서 다운로드
         </StoreButton>
       ) : (
