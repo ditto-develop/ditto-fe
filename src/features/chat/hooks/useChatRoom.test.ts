@@ -35,6 +35,22 @@ describe("mergeAscending", () => {
     expect(merged[0].content).toBe("fresh");
   });
 
+  it("keeps the current unreadCount when the incoming copy is higher", () => {
+    const merged = mergeAscending(
+      [{ ...message(1, "from-socket"), unreadCount: 0 }],
+      [{ ...message(1, "from-resume"), unreadCount: 1 }],
+    );
+    expect(merged[0]).toMatchObject({ content: "from-resume", unreadCount: 0 });
+  });
+
+  it("takes the incoming unreadCount when it is lower", () => {
+    const merged = mergeAscending(
+      [{ ...message(1, "from-socket"), unreadCount: 1 }],
+      [{ ...message(1, "from-resume"), unreadCount: 0 }],
+    );
+    expect(merged[0]).toMatchObject({ content: "from-resume", unreadCount: 0 });
+  });
+
   it("returns the current list untouched when nothing arrives", () => {
     const current = [message(1)];
     expect(mergeAscending(current, [])).toBe(current);

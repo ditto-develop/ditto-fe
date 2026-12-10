@@ -148,4 +148,83 @@ describe("chat read receipts", () => {
     }));
     cy.get('[aria-label="안 읽은 사람 1명"]').should("not.exist");
   });
+
+  it("one-on-one: a resume page fetched before my read does not bring the badge back", () => {
+    let deliver: (payload: object) => void = () => { throw new Error("socket not subscribed"); };
+    let connect: () => void = () => { throw new Error("socket not connecting"); };
+    let subscribed = false;
+    let connected = false;
+    cy.fixture("chat-messages.json").then((page) => {
+      const partnerMessage = page.messages.find((message: { senderId: number }) => message.senderId !== 1);
+      // 연결 뒤에 오는 조회가 리줌이다(dev 는 StrictMode 라 첫 조회가 두 번 나간다).
+      // 리줌 응답은 읽음 전에 찍힌 값(1)을 들고 READ 보다 늦게 온다.
+      cy.intercept("GET", "**/api/**/chat/rooms/1/messages*", (req) => {
+        req.alias = connected ? "resumePage" : "initialPage";
+        req.reply({
+          delay: connected ? 1000 : 0,
+          body: {
+            success: true,
+            data: {
+              messages: [{
+                ...partnerMessage, id: 41, roomId: 1, messageType: "TEXT",
+                // 본문을 바꿔 리줌 응답이 화면에 반영된 때를 알 수 있게 한다.
+                content: connected ? "상대 메시지 41 (리줌)" : "상대 메시지 41",
+                imageUrl: null, unreadCount: 1,
+              }],
+              nextCursor: null,
+            },
+          },
+        });
+      });
+    });
+    cy.visit("/chat/one-on-one/1", {
+      onBeforeLoad(win) {
+        const OriginalWebSocket = win.WebSocket;
+        class ChatSocket {
+          readyState = 1;
+          binaryType = "arraybuffer";
+          onopen: (() => void) | null = null;
+          onmessage: ((event: { data: string }) => void) | null = null;
+          onclose: (() => void) | null = null;
+          constructor() { setTimeout(() => this.onopen?.(), 0); }
+          send(frame: string) {
+            if (frame.startsWith("CONNECT")) {
+              connect = () => {
+                connected = true;
+                this.onmessage?.({ data: "CONNECTED\nversion:1.2\nheart-beat:0,0\n\n\0" });
+              };
+            }
+            if (frame.startsWith("SUBSCRIBE")) {
+              const subscription = frame.match(/\nid:([^\n]+)/)?.[1];
+              deliver = (payload) => this.onmessage?.({
+                data: `MESSAGE\nsubscription:${subscription}\nmessage-id:read\ndestination:/sub/chat/rooms/1\n\n${JSON.stringify(payload)}\0`,
+              });
+              subscribed = true;
+            }
+          }
+          close() { this.readyState = 3; }
+        }
+        win.WebSocket = new Proxy(OriginalWebSocket, {
+          construct(target, args) {
+            return String(args[0]).endsWith("/ws")
+              ? new ChatSocket()
+              : Reflect.construct(target, args);
+          },
+        });
+      },
+    });
+    cy.wait("@initialPage");
+    cy.get('[aria-label="안 읽은 사람 1명"]').should("have.length", 1);
+    // 첫 페이지를 받은 뒤에 연결돼야 resumeFrom 이 돈다.
+    cy.then(() => connect());
+    cy.wrap(null).should(() => expect(subscribed).to.equal(true));
+    cy.then(() => deliver({
+      type: "READ", roomId: 1, memberId: 1,
+      previousLastReadMessageId: null, lastReadMessageId: 41,
+    }));
+    cy.get('[aria-label="안 읽은 사람 1명"]').should("not.exist");
+    cy.wait("@resumePage");
+    cy.contains("상대 메시지 41 (리줌)").should("be.visible");
+    cy.get('[aria-label="안 읽은 사람 1명"]').should("not.exist");
+  });
 });
