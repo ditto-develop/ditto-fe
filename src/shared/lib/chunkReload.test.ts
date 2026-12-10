@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   CHUNK_RELOAD_COOLDOWN_MS,
   isChunkLoadError,
+  isCrossDocumentNavigation,
   isOwnChunkUrl,
   shouldReload,
 } from "@/shared/lib/chunkReload";
@@ -86,5 +87,22 @@ describe("shouldReload", () => {
 
   it("마크가 깨져 있으면 새로고침을 허용한다", () => {
     expect(shouldReload("not-a-number", NOW)).toBe(true);
+  });
+});
+
+describe("isCrossDocumentNavigation", () => {
+  const navigateEvent = (destination?: { sameDocument?: boolean }) =>
+    Object.assign(new Event("navigate"), { destination });
+
+  it("다른 문서로 가는 이동이면 true", () => {
+    expect(isCrossDocumentNavigation(navigateEvent({ sameDocument: false }))).toBe(true);
+  });
+
+  it("pushState 같은 같은 문서 이동은 false", () => {
+    expect(isCrossDocumentNavigation(navigateEvent({ sameDocument: true }))).toBe(false);
+  });
+
+  it("destination 이 없는 이벤트는 false", () => {
+    expect(isCrossDocumentNavigation(navigateEvent())).toBe(false);
   });
 });
