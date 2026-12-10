@@ -101,13 +101,23 @@ type UseChatRoomOptions = {
   roomType?: ChatRoomType;
 };
 
-/** id 기준 중복 제거 후 오름차순 정렬. STOMP 수신과 REST 리줌이 겹칠 수 있다. */
+/**
+ * id 기준 중복 제거 후 오름차순 정렬. STOMP 수신과 REST 리줌이 겹칠 수 있다.
+ *
+ * 같은 id 는 새 사본으로 바꾸되 unreadCount 는 작은 쪽을 남긴다. 읽음은 앞으로만 가서 숫자가
+ * 다시 커질 일이 없는데, 읽음 전에 찍힌 REST 응답이 READ 이벤트보다 늦게 오면 0이 된 메시지가
+ * 1로 되살아난다(#60).
+ */
 export function mergeAscending(current: ChatMessage[], incoming: ChatMessage[]): ChatMessage[] {
   if (incoming.length === 0) return current;
 
   const byId = new Map<number, ChatMessage>();
   current.forEach((message) => byId.set(message.id, message));
-  incoming.forEach((message) => byId.set(message.id, message));
+  incoming.forEach((message) => {
+    const existing = byId.get(message.id);
+    const unreadCount = Math.min(existing?.unreadCount ?? message.unreadCount, message.unreadCount);
+    byId.set(message.id, { ...message, unreadCount });
+  });
 
   return [...byId.values()].sort((left, right) => left.id - right.id);
 }
@@ -395,7 +405,7 @@ export function useChatRoom(
       }
 
       applyIncoming(collected.filter((message) => message.id > lastSeenId));
-      // 과거 메시지는 전송 에코로 처리하지 않고 최신 unreadCount만 포함해 병합한다.
+      // 과거 메시지는 전송 에코로 처리하지 않고 줄어든 unreadCount만 반영한다.
       setMessages((previous) => mergeAscending(previous, collected));
     },
     [applyIncoming, roomId],
