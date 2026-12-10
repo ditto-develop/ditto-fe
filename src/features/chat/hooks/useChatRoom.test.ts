@@ -35,18 +35,20 @@ describe("mergeAscending", () => {
     expect(merged[0].content).toBe("fresh");
   });
 
-  it("keeps the lower unreadCount so a REST copy taken before the read cannot revive the badge", () => {
-    // READ 로 0 이 된 뒤에 읽음 전 값(1)을 든 리줌 응답이 도착한 경우.
+  it("keeps the current unreadCount when the incoming copy is higher", () => {
     const merged = mergeAscending(
-      [{ ...message(1, "stale"), unreadCount: 0 }],
-      [{ ...message(1, "fresh"), unreadCount: 1 }],
+      [{ ...message(1, "from-socket"), unreadCount: 0 }],
+      [{ ...message(1, "from-resume"), unreadCount: 1 }],
     );
-    expect(merged[0]).toMatchObject({ content: "fresh", unreadCount: 0 });
+    expect(merged[0]).toMatchObject({ content: "from-resume", unreadCount: 0 });
   });
 
-  it("takes a lower unreadCount from the incoming copy", () => {
-    const merged = mergeAscending([{ ...message(1), unreadCount: 1 }], [{ ...message(1), unreadCount: 0 }]);
-    expect(merged[0].unreadCount).toBe(0);
+  it("takes the incoming unreadCount when it is lower", () => {
+    const merged = mergeAscending(
+      [{ ...message(1, "from-socket"), unreadCount: 1 }],
+      [{ ...message(1, "from-resume"), unreadCount: 0 }],
+    );
+    expect(merged[0]).toMatchObject({ content: "from-resume", unreadCount: 0 });
   });
 
   it("returns the current list untouched when nothing arrives", () => {
