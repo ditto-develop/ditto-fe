@@ -11,6 +11,11 @@
  * 네트워크 문제로 청크를 못 받은 경우를 받는 2차 방어선으로, 문서를 한 번 다시 받아
  * 새 빌드로 갈아탄다.
  *
+ * 다른 문서로 이동을 시작해도 WebKit 은 받던 청크를 끊어 error 를 낸다. 이때 새로고침하면
+ * 그 이동이 취소되므로(앱을 끈 상태에서 푸시를 눌러도 홈에 머물던 원인), 잠깐 기다렸다가
+ * 문서가 떠나는 중이 아닐 때만 새로고침한다. 떠나던 문서가 한참 그대로면 이동이 취소된
+ * 것으로 보고 새로고침한다.
+ *
  * 리로드 루프 방지가 핵심이다. 청크가 영영 없는 상태(유예 초과)에서 무조건 새로고침하면
  * 같은 실패 → 새로고침을 무한 반복한다. 그래서 세션당 쿨다운을 두고, 그 안에 또 실패하면
  * 아무것도 하지 않는다(사용자는 깨진 화면을 보지만, 최소한 브라우저가 멈추지는 않는다).
@@ -21,6 +26,15 @@ export const CHUNK_RELOAD_MARK_KEY = "ditto:chunk-reload-at";
 
 /** 이 시간 안에 또 청크 실패가 나면 새로고침하지 않는다(루프 차단). */
 export const CHUNK_RELOAD_COOLDOWN_MS = 30_000;
+
+/**
+ * 청크 실패 뒤 새로고침까지 기다리는 시간. Navigation API 가 없는 브라우저에서는 이 사이
+ * 문서가 바뀌어 타이머째 사라지는 것만이 이동 중 실패를 거르는 방법이다.
+ */
+const CHUNK_RELOAD_DELAY_MS = 1_000;
+
+/** 다른 문서로 이동을 시작한 뒤 이만큼 지나도 문서가 그대로면 이동이 취소된 것으로 본다. */
+const LEAVING_TIMEOUT_MS = 10_000;
 
 /**
  * 청크/모듈 로드 실패로 볼 메시지들.
@@ -73,6 +87,14 @@ export function shouldReload(mark: string | null, now: number): boolean {
   return now - at > CHUNK_RELOAD_COOLDOWN_MS;
 }
 
+/** Navigation API 의 navigate 이벤트 중 쓰는 부분. lib.dom 에 아직 타입이 없다. */
+type NavigateEventLike = Event & { destination?: { sameDocument?: boolean } };
+
+/** navigate 이벤트가 다른 문서로 가는 이동인지. Next 의 화면 전환(pushState)은 같은 문서다. */
+export function isCrossDocumentNavigation(event: Event): boolean {
+  return (event as NavigateEventLike).destination?.sameDocument === false;
+}
+
 /**
  * 전역 가드를 건다. 브라우저가 아니면 no-op 이고, 정리 함수를 돌려준다.
  */
@@ -99,29 +121,54 @@ export function initChunkReloadGuard(): () => void {
     window.location.reload();
   };
 
+  let leavingStartedAt: number | null = null;
+  let pendingReloadTimer: number | undefined;
+
+  const scheduleReload = (delay = CHUNK_RELOAD_DELAY_MS) => {
+    if (pendingReloadTimer !== undefined) return;
+    pendingReloadTimer = window.setTimeout(() => {
+      pendingReloadTimer = undefined;
+      const leavingFor = leavingStartedAt === null ? Infinity : Date.now() - leavingStartedAt;
+      if (leavingFor < LEAVING_TIMEOUT_MS) {
+        console.warn("[chunk] 다른 문서로 이동하는 중에 끊긴 청크라 새로고침을 미룬다.");
+        scheduleReload(LEAVING_TIMEOUT_MS - leavingFor);
+        return;
+      }
+      recover();
+    }, delay);
+  };
+
+  const onNavigate = (event: Event) => {
+    if (isCrossDocumentNavigation(event)) leavingStartedAt = Date.now();
+  };
+
   const onError = (event: ErrorEvent | Event) => {
     // 리소스 로드 실패는 버블링하지 않아 캡처 단계로 들어온다. message 가 없고
     // target 이 실패한 엘리먼트다.
     const target = event.target;
     if (target instanceof HTMLScriptElement || target instanceof HTMLLinkElement) {
       const src = target instanceof HTMLScriptElement ? target.src : target.href;
-      if (isOwnChunkUrl(src, window.location.origin)) recover();
+      if (isOwnChunkUrl(src, window.location.origin)) scheduleReload();
       return;
     }
-    if ("error" in event && isChunkLoadError((event as ErrorEvent).error)) recover();
-    else if ("message" in event && isChunkLoadError((event as ErrorEvent).message)) recover();
+    const errorEvent = event as ErrorEvent;
+    if (isChunkLoadError(errorEvent.error) || isChunkLoadError(errorEvent.message)) scheduleReload();
   };
 
   const onRejection = (event: PromiseRejectionEvent) => {
-    if (isChunkLoadError(event.reason)) recover();
+    if (isChunkLoadError(event.reason)) scheduleReload();
   };
 
   // 캡처 단계여야 리소스 로드 실패까지 받는다.
   window.addEventListener("error", onError, true);
   window.addEventListener("unhandledrejection", onRejection);
+  const navigation = (window as Window & { navigation?: EventTarget }).navigation;
+  navigation?.addEventListener("navigate", onNavigate);
 
   return () => {
     window.removeEventListener("error", onError, true);
     window.removeEventListener("unhandledrejection", onRejection);
+    navigation?.removeEventListener("navigate", onNavigate);
+    window.clearTimeout(pendingReloadTimer);
   };
 }
