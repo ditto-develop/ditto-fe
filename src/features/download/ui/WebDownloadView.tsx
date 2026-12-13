@@ -98,7 +98,6 @@ export function WebDownloadView({
       <FinalSection>
         <Inner>
           <FinalCard>
-            {/* 스토어에 올린 아이콘(BETA 띠 없음). 파비콘(assets/app/icon.svg)은 베타 디자인이라 쓰지 않는다. */}
             <FinalAppIcon src="/assets/download/app-icon.webp" alt="" width={64} height={64} />
             <Title3 as="h2" $align="center">
               이번 주 퀴즈, 지금 시작해 보세요

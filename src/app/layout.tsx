@@ -32,7 +32,6 @@ export const metadata: Metadata = {
   title: "ditto",
   description: "ditto Description",
   icons: {
-    icon: "/assets/app/icon.svg",
     apple: "/assets/app/icon.svg",
   },
 };
