@@ -62,6 +62,38 @@ export function toInternalPath(url: string): string | null {
 }
 
 /**
+ * 알림 딥링크가 앱 밖 https 주소면 그 주소를, 아니면 null 을 돌려준다.
+ * 어드민 시스템 공지가 노션 공지사항 글 같은 외부 주소를 싣는다(ditto-fe#66). 우리 호스트는 앱 경로라 null 이다.
+ */
+export function toExternalUrl(url: string): string | null {
+    if (toInternalPath(url) !== null) return null;
+    try {
+        const parsed = new URL(url);
+        if (parsed.protocol !== "https:") return null;
+        // userinfo·끝 점 호스트는 Capacitor 가 앱 도메인으로 읽어 웹뷰 안에서 열 수 있다. 서버도 막는다.
+        if (parsed.username || parsed.password || parsed.hostname.endsWith(".")) return null;
+        return parsed.href;
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * 외부 주소를 웹뷰 밖 브라우저로 연다. 앱 라우터로는 넣지 않는다.
+ *
+ * 앱에서는 웹뷰를 그 주소로 이동시킨다. Capacitor 가 `allowNavigation`(capacitor.config.ts) 밖 호스트로 가는
+ * 이동을 막고 기본 브라우저로 넘긴다(iOS `UIApplication.open`, Android `ACTION_VIEW`).
+ * `window.open` 은 iOS 에서 사용자 동작 없이 부르면 막힐 수 있어 푸시 탭 경로에 맞지 않는다.
+ */
+export function openExternalUrl(url: string): void {
+    if (isNativeApp()) {
+        window.location.assign(url);
+        return;
+    }
+    window.open(url, "_blank", "noopener,noreferrer");
+}
+
+/**
  * 네이티브 셸 초기화. 웹에서는 아무것도 하지 않는다.
  *
  * 반환값은 정리 함수이며 등록한 리스너를 모두 해제한다.
