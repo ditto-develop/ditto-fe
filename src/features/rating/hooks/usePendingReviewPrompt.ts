@@ -40,6 +40,11 @@ interface PendingReviewPrompt {
   start: () => void;
   /** 지금 열려 있는 평가는 앱을 다시 켜도 더 묻지 않고 홈에 머문다. */
   skip: () => void;
+  /**
+   * 안내가 끝났는지(확인할 게 없었거나, 조회가 끝나 모달을 띄우지 않았거나, 사용자가 닫았다).
+   * 홈의 다른 모달(이벤트 팝업)은 이게 true 가 된 뒤에 띄워 두 모달이 겹치지 않게 한다.
+   */
+  settled: boolean;
 }
 
 /**
@@ -57,6 +62,8 @@ export function usePendingReviewPrompt(): PendingReviewPrompt {
   /** 안내 대상 후보(열려 있고 건너뛰지 않은 평가). 첫 항목을 모달에 띄운다. */
   const [pending, setPending] = useState<MemberReview[]>([]);
   const review = pending[0] ?? null;
+  /** 이번 마운트에서 확인이 끝났는지. 세션에서 이미 확인했으면 처음부터 끝난 것이다. */
+  const [checked, setChecked] = useState(wasPrompted);
 
   useEffect(() => {
     if (wasPrompted()) return;
@@ -75,8 +82,11 @@ export function usePendingReviewPrompt(): PendingReviewPrompt {
             return !availableAt || availableAt.getTime() <= now;
           }),
         );
+        setChecked(true);
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (active) setChecked(true);
+      });
 
     return () => {
       active = false;
@@ -94,5 +104,5 @@ export function usePendingReviewPrompt(): PendingReviewPrompt {
     setPending([]);
   }, [pending]);
 
-  return { review, start, skip };
+  return { review, start, skip, settled: checked && review === null };
 }
