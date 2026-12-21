@@ -5,7 +5,7 @@
  * 이벤트가 끝날 때까지 이 기기에서 띄우지 않는다. 미평가 유도 모달이 있으면 그게 먼저고, 닫힌 뒤에 뜬다.
  * 기간 밖에는 뜨지 않는다.
  */
-const FORM_URL = "https://forms.gle/WZD3rFtmJB48oUQd8";
+const FORM_URL = "https://forms.gle/pRrR8PLXEvHiBEzE9";
 /** 이벤트 기간 안의 수요일 정오(KST). */
 const IN_EVENT = Date.parse("2026-12-23T03:00:00Z");
 

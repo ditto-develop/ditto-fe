@@ -34,7 +34,7 @@ export const HOME_EVENTS: readonly HomeEvent[] = [
       { label: "혜택", value: "1만원 음료 기프티콘 (10명 추첨)" },
     ],
     ctaLabel: "이벤트 참여하기",
-    url: "https://forms.gle/WZD3rFtmJB48oUQd8",
+    url: "https://forms.gle/pRrR8PLXEvHiBEzE9",
   },
 ];
 
