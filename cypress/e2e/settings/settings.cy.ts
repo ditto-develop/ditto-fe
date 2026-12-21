@@ -140,7 +140,7 @@ describe("settings", () => {
     cy.visit("/settings");
     cy.window().then((win) => cy.stub(win, "open").as("openDocument"));
     cy.contains("공지사항").click();
-    cy.get("@openDocument").should("have.been.calledWith", "https://absorbed-platypus-f50.notion.site/43d6d9645e8b8191b073fec704fa59bb?pvs=149");
+    cy.get("@openDocument").should("have.been.calledWith", "https://absorbed-platypus-f50.notion.site/3fc6d9645e8b8089b7a2dc0ba9121ae8?source=copy_link");
     cy.contains("자주 묻는 질문").click();
     cy.get("@openDocument").should("have.been.calledWith", "https://absorbed-platypus-f50.notion.site/FAQ-v1-0-3fd6d9645e8b80f98b28d67be9b40272?source=copy_link");
     cy.contains("button", "가이드").click();
