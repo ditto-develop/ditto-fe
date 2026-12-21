@@ -15,6 +15,9 @@
  *     없고(카디널리티) 준식별자 유출만 된다. 그런 분석은 BigQuery 쪽에서 한다.
  */
 
+/** 알림을 눌렀을 때 간 곳. external 은 어드민 공지가 실은 앱 밖 https 주소다. */
+export type NotificationLinkKind = "app" | "external" | "none";
+
 /** 서버가 판정한 현재 기간. 기기 요일로 파생하지 않는다 — `AnalyticsContext` 참고. */
 export type AnalyticsPeriod = "QUIZ_PERIOD" | "MATCHING_PERIOD" | "CHATTING_PERIOD";
 
@@ -189,8 +192,8 @@ export interface AnalyticsEventMap {
   notify_prompt_click: { action: NotifyPromptAction };
   /** `outcome` 은 `requestPushPermission` 결과이거나, 서버 설정만 켠 경우 `enabled` 다. */
   notify_prompt_result: { action: NotifyPromptAction; outcome: string };
-  /** 알림을 눌러 앱으로 들어왔다. 딥링크 유무로 어디로 보냈는지 구분한다. */
-  notification_open: { has_deep_link: boolean };
+  /** 알림을 눌러 앱으로 들어왔다. 앱 화면으로 보냈는지, 외부 주소(공지)를 열었는지 구분한다. */
+  notification_open: { has_deep_link: boolean; link_kind: NotificationLinkKind };
 
   /**
    * 이용 가이드 시트를 열었다. 홈 타임라인 제목 옆 ? 아이콘에서 연다.

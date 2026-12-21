@@ -15,6 +15,7 @@ export type {
   ChatRoomType,
   LoginMethod,
   LoginProvider,
+  NotificationLinkKind,
   SignupStepName,
 } from "@/shared/lib/analytics/events";
 export { SIGNUP_STEP_NAMES } from "@/shared/lib/analytics/events";

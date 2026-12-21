@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { toInternalPath } from "@/shared/lib/native/appShell";
+import { openExternalUrl, toExternalUrl, toInternalPath } from "@/shared/lib/native/appShell";
 
 type BackButtonHandler = (event: { canGoBack: boolean }) => void;
 
@@ -55,6 +55,60 @@ describe("toInternalPath", () => {
     "",
   ])("외부·비정상 URL %s 은 거부한다", (input) => {
     expect(toInternalPath(input)).toBeNull();
+  });
+});
+
+/** 시스템 공지가 싣는 외부 주소. https 가 아니면 열지 않는다. */
+describe("toExternalUrl", () => {
+  it("https 주소는 그대로 돌려준다", () => {
+    expect(toExternalUrl("https://absorbed-platypus-f50.notion.site/abc?source=copy_link")).toBe(
+      "https://absorbed-platypus-f50.notion.site/abc?source=copy_link",
+    );
+  });
+
+  it.each([
+    "http://example.com/",
+    "javascript:alert(1)",
+    "intent://scan/#Intent;scheme=zxing;end",
+    "/chat/group/3/",
+    "https://ditto.pics/quiz/current/",
+    "https://ditto.pics@evil.example/",
+    "https://pf.kakao.com./_abc",
+    "",
+  ])("앱 밖 https 주소가 아니면 null 이다: %s", (input) => {
+    expect(toExternalUrl(input)).toBeNull();
+  });
+});
+
+describe("openExternalUrl", () => {
+  const url = "https://absorbed-platypus-f50.notion.site/abc";
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    isNativePlatform.mockReturnValue(true);
+  });
+
+  it("앱에서는 웹뷰를 이동시켜 Capacitor 가 기본 브라우저로 넘기게 한다", () => {
+    const assign = vi.fn();
+    const open = vi.fn();
+    vi.stubGlobal("window", { location: { assign }, open });
+
+    openExternalUrl(url);
+
+    expect(assign).toHaveBeenCalledWith(url);
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it("웹 브라우저에서는 새 탭으로 연다", () => {
+    isNativePlatform.mockReturnValue(false);
+    const assign = vi.fn();
+    const open = vi.fn();
+    vi.stubGlobal("window", { location: { assign }, open });
+
+    openExternalUrl(url);
+
+    expect(open).toHaveBeenCalledWith(url, "_blank", "noopener,noreferrer");
+    expect(assign).not.toHaveBeenCalled();
   });
 });
 

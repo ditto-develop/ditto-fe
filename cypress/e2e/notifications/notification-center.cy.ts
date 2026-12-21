@@ -94,6 +94,18 @@ const NOTIFICATIONS: NotificationSeed[] = [
     targetId: 41,
     deepLink: "/matching/",
   },
+  {
+    // 어드민 공지가 실은 노션 공지사항 글. 앱 라우터가 아니라 앱 밖 브라우저로 연다.
+    id: 10,
+    type: "SYSTEM_NOTICE",
+    category: "SYSTEM",
+    title: "새 공지가 올라왔어요",
+    body: null,
+    minutesAgo: 50,
+    read: true,
+    targetId: 7,
+    deepLink: "https://absorbed-platypus-f50.notion.site/notice",
+  },
 ];
 
 /** 서버 시각 포맷은 ISO가 아니라 `yyyy-MM-dd HH:mm:ss`다. */
@@ -201,10 +213,10 @@ describe("notification center", () => {
     cy.get('button[aria-label="알림"]', { timeout: 6000 }).should("be.visible");
     cy.get('[data-testid="notification-bell-dot"]').should("not.exist");
 
-    // 그 뒤에 새 알림이 오면 다시 뜬다.
+    // 그 뒤에 새 알림이 오면 다시 뜬다. id 는 시드보다 커야 새 알림이다.
     mockNotificationsApi([
       {
-        id: 10,
+        id: 11,
         type: "CHAT_MESSAGE",
         category: "CHAT",
         title: "산책러버님의 새 메시지",
@@ -282,6 +294,25 @@ describe("notification center", () => {
 
     cy.contains("새 대화 신청이 왔어요").click();
     cy.location("pathname").should("match", /^\/matching\/?$/);
+  });
+
+  it("opens an external https deepLink outside the app router", () => {
+    mockNotificationsApi();
+    cy.visit("/notifications", {
+      onBeforeLoad(win) {
+        cy.stub(win, "open").as("windowOpen");
+      },
+    });
+    cy.wait("@getNotifications");
+
+    cy.contains("새 공지가 올라왔어요").click();
+    cy.get("@windowOpen").should(
+      "have.been.calledWith",
+      "https://absorbed-platypus-f50.notion.site/notice",
+      "_blank",
+      "noopener,noreferrer",
+    );
+    cy.location("pathname").should("match", /^\/notifications\/?$/);
   });
 
   it("stays when the notification has no deepLink", () => {

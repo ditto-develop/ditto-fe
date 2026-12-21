@@ -64,10 +64,11 @@ vi.mock("@capacitor/core", () => ({
 const clearForegroundNotifications = vi.fn<(matches: (deepLink: string) => boolean) => Promise<void>>(
   async () => {},
 );
+const showForegroundNotification = vi.fn<(banner: { deepLink: string | null }) => Promise<void>>(async () => {});
 vi.mock("@/shared/lib/native/localNotifications", () => ({
   clearForegroundNotifications: (matches: (deepLink: string) => boolean) =>
     clearForegroundNotifications(matches),
-  showForegroundNotification: async () => {},
+  showForegroundNotification: (banner: { deepLink: string | null }) => showForegroundNotification(banner),
 }));
 
 const markNotificationRead = vi.fn(async () => undefined);
@@ -93,11 +94,11 @@ vi.mock("@/shared/lib/native/appBadge", () => ({
  * 이 스위트는 node 환경에서 돈다(vitest.config.ts — DOM 이 필요 없는 순수 로직 전용).
  * 푸시 모듈이 `window` 를 쓰는 곳은 두 군데뿐이다: 네이티브 판정(platform.ts 의
  * `typeof window`)과 포그라운드 수신 이벤트 발행. EventTarget 하나면 둘 다 충족되므로
- * jsdom 을 devDependency 로 끌어오지 않는다.
+ * jsdom 을 devDependency 로 끌어오지 않는다. 외부 주소 열기(`location.assign`)는 쓰는 테스트에서 바꿔 끼운다.
  */
 beforeAll(() => {
   Object.assign(globalThis, {
-    window: Object.assign(new EventTarget(), { location: { pathname: "/home/", search: "" } }),
+    window: Object.assign(new EventTarget(), { location: { pathname: "/home/", search: "", assign: () => {} } }),
   });
 });
 
@@ -287,6 +288,24 @@ describe("extractDeepLink", () => {
   });
 });
 
+describe("extractExternalLink", () => {
+  it("앱 밖 https 주소만 꺼낸다", async () => {
+    const { extractExternalLink } = await import("@/shared/lib/native/pushNotifications");
+    const notion = "https://absorbed-platypus-f50.notion.site/abc";
+    expect(extractExternalLink({ deepLink: notion })).toBe(notion);
+  });
+
+  it("앱 경로·우리 호스트·https 가 아닌 주소·비정상 payload 는 null 이다", async () => {
+    const { extractExternalLink } = await import("@/shared/lib/native/pushNotifications");
+    expect(extractExternalLink({ deepLink: "/quiz/current/" })).toBeNull();
+    expect(extractExternalLink({ deepLink: "https://ditto.pics/profile/8/" })).toBeNull();
+    expect(extractExternalLink({ deepLink: "http://example.com/" })).toBeNull();
+    expect(extractExternalLink({ deepLink: "javascript:alert(1)" })).toBeNull();
+    expect(extractExternalLink({ deepLink: 42 })).toBeNull();
+    expect(extractExternalLink(null)).toBeNull();
+  });
+});
+
 describe("extractNotificationId", () => {
   it("FCM data 는 전부 문자열이므로 숫자로 되돌린다", async () => {
     const { extractNotificationId } = await import("@/shared/lib/native/pushNotifications");
@@ -338,6 +357,43 @@ describe("네이티브 초기화 이후 동작", () => {
     await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith("/chat/one-on-one/305/"));
     // 탭이 띄운 같은 방 알림 정리가 다음 테스트로 새지 않게 끝까지 돌린다.
     await vi.waitFor(() => expect(getDeliveredNotifications).toHaveBeenCalled());
+  });
+
+  it("알림 탭: 외부 https 주소면 앱 라우터로 가지 않고 앱 밖 브라우저로 연다", async () => {
+    const { listenerFor, navigate } = await initOnNative();
+    const assign = vi.fn();
+    window.location.assign = assign;
+
+    listenerFor("notificationActionPerformed")({
+      notification: {
+        data: {
+          notificationId: "8821",
+          type: "SYSTEM_NOTICE",
+          deepLink: "https://absorbed-platypus-f50.notion.site/abc",
+        },
+      },
+    });
+
+    expect(assign).toHaveBeenCalledWith("https://absorbed-platypus-f50.notion.site/abc");
+    expect(markNotificationRead).toHaveBeenCalledWith(8821);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("포그라운드 수신: 외부 주소도 로컬 배너에 실어 탭했을 때 열 수 있게 한다", async () => {
+    const { listenerFor } = await initOnNative();
+    showForegroundNotification.mockClear();
+
+    listenerFor("notificationReceived")({
+      notification: {
+        title: "새 공지",
+        data: { notificationId: "8821", deepLink: "https://absorbed-platypus-f50.notion.site/abc" },
+      },
+    });
+
+    expect(showForegroundNotification).toHaveBeenCalledWith(
+      expect.objectContaining({ deepLink: "https://absorbed-platypus-f50.notion.site/abc" }),
+    );
   });
 
   it("알림 탭: deepLink 키가 없으면 이동 없이 읽음 처리만 한다", async () => {
@@ -492,6 +548,12 @@ describe("알림 탭 이동 시점", () => {
 
     push.openNotification({ deepLink: "/matching/group/" }, vi.fn());
     expect(push.consumeNotificationNavigation()).toBe(true);
+    expect(push.consumeNotificationNavigation()).toBe(false);
+
+    // 외부 주소는 기본 브라우저로 넘어가 앱 문서가 그대로라 홈 리다이렉트를 막지 않는다.
+    isNativePlatform.mockReturnValue(true);
+    window.location.assign = vi.fn();
+    push.openNotification({ deepLink: "https://absorbed-platypus-f50.notion.site/abc" }, vi.fn());
     expect(push.consumeNotificationNavigation()).toBe(false);
   });
 });

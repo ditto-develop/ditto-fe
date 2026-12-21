@@ -28,8 +28,9 @@ export type NotificationItem = {
    */
   targetId: number | null;
   /**
-   * 눌렀을 때 갈 앱 내부 경로(`/`로 시작, 끝 슬래시 포함). 같은 알림의 푸시 `data.deepLink`와
-   * 같은 값이다. 갈 곳이 없으면(공지·신고 처리, 대상이 지워짐) null이다(BE 위키 Frontend-DeepLink-Guide).
+   * 눌렀을 때 갈 곳. 보통 앱 내부 경로(`/`로 시작, 끝 슬래시 포함)이고, 시스템 공지는 앱 밖 https 주소일 수 있다.
+   * 같은 알림의 푸시 `data.deepLink`와 같은 값이다.
+   * 갈 곳이 없으면(링크 없는 공지·신고 처리, 대상이 지워짐) null이다(BE 위키 Frontend-DeepLink-Guide).
    */
   deepLink: string | null;
   /** null이면 안 읽음. 서버 시각 문자열(`yyyy-MM-dd HH:mm:ss`). */

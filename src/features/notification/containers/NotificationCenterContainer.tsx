@@ -8,7 +8,7 @@ import { useNotifications } from "@/features/notification/hooks/useNotifications
 import { isUnread, NOTIFICATION_FILTERS } from "@/features/notification/model/notificationMeta";
 import type { NotificationItem } from "@/features/notification/model/types";
 import { NotificationRow } from "@/features/notification/ui/NotificationRow";
-import { toInternalPath } from "@/shared/lib/native/appShell";
+import { openExternalUrl, toExternalUrl, toInternalPath } from "@/shared/lib/native/appShell";
 import { AlertModal, EmptyState, FilterChips, SwipeToDelete, TopNavigation } from "@/shared/ui";
 
 /**
@@ -34,16 +34,27 @@ export function NotificationCenterContainer() {
   const [isClearAllOpen, setIsClearAllOpen] = useState(false);
 
   /**
-   * 서버가 준 `deepLink`로 간다 — 같은 알림의 푸시 탭과 같은 값·같은 처리(`toInternalPath`)다.
+   * 서버가 준 `deepLink`로 간다 — 같은 알림의 푸시 탭과 같은 값·같은 처리다(앱 경로는 `toInternalPath`,
+   * 공지가 실은 외부 https 주소는 `openExternalUrl`로 앱 밖 브라우저).
    * type으로 경로를 짐작하지 않는다: 그룹 주 매칭 결과(`/matching/group/`)나 방을 나간 사람의
    * 평가처럼 서버만 아는 값으로 갈리는 경로가 있다(BE 위키 Frontend-DeepLink-Guide).
-   * null이면(공지·신고 처리, 대상이 지워짐) 읽음만 하고 머문다.
+   * null이면(링크 없는 공지·신고 처리, 대상이 지워짐) 읽음만 하고 머문다.
    */
   const handleSelect = (item: NotificationItem) => {
     if (isUnread(item)) markRead(item.id);
+    if (!item.deepLink) return;
 
-    const path = item.deepLink ? toInternalPath(item.deepLink) : null;
-    if (path) router.push(path);
+    const path = toInternalPath(item.deepLink);
+    if (path) {
+      router.push(path);
+      return;
+    }
+    const externalUrl = toExternalUrl(item.deepLink);
+    if (externalUrl) {
+      openExternalUrl(externalUrl);
+      return;
+    }
+    console.warn("[notification] 열 수 없는 deepLink 라 이동하지 않는다");
   };
 
   return (

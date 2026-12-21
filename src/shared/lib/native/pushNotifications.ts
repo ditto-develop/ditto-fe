@@ -6,11 +6,11 @@ import {
 } from "@/features/notification/api/notificationApi";
 import { API_ERROR_CODE, hasApiErrorCode } from "@/shared/lib/api/apiError";
 import { externalApiFetch, whenRefreshSettled } from "@/shared/lib/api/externalClient";
-import { trackEvent } from "@/shared/lib/analytics";
+import { trackEvent, type NotificationLinkKind } from "@/shared/lib/analytics";
 import { markPushEntry } from "@/shared/lib/navigation";
 import { clearAppBadge, syncAppBadge } from "@/shared/lib/native/appBadge";
 import { openNotificationSettings } from "@/shared/lib/native/appSettings";
-import { toInternalPath } from "@/shared/lib/native/appShell";
+import { openExternalUrl, toExternalUrl, toInternalPath } from "@/shared/lib/native/appShell";
 import {
     clearForegroundNotifications,
     showForegroundNotification,
@@ -262,11 +262,28 @@ export async function unregisterDeviceToken(token: string): Promise<void> {
     });
 }
 
-/** 알림 payload에서 딥링크를 꺼낸다. BE 계약: `data.deepLink` (BE 위키 §3). */
+/** 알림 payload에서 앱 내부 경로 딥링크를 꺼낸다. BE 계약: `data.deepLink` (BE 위키 §3). */
 export function extractDeepLink(data: unknown): string | null {
+    const deepLink = rawDeepLinkOf(data);
+    return deepLink === null ? null : toInternalPath(deepLink);
+}
+
+/** 알림 payload의 딥링크가 앱 밖 https 주소면 그 주소를 꺼낸다. 앱 경로로 읽히면 null 이다. */
+export function extractExternalLink(data: unknown): string | null {
+    const deepLink = rawDeepLinkOf(data);
+    return deepLink === null ? null : toExternalUrl(deepLink);
+}
+
+function linkKindOf(path: string | null, externalUrl: string | null): NotificationLinkKind {
+    if (path !== null) return "app";
+    if (externalUrl !== null) return "external";
+    return "none";
+}
+
+function rawDeepLinkOf(data: unknown): string | null {
     if (!data || typeof data !== "object") return null;
     const deepLink = (data as Record<string, unknown>).deepLink;
-    return typeof deepLink === "string" ? toInternalPath(deepLink) : null;
+    return typeof deepLink === "string" ? deepLink : null;
 }
 
 /**
@@ -406,14 +423,15 @@ function presentInForeground(notification: { title?: string; body?: string; data
     const { title, body, data } = notification;
     if (!title && !body) return;
 
-    const deepLink = extractDeepLink(data);
+    const internalPath = extractDeepLink(data);
     const currentUrl = typeof window === "undefined" ? "" : currentUrlOf(window.location);
-    if (isViewingDeepLink(deepLink, currentUrl)) return;
+    if (isViewingDeepLink(internalPath, currentUrl)) return;
 
     void showForegroundNotification({
         title: title ?? "ditto",
         body: body ?? "",
-        deepLink,
+        // 외부 주소도 실어 둬야 배너를 탭했을 때 openNotification 이 연다.
+        deepLink: internalPath ?? extractExternalLink(data),
         notificationId: extractNotificationId(data),
     });
 }
@@ -498,11 +516,24 @@ export function openNotification(data: unknown, navigate: (path: string) => void
 
     // `deepLink` 키가 아예 없을 수 있다(BE 위키 §3) — 그때는 앱만 열고 끝낸다.
     const path = extractDeepLink(data);
+    const externalUrl = extractExternalLink(data);
     // 이미 그 방을 보고 있으면 이동해도 경로가 그대로라 경로 변경 쪽 정리가 돌지 않는다.
     void clearChatRoomNotifications(path);
-    // 딥링크 경로 자체는 싣지 않는다 — 방 번호가 그대로 들어 있다. 유무만 본다.
-    trackEvent("notification_open", { has_deep_link: path !== null });
-    if (!path) return;
+    // 딥링크 경로 자체는 싣지 않는다 — 방 번호가 그대로 들어 있다. 종류만 본다.
+    trackEvent("notification_open", {
+        has_deep_link: path !== null || externalUrl !== null,
+        link_kind: linkKindOf(path, externalUrl),
+    });
+    // 앱 문서를 새로 받지 않고 기본 브라우저로 넘어가므로 문서 로드를 기다리지 않는다.
+    if (externalUrl) {
+        console.log(`[push] 외부 주소 열기: ${new URL(externalUrl).host}`);
+        openExternalUrl(externalUrl);
+        return;
+    }
+    if (!path) {
+        if (rawDeepLinkOf(data) !== null) console.warn("[push] 열 수 없는 deepLink 라 앱만 연다");
+        return;
+    }
     notificationNavigationPending = true;
     // 그 화면의 뒤로 버튼이 이전 문서 대신 홈으로 가게 표시한다(navigation.goBackFromEntryScreen).
     markPushEntry(path);
