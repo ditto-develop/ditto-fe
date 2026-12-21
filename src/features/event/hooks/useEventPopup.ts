@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { trackEvent } from "@/shared/lib/analytics";
 import {
-  hideEventPopupForDay,
+  hideEventPopupUntil,
   isEventPopupHidden,
   markEventPopupPrompted,
   wasEventPopupPrompted,
@@ -14,11 +14,11 @@ import type { HomeEvent } from "@/features/event/model/events";
 interface EventPopup {
   /** 띄울 이벤트. null 이면 팝업을 띄우지 않는다. */
   event: HomeEvent | null;
-  /** 참여 링크를 앱 밖에서 열고 팝업을 닫는다. */
+  /** 참여 링크를 앱 밖에서 열고, 이벤트가 끝날 때까지 이 기기에서 띄우지 않는다. */
   participate: () => void;
-  /** 24시간 동안 이 기기에서 띄우지 않는다. */
-  hideForDay: () => void;
-  /** 이번 앱 세션에서만 닫는다. */
+  /** 이벤트가 끝날 때까지 이 기기에서 띄우지 않는다. */
+  neverShow: () => void;
+  /** 이번 앱 세션에서만 닫는다. 앱을 다시 켜면 또 뜬다. */
   close: () => void;
 }
 
@@ -44,14 +44,16 @@ export function useEventPopup(ready: boolean): EventPopup {
   const participate = useCallback(() => {
     if (!event) return;
     trackEvent("event_popup_click", { event_id: event.id, action: "participate" });
+    // 구글폼 제출 여부는 앱이 알 수 없어 참여 링크를 누른 것을 참여로 본다.
+    hideEventPopupUntil(event.id, Date.parse(event.endsAt));
     window.open(event.url, "_blank", "noopener,noreferrer");
     setEvent(null);
   }, [event]);
 
-  const hideForDay = useCallback(() => {
+  const neverShow = useCallback(() => {
     if (!event) return;
-    trackEvent("event_popup_click", { event_id: event.id, action: "hide_day" });
-    hideEventPopupForDay(event.id, Date.now());
+    trackEvent("event_popup_click", { event_id: event.id, action: "never_show" });
+    hideEventPopupUntil(event.id, Date.parse(event.endsAt));
     setEvent(null);
   }, [event]);
 
@@ -61,5 +63,5 @@ export function useEventPopup(ready: boolean): EventPopup {
     setEvent(null);
   }, [event]);
 
-  return { event, participate, hideForDay, close };
+  return { event, participate, neverShow, close };
 }

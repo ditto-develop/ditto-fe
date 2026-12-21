@@ -226,8 +226,11 @@ export type ChatRoomType = "one_on_one" | "group";
 /** 이용 가이드를 연 자리. 지금은 홈 타임라인 하나다. */
 export type GuideEntry = "home_timeline";
 
-/** 이벤트 팝업 버튼. `participate` 참여 링크 열기 · `hide_day` 하루 동안 보지 않기 · `close` 닫기. */
-export type EventPopupAction = "participate" | "hide_day" | "close";
+/**
+ * 이벤트 팝업 버튼. `participate` 참여 링크 열기 · `never_show` 다시 보지 않기 · `close` 닫기(앱을 다시 켜면 또 뜸).
+ * `hide_day`(하루 동안 보지 않기)는 2026-12-22 새벽 첫 배포에만 있었다.
+ */
+export type EventPopupAction = "participate" | "never_show" | "close";
 
 /** 홈에서 기간마다 하나씩 뜨는 카드. */
 export type CardName = "quiz" | "matching";

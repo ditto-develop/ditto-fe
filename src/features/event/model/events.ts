@@ -5,12 +5,13 @@
  * 배포 없이 저절로 사라지므로, 끝난 이벤트는 다음 이벤트를 넣을 때 지운다.
  */
 export interface HomeEvent {
-  /** 저장소 키·분석 이벤트에 쓰는 id. 이벤트마다 달라야 "하루 동안 보지 않기"가 섞이지 않는다. */
+  /** 저장소 키·분석 이벤트에 쓰는 id. 이벤트마다 달라야 "다시 보지 않기" 기록이 섞이지 않는다. */
   id: string;
   startsAt: string;
   endsAt: string;
   badge: string;
   title: string;
+  /** 줄바꿈(\n)은 그대로 보여 준다. */
   description: string;
   details: readonly { label: string; value: string }[];
   ctaLabel: string;
@@ -25,15 +26,15 @@ export const HOME_EVENTS: readonly HomeEvent[] = [
     startsAt: "2026-12-22T00:00:00+09:00",
     endsAt: "2027-01-04T00:00:00+09:00",
     badge: "2026 YEAR-END EVENT",
-    title: "Ditto 연말 이벤트",
-    description: "간단한 설문에 참여하시고 선물 받아가세요",
+    title: "ditto 연말 이벤트",
+    description: "2분이면 끝나는 설문에 답해주시면\n추첨으로 선물을 드려요",
     details: [
-      { label: "대상", value: "12월 디토 퀴즈 참여자" },
+      { label: "대상", value: "10·11회차 퀴즈 참여자" },
       { label: "기간", value: "12.22(화) – 1.3(일)" },
-      { label: "혜택", value: "1만원 음료 기프티콘(추첨)" },
+      { label: "혜택", value: "1만원 음료 기프티콘 (10명 추첨)" },
     ],
     ctaLabel: "이벤트 참여하기",
-    url: "https://forms.gle/WZD3rFtmJB48oUQd8",
+    url: "https://forms.gle/pRrR8PLXEvHiBEzE9",
   },
 ];
 
