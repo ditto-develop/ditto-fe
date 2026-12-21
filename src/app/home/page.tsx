@@ -7,6 +7,8 @@ import { MainBottomNav } from "./MainBottomNav";
 import { Suspense } from "react";
 import { usePendingReviewPrompt } from "@/features/rating/hooks/usePendingReviewPrompt";
 import { PendingReviewPromptModal } from "@/features/rating/ui/PendingReviewPromptModal";
+import { useEventPopup } from "@/features/event/hooks/useEventPopup";
+import { EventPopupModal } from "@/features/event/ui/EventPopupModal";
 
 const MainContainer = styled.div`
   width: 100%;
@@ -20,6 +22,8 @@ const MainContainer = styled.div`
 
 export default function Main() {
   const reviewPrompt = usePendingReviewPrompt();
+  // 미평가 유도가 먼저다. 그 모달이 끝난 뒤에 이벤트 팝업을 띄운다.
+  const eventPopup = useEventPopup(reviewPrompt.settled);
 
   return (
     <MainContainer>
@@ -32,6 +36,12 @@ export default function Main() {
         review={reviewPrompt.review}
         onStart={reviewPrompt.start}
         onSkip={reviewPrompt.skip}
+      />
+      <EventPopupModal
+        event={eventPopup.event}
+        onParticipate={eventPopup.participate}
+        onHideForDay={eventPopup.hideForDay}
+        onClose={eventPopup.close}
       />
     </MainContainer>
   );

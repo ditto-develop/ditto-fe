@@ -200,6 +200,11 @@ export interface AnalyticsEventMap {
   /** 가이드 시트에서 [자세한 가이드 보기]를 눌러 노션 가이드로 나갔다. `guide_open` 이 분모다. */
   guide_detail_open: { entry: GuideEntry };
 
+  /** 홈 이벤트 팝업이 떴다(세션당 한 번). `event_id` 는 `features/event/model/events.ts` 의 id 다. */
+  event_popup_view: { event_id: string };
+  /** 이벤트 팝업에서 누른 버튼. `event_popup_view` 가 분모다. */
+  event_popup_click: { event_id: string; action: EventPopupAction };
+
   /** 탈퇴 사유 선택 화면까지 갔다. 실제 탈퇴보다 훨씬 많아야 정상이다. */
   withdraw_start: Record<string, never>;
   /** 탈퇴 완료. `reason` 은 정해진 선택지 값이며, 자유 입력(reasonDetail)은 싣지 않는다. */
@@ -217,6 +222,9 @@ export type ChatRoomType = "one_on_one" | "group";
 
 /** 이용 가이드를 연 자리. 지금은 홈 타임라인 하나다. */
 export type GuideEntry = "home_timeline";
+
+/** 이벤트 팝업 버튼. `participate` 참여 링크 열기 · `hide_day` 하루 동안 보지 않기 · `close` 닫기. */
+export type EventPopupAction = "participate" | "hide_day" | "close";
 
 /** 홈에서 기간마다 하나씩 뜨는 카드. */
 export type CardName = "quiz" | "matching";
