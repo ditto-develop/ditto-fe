@@ -11,7 +11,7 @@ describe("findActiveEvent", () => {
     expect(findActiveEvent(kst("2027-01-04T00:00:00"))).toBeNull();
   });
 
-  it("이벤트 id 는 서로 달라야 한다 — 하루 동안 보지 않기 기록이 섞이지 않게", () => {
+  it("이벤트 id 는 서로 달라야 한다 — 다시 보지 않기 기록이 섞이지 않게", () => {
     const ids = HOME_EVENTS.map((event) => event.id);
     expect(new Set(ids).size).toBe(ids.length);
   });

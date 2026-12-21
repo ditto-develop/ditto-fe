@@ -40,7 +40,7 @@ export default function Main() {
       <EventPopupModal
         event={eventPopup.event}
         onParticipate={eventPopup.participate}
-        onHideForDay={eventPopup.hideForDay}
+        onNeverShow={eventPopup.neverShow}
         onClose={eventPopup.close}
       />
     </MainContainer>

@@ -9,16 +9,16 @@ import { Body1Normal, Body2Normal, Button, Caption1, Icon, Title3 } from "@/shar
 interface EventPopupModalProps {
   event: HomeEvent | null;
   onParticipate: () => void;
-  onHideForDay: () => void;
+  onNeverShow: () => void;
   onClose: () => void;
 }
 
 /**
  * 홈 이벤트 팝업(Figma "디토 이벤트 팝업 / Mobile").
- * 바깥(딤) 탭으로는 닫지 않는다 — 스크롤하다 스친 탭에 닫히면 "하루 동안 보지 않기"를 고를 기회가 없다.
+ * 바깥(딤) 탭으로는 닫지 않는다 — 스크롤하다 스친 탭에 닫히면 "다시 보지 않기"를 고를 기회가 없다.
  * OS 뒤로가기는 [닫기]와 같다.
  */
-export function EventPopupModal({ event, onParticipate, onHideForDay, onClose }: EventPopupModalProps) {
+export function EventPopupModal({ event, onParticipate, onNeverShow, onClose }: EventPopupModalProps) {
   useBackClose(event !== null, onClose);
 
   if (!event) return null;
@@ -30,7 +30,7 @@ export function EventPopupModal({ event, onParticipate, onHideForDay, onClose }:
           <TreeIcon name="content.tree" size={28} />
           <Badge>{event.badge}</Badge>
           <Title id="event-popup-title">{event.title}</Title>
-          <Body2Normal $color="var(--color-semantic-label-alternative)">{event.description}</Body2Normal>
+          <Description $color="var(--color-semantic-label-alternative)">{event.description}</Description>
           <Details>
             {event.details.map((detail) => (
               <DetailRow key={detail.label}>
@@ -45,8 +45,8 @@ export function EventPopupModal({ event, onParticipate, onHideForDay, onClose }:
           </CtaButton>
         </Content>
         <Footer>
-          <FooterButton type="button" $align="center" $tone="assistive" onClick={onHideForDay}>
-            하루 동안 보지 않기
+          <FooterButton type="button" $align="center" $tone="assistive" onClick={onNeverShow}>
+            다시 보지 않기
           </FooterButton>
           <FooterButton type="button" $align="center" $tone="alternative" onClick={onClose}>
             닫기
@@ -85,8 +85,8 @@ const Content = styled.div`
   flex-direction: column;
   align-items: center;
   gap: var(--space-2);
-  /* 정보 박스·버튼이 카드 가장자리에서 36px 들어온다(Figma). */
-  padding: var(--space-6) var(--space-9);
+  /* 정보 박스·버튼이 카드 가장자리에서 24px 들어온다 — 혜택 한 줄이 줄바꿈 없이 들어가게(디자인 2차). */
+  padding: var(--space-6);
   text-align: center;
 `;
 
@@ -111,11 +111,15 @@ const Title = styled(Title3)`
   color: var(--color-semantic-label-normal);
 `;
 
+const Description = styled(Body2Normal)`
+  white-space: pre-line;
+`;
+
 const Details = styled.dl`
   box-sizing: border-box;
   width: 100%;
   margin: var(--space-4) 0 var(--space-2);
-  padding: var(--space-4) var(--space-6);
+  padding: var(--space-4) var(--space-5);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -128,7 +132,7 @@ const Details = styled.dl`
 
 const DetailRow = styled.div`
   display: flex;
-  gap: var(--space-6);
+  gap: var(--space-5);
 `;
 
 const DetailLabel = styled(Body2Normal).attrs({ as: "dt" })`
@@ -139,6 +143,7 @@ const DetailLabel = styled(Body2Normal).attrs({ as: "dt" })`
 const DetailValue = styled(Body2Normal).attrs({ as: "dd" })`
   margin: 0;
   min-width: 0;
+  font-weight: 700;
   color: var(--color-semantic-label-normal);
 `;
 
