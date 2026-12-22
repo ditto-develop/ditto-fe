@@ -84,7 +84,7 @@ const Overlay = styled.div`
   align-items: flex-end;
   justify-content: center;
   // 마운트 시 자동으로 페이드인 실행
-  animation: ${fadeIn} 0.3s ease-out forwards;
+  animation: ${fadeIn} var(--bottom-sheet-fade-duration, 300ms) ease-out forwards;
 `;
 
 const SheetContainer = styled.div`
@@ -105,7 +105,7 @@ const SheetContainer = styled.div`
   position: relative;
 
   // 마운트 시 자동으로 슬라이드 업 실행 (state 의존성 제거)
-  animation: ${slideUp} 0.3s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+  animation: ${slideUp} var(--bottom-sheet-slide-duration, 300ms) cubic-bezier(0.25, 1, 0.5, 1) forwards;
 `;
 
 const HandleBar = styled.div`

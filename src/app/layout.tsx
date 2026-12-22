@@ -28,11 +28,40 @@ export const viewport: Viewport = {
   themeColor: "#E9E6E2", // --color-atomic-neutral-95, 네이티브/브라우저 크롬 배경
 };
 
+const SITE_TITLE = "ditto — 퀴즈로 만나는 새로운 인연";
+const SITE_DESCRIPTION = "매주 12개의 질문에 답하면, 나와 같은 답을 고른 사람과 대화가 시작돼요.";
+const SITE_OG_IMAGE = {
+  url: "/assets/og/ditto.png",
+  width: 1200,
+  height: 630,
+  alt: "ditto — 퀴즈로 만나는 새로운 인연",
+};
+
+/**
+ * 링크 미리보기(카카오톡·X 등)는 정적 HTML 의 이 값을 읽는다. 브라우저에서는 모든 경로가 다운로드 안내로
+ * 덮이므로(webGate) 기본값은 그 화면의 히어로 문구다. og:url·canonical 은 경로마다 달라서 여기 두지 않는다.
+ * 이미지는 `npm run assets:og` 로 만든다.
+ */
 export const metadata: Metadata = {
-  title: "ditto",
-  description: "ditto Description",
+  metadataBase: new URL("https://ditto.pics"),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
   icons: {
     apple: "/assets/app/icon.svg",
+  },
+  openGraph: {
+    type: "website",
+    siteName: "ditto",
+    locale: "ko_KR",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: [SITE_OG_IMAGE],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: [SITE_OG_IMAGE.url],
   },
 };
 

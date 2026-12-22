@@ -60,6 +60,10 @@ describe("resolveScreen", () => {
     expect(resolveScreen("/")?.screenName).toBe("landing");
   });
 
+  it("비회원 웹 퀴즈는 공유 링크(utm)로 들어와도 web_quiz 다", () => {
+    expect(resolveScreen("/play/")?.screenName).toBe("web_quiz");
+  });
+
   it("generateStaticParams 의 placeholder 경로도 동적 패턴으로 접힌다", () => {
     // 정적 export 라 빌드 산출물에 /profile/placeholder 같은 경로가 실제로 존재한다.
     // 숫자가 아니라서 fallback 의 식별자 마스킹으로는 안 걸린다 — 패턴이 먼저 잡아야 한다.

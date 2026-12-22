@@ -28,6 +28,28 @@ interface KakaoSdk {
   init(apiKey?: string): void;
   isInitialized(): boolean;
   Auth: KakaoAuth;
+  Share?: {
+    sendDefault(options: KakaoFeedTemplate): void;
+  };
+}
+
+interface KakaoLink {
+  mobileWebUrl: string;
+  webUrl: string;
+}
+
+/** 카카오톡 공유 기본 템플릿 중 피드형(이미지 + 제목·설명 + 버튼). */
+interface KakaoFeedTemplate {
+  objectType: "feed";
+  content: {
+    title: string;
+    description?: string;
+    imageUrl: string;
+    imageWidth?: number;
+    imageHeight?: number;
+    link: KakaoLink;
+  };
+  buttons?: { title: string; link: KakaoLink }[];
 }
 
 declare global {

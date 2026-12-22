@@ -17,6 +17,10 @@ export type {
   LoginProvider,
   NotificationLinkKind,
   SignupStepName,
+  StoreName,
+  WebQuizResultAction,
+  WebQuizShareChannel,
+  WebQuizShareOutcome,
 } from "@/shared/lib/analytics/events";
 export { SIGNUP_STEP_NAMES } from "@/shared/lib/analytics/events";
 export { getGtagScriptSrc, trackEvent } from "@/shared/lib/analytics/gtag";

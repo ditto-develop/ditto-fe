@@ -130,11 +130,14 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
     path === '/support/child-safety' ||
     path === '/download' ||
     path === '/download/android';
+  // 비회원 웹 퀴즈(IMP-3). 로그인 상태여도 홈으로 되돌리지 않는다.
+  const isWebQuizPath = path === "/play";
   const isPublicPath =
     path === "/" ||
     isOAuthFlowPath ||
     isSanctionPath ||
     isPublicDocPath ||
+    isWebQuizPath ||
     path === '/localogin';
   // 관리자 경로: ClientLayout 리다이렉트/스플래시 완전 제외
   const isAdminPath = path === '/admin' || path.startsWith('/admin/');
@@ -147,6 +150,7 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
     !isOAuthFlowPath &&
     !isSanctionPath &&
     !isPublicDocPath &&
+    !isWebQuizPath &&
     path !== '/localogin';
 
   /**

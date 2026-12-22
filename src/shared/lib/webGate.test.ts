@@ -56,12 +56,13 @@ describe("shouldShowWebDownload", () => {
   });
 
   /** 심사에 제출한 개인정보처리방침·지원 URL 과 다운로드 안내 자체는 브라우저에서 열려야 한다. */
-  it("다운로드 안내·약관·고객 지원·OAuth 콜백·어드민은 브라우저에서도 연다", async () => {
+  it("다운로드 안내·웹 퀴즈·약관·고객 지원·OAuth 콜백·어드민은 브라우저에서도 연다", async () => {
     const { shouldShowWebDownload } = await load();
 
     for (const path of [
       "/download",
       "/download/android",
+      "/play",
       "/settings/terms",
       "/settings/privacy",
       "/settings/location-terms",

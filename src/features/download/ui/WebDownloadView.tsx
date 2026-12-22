@@ -1,10 +1,13 @@
 "use client";
 
+import { ChevronRight } from "lucide-react";
+import Link from "next/link";
 import styled from "styled-components";
 
 import { HeroSlider } from "@/features/download/ui/HeroSlider";
 import { HERO_SLIDES, WEEK_SCREENS } from "@/features/download/model/landingScreens";
 import { PhoneImage } from "@/features/download/ui/PhoneImage";
+import { trackEvent } from "@/shared/lib/analytics";
 import { APP_STORE_URL, PLAY_STORE_URL } from "@/shared/lib/appStore";
 import { Body1Normal, Button, Caption1, Headline1, Label1Normal, Title2, Title3 } from "@/shared/ui";
 
@@ -45,7 +48,21 @@ export function WebDownloadView({
               <Body1Normal $color="var(--color-semantic-label-neutral)">
                 매주 12개의 질문에 답하면, 나와 같은 답을 고른 사람과 대화가 시작돼요.
               </Body1Normal>
-              <HeroActions>{storeActions}</HeroActions>
+              <HeroActions>
+                {storeActions}
+                <WebQuizCard href="/play/" onClick={() => trackEvent("web_quiz_entry_click", {})}>
+                  <WebQuizCardCopy>
+                    <Caption1 as="span" $color="inherit">앱 설치 없이</Caption1>
+                    <Headline1 as="strong" $weight="bold" $color="inherit">
+                      디토 질문, 먼저 풀어보기
+                    </Headline1>
+                    <Label1Normal as="span" $weight="regular" $color="inherit">
+                      지난주 디토 유저들이 고민한 질문 12개
+                    </Label1Normal>
+                  </WebQuizCardCopy>
+                  <ChevronRight size={20} aria-hidden="true" />
+                </WebQuizCard>
+              </HeroActions>
             </HeroCopy>
 
             <HeroVisual>
@@ -256,7 +273,38 @@ const HeroTitle = styled(Title3)`
 `;
 
 const HeroActions = styled.div`
+  display: grid;
+  gap: var(--space-4);
   margin-top: var(--space-5);
+
+  ${DESKTOP} {
+    max-width: 360px;
+  }
+`;
+
+const WebQuizCard = styled(Link)`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--space-4);
+  background-color: var(--color-semantic-primary-normal);
+  color: var(--color-semantic-inverse-label);
+
+  > svg {
+    flex: none;
+  }
+
+  &:hover {
+    background-color: var(--color-semantic-inverse-background);
+  }
+`;
+
+const WebQuizCardCopy = styled.div`
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
 `;
 
 const HeroVisual = styled.div`
@@ -402,10 +450,6 @@ const Actions = styled.div`
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-
-  ${DESKTOP} {
-    max-width: 360px;
-  }
 `;
 
 const FullWidthButton = styled(Button)`

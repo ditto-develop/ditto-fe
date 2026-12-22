@@ -24,10 +24,12 @@ export function isWebGateEnabled(): boolean {
  * - OAuth 콜백: 앱 웹뷰에서만 쓰지만, 로그인 도중 브리지가 늦게 붙는 경우가 있어도 로그인이
  *   끊기지 않게 열어 둔다. 브라우저에서 들어와도 로그인 뒤 가는 화면에서 다시 막힌다.
  * - 어드민: 운영자가 브라우저로 쓴다.
+ * - 웹 퀴즈(/play): 앱 설치 전에 브라우저에서 지난주 질문을 풀어 보는 화면이다(IMP-3).
  */
 const WEB_OPEN_PATHS: readonly string[] = [
   "/download",
   "/download/android",
+  "/play",
   "/settings/terms",
   "/settings/privacy",
   "/settings/location-terms",

@@ -30,7 +30,8 @@
     "cap:ios": "npx cap open ios",
     "cap:android": "npx cap open android",
     "android:bundle": "npm run cap:sync && cd android && ./gradlew bundleRelease",
-    "assets:play": "node scripts/generate-play-store-assets.mjs"
+    "assets:play": "node scripts/generate-play-store-assets.mjs",
+    "assets:og": "node scripts/generate-og-images.mjs"
   },
   "dependencies": {
     "@capacitor-firebase/messaging": "^8.4.0",

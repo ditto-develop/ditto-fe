@@ -50,6 +50,8 @@ const STATIC_SCREENS: Record<string, string> = {
   "/support": "support",
   "/support/delete-account": "support_delete_account",
   "/support/child-safety": "support_child_safety",
+  // 비회원 웹 퀴즈. 시작·문항·결과·다운로드가 이 경로 안에서 바뀌어 단계는 web_quiz_* 이벤트로 본다.
+  "/play": "web_quiz",
   // 404. 정적 export + CloudFront 조합에서는 잘 도달하지 않지만, 찍히면 깨진 링크나
   // rewrite 함수 누락 신호라 이름을 붙여 둔다.
   "/_not-found": "not_found",

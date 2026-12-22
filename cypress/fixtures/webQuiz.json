@@ -1,0 +1,204 @@
+{
+  "success": true,
+  "data": {
+    "serverTime": "2026-12-23T23:30:00",
+    "quizSet": {
+      "weekStartedOn": "2026-12-14",
+      "quizzes": [
+        {
+          "id": 901,
+          "question": "쉬는 날 아침에 하고 싶은 일은?",
+          "choices": [
+            {
+              "id": 9001,
+              "content": "늦잠 자기",
+              "ratio": 0.6
+            },
+            {
+              "id": 9002,
+              "content": "산책 나가기",
+              "ratio": 0.4
+            }
+          ]
+        },
+        {
+          "id": 902,
+          "question": "빵집에서 하나를 고른다면?",
+          "choices": [
+            {
+              "id": 9003,
+              "content": "소금빵",
+              "ratio": 0.5
+            },
+            {
+              "id": 9004,
+              "content": "크루아상",
+              "ratio": 0.5
+            }
+          ]
+        },
+        {
+          "id": 903,
+          "question": "여행에 챙겨 갈 것은?",
+          "choices": [
+            {
+              "id": 9005,
+              "content": "책 한 권",
+              "ratio": 0.5
+            },
+            {
+              "id": 9006,
+              "content": "작은 카메라",
+              "ratio": 0.5
+            }
+          ]
+        },
+        {
+          "id": 904,
+          "question": "주말에 더 가 보고 싶은 곳은?",
+          "choices": [
+            {
+              "id": 9007,
+              "content": "도서관",
+              "ratio": 0.5
+            },
+            {
+              "id": 9008,
+              "content": "재래시장",
+              "ratio": 0.5
+            }
+          ]
+        },
+        {
+          "id": 905,
+          "question": "비가 오면 듣고 싶은 소리는?",
+          "choices": [
+            {
+              "id": 9009,
+              "content": "창문에 떨어지는 빗소리",
+              "ratio": 0.5
+            },
+            {
+              "id": 9010,
+              "content": "우산을 두드리는 빗소리",
+              "ratio": 0.5
+            }
+          ]
+        },
+        {
+          "id": 906,
+          "question": "나를 닮은 계절을 고른다면?",
+          "choices": [
+            {
+              "id": 9011,
+              "content": "봄",
+              "ratio": 0.5
+            },
+            {
+              "id": 9012,
+              "content": "가을",
+              "ratio": 0.5
+            }
+          ]
+        },
+        {
+          "id": 907,
+          "question": "책상 옆에 하나를 놓는다면?",
+          "choices": [
+            {
+              "id": 9013,
+              "content": "작은 화분",
+              "ratio": 0.5
+            },
+            {
+              "id": 9014,
+              "content": "사진 액자",
+              "ratio": 0.5
+            }
+          ]
+        },
+        {
+          "id": 908,
+          "question": "하루를 색으로 기록한다면?",
+          "choices": [
+            {
+              "id": 9015,
+              "content": "파란색",
+              "ratio": 0.5
+            },
+            {
+              "id": 9016,
+              "content": "연두색",
+              "ratio": 0.5
+            }
+          ]
+        },
+        {
+          "id": 909,
+          "question": "친구와 만나면 먼저 하고 싶은 것은?",
+          "choices": [
+            {
+              "id": 9017,
+              "content": "커피 마시기",
+              "ratio": 0.5
+            },
+            {
+              "id": 9018,
+              "content": "동네 걷기",
+              "ratio": 0.5
+            }
+          ]
+        },
+        {
+          "id": 910,
+          "question": "빈 벽을 채운다면?",
+          "choices": [
+            {
+              "id": 9019,
+              "content": "그림 한 점",
+              "ratio": 0.5
+            },
+            {
+              "id": 9020,
+              "content": "여행 지도",
+              "ratio": 0.5
+            }
+          ]
+        },
+        {
+          "id": 911,
+          "question": "오래 간직하고 싶은 것은?",
+          "choices": [
+            {
+              "id": 9021,
+              "content": "손편지",
+              "ratio": 0.5
+            },
+            {
+              "id": 9022,
+              "content": "함께 찍은 사진",
+              "ratio": 0.5
+            }
+          ]
+        },
+        {
+          "id": 912,
+          "question": "낯선 곳에 도착하면 가장 먼저 할 것은?",
+          "choices": [
+            {
+              "id": 9023,
+              "content": "지도를 펼친다",
+              "ratio": 0.5
+            },
+            {
+              "id": 9024,
+              "content": "눈에 띄는 길로 걷는다",
+              "ratio": 0.5
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "error": null
+}

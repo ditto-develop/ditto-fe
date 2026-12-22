@@ -35,6 +35,7 @@ import matchRequest from "@/mocks/fixtures/match-request.json";
 import matchesOneOnOne from "@/mocks/fixtures/matches-one-on-one.json";
 import matchingStatus from "@/mocks/fixtures/matching-status.json";
 import secretMatchingStatus from "@/mocks/fixtures/secret-matching-status.json";
+import { webQuizCurrent } from "@/mocks/fixtures/webQuiz";
 import { SECRET_MATCHING_STATE_PATH } from "@/features/matching/api/secretMatchingApi";
 import myProfile from "@/mocks/fixtures/my-profile.json";
 import myRatings from "@/mocks/fixtures/my-ratings.json";
@@ -364,6 +365,9 @@ export const handlers = [
 
   // Android 출시 알림 신청(BE 요청 명세 docs/be-request-launch-notifications.md). 같은 이메일이어도 성공이다.
   http.post(apiPath("/launch-notification-requests"), () => HttpResponse.json(success(null))),
+
+  // 비회원 웹 퀴즈(ditto-server ADR 0065). 지난주 1:1 문항과 선택 비율만 준다.
+  http.get(apiPath("/web-quiz/current"), () => HttpResponse.json(success(webQuizCurrent()))),
 
   http.get(apiPath("/users/me/sanction"), () => HttpResponse.json(success(mySanction))),
 

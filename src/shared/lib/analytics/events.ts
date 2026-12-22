@@ -208,6 +208,23 @@ export interface AnalyticsEventMap {
   /** 이벤트 팝업에서 누른 버튼. `event_popup_view` 가 분모다. */
   event_popup_click: { event_id: string; action: EventPopupAction };
 
+  /*
+   * 비회원 웹 퀴즈(/play, IMP-3). 한 경로 안에서 시작·문항·결과·다운로드 화면이 바뀌어 화면 이름만으로는
+   * 퍼널을 볼 수 없다. 개별 답·확률은 싣지 않는다(서버에도 보내지 않는 값이다).
+   */
+  /** 다운로드 안내의 [디토 질문, 먼저 풀어보기] 카드. 브라우저 웹 게이트가 덮은 화면이라 경로마다 screen_name 이 다르다. */
+  web_quiz_entry_click: Record<string, never>;
+  /** [시작하기]. 다시 풀기 뒤의 시작도 센다. 분모는 `web_quiz` `screen_view` 다. */
+  web_quiz_start: { question_count: number };
+  /** 마지막 문항을 골라 결과 화면에 들어왔다. 답을 고쳐 다시 들어오면 또 센다. */
+  web_quiz_complete: { question_count: number };
+  /** 결과 화면에서 누른 것. `web_quiz_complete` 가 분모다. */
+  web_quiz_result_click: { action: WebQuizResultAction };
+  /** 공유 채널을 눌렀다. 실제로 보냈는지는 알 수 없어 연 것(opened)·복사한 것(copied)·실패만 남긴다. */
+  web_quiz_share: { channel: WebQuizShareChannel; outcome: WebQuizShareOutcome };
+  /** [네] 뒤 다운로드 화면의 스토어 버튼. */
+  web_quiz_store_click: { store: StoreName };
+
   /** 탈퇴 사유 선택 화면까지 갔다. 실제 탈퇴보다 훨씬 많아야 정상이다. */
   withdraw_start: Record<string, never>;
   /** 탈퇴 완료. `reason` 은 정해진 선택지 값이며, 자유 입력(reasonDetail)은 싣지 않는다. */
@@ -234,5 +251,11 @@ export type EventPopupAction = "participate" | "never_show" | "close";
 
 /** 홈에서 기간마다 하나씩 뜨는 카드. */
 export type CardName = "quiz" | "matching";
+
+/** 웹 퀴즈 결과 화면 버튼. `yes` = [네](다운로드 화면으로). */
+export type WebQuizResultAction = "yes" | "share" | "breakdown" | "restart";
+export type WebQuizShareChannel = "link" | "kakao" | "instagram" | "x";
+export type WebQuizShareOutcome = "opened" | "copied" | "failed";
+export type StoreName = "app_store" | "google_play";
 
 export type AnalyticsEventName = keyof AnalyticsEventMap;
