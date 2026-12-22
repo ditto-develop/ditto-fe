@@ -14,8 +14,6 @@ import { Body2Normal, BottomSheet, Caption1, Label1Normal } from "@/shared/ui";
 
 const shareUrl = "https://ditto.pics/play?utm_source=share";
 const shareUrlLabel = "ditto.pics/play";
-// /play 의 og:image 와 같은 그림이다(scripts/generate-og-images.mjs).
-const shareImageUrl = "https://ditto.pics/assets/og/web-quiz.png";
 const xShareText = "12개의 선택, 하나의 만남";
 // 인스타그램은 DM 내용을 미리 채우는 웹 공유 주소가 없다. 문구를 복사해 두고 DM 받은편지함을 연다(앱이 있으면 앱으로).
 const instagramDirectUrl = "https://www.instagram.com/direct/inbox/";
@@ -52,31 +50,24 @@ export function WebQuizShare({ probability, onClose }: WebQuizShareProps) {
     notify(copied, `공유 문구를 복사했어요. ${destination}에 붙여 넣어 주세요.`, "공유 문구를 복사하지 못했어요.");
   }
 
-  function shareToKakao() {
-    const kakao = window.Kakao;
-    if (kakao?.isInitialized() && kakao.Share) {
+  /*
+   * 카카오 SDK 공유(Kakao.Share)는 쓰지 않는다. 그 메시지는 디토 앱 로그인과 같은 카카오 앱 키로 나가서,
+   * 디토 앱이 깔린 사람이 누르면 카카오톡이 디토 앱(kakao{앱키}://kakaolink)을 열려다 실패한다(2026-12-22).
+   * 링크만 보내면 카카오톡이 /play 의 og 미리보기 카드를 붙이고, 누르면 브라우저로 연다.
+   */
+  async function shareToKakao() {
+    if (typeof navigator.share === "function") {
       try {
-        const link = { mobileWebUrl: shareUrl, webUrl: shareUrl };
-        kakao.Share.sendDefault({
-          objectType: "feed",
-          content: {
-            title: text,
-            description: "디토 질문, 먼저 풀어보기",
-            imageUrl: shareImageUrl,
-            imageWidth: 1200,
-            imageHeight: 630,
-            link,
-          },
-          buttons: [{ title: "나도 풀어보기", link }],
-        });
+        await navigator.share({ text, url: shareUrl });
         trackEvent("web_quiz_share", { channel: "kakao", outcome: "opened" });
         return;
-      } catch {
-        // SDK 가 공유를 거절하면(등록되지 않은 도메인 등) 아래 복사로 넘긴다.
+      } catch (error: unknown) {
+        // 공유 시트를 닫은 것뿐이면 아무것도 하지 않는다.
+        if (error instanceof DOMException && error.name === "AbortError") return;
       }
     }
-    // SDK 가 아직 없거나 광고 차단 등으로 막혔어도 버튼이 아무 일 없이 끝나지 않게 한다.
-    void copyMessageFor("kakao", "카카오톡");
+    // 공유 시트가 없는 브라우저(데스크톱·일부 인앱 브라우저)는 문구를 복사해 붙여 넣게 한다.
+    await copyMessageFor("kakao", "카카오톡");
   }
 
   return (
@@ -92,7 +83,7 @@ export function WebQuizShare({ probability, onClose }: WebQuizShareProps) {
             </Body2Normal>
             <ShareOptions>
               <ShareOption icon={<Link2 size={22} aria-hidden="true" />} label="링크 복사" onClick={() => void copyLink()} />
-              <ShareOption icon={<KakaoGlyph />} label="카카오톡" ariaLabel="카카오톡으로 공유" onClick={shareToKakao} />
+              <ShareOption icon={<KakaoGlyph />} label="카카오톡" ariaLabel="카카오톡으로 공유" onClick={() => void shareToKakao()} />
               <ShareOption
                 icon={<Instagram size={22} aria-hidden="true" />}
                 label="인스타그램"

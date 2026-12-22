@@ -91,7 +91,8 @@ describe("로그인 없는 웹 퀴즈", () => {
   it("다운로드 안내에서 퀴즈를 풀고, 답을 바꿔 결과·공유·스토어를 확인한다", () => {
     const apiCalls: string[] = [];
     const writeClipboard = cy.stub().resolves().as("writeClipboard");
-    const shareToKakao = cy.stub().as("shareToKakao");
+    const systemShare = cy.stub().resolves().as("systemShare");
+    const kakaoSdkShare = cy.stub().as("kakaoSdkShare");
     const shareText = "나와 10개 이상 같은 답을 한 사람을 만날 확률은 1.7%였어. 너는 몇 %일까?";
     const shareUrl = "https://ditto.pics/play?utm_source=share";
     cy.intercept("GET", "https://t1.kakaocdn.net/**", {
@@ -170,29 +171,26 @@ describe("로그인 없는 웹 퀴즈", () => {
     cy.get("@writeClipboard").should("have.been.calledOnceWith", shareUrl);
     cy.contains("링크를 복사했어요.").should("be.visible");
 
-    // 카카오 SDK 가 없으면 문구와 링크를 복사해 붙여 넣게 한다.
-    cy.get('button[aria-label="카카오톡으로 공유"]').click();
-    cy.get("@writeClipboard").should("have.been.calledWith", `${shareText}\n${shareUrl}`);
-    cy.contains("공유 문구를 복사했어요. 카카오톡에 붙여 넣어 주세요.").should("be.visible");
+    // 카카오톡은 SDK 메시지가 아니라 링크 자체를 보낸다 — 디토 앱이 깔린 사람도 브라우저로 /play 를 연다.
+    // 공유 시트가 없는 브라우저에서는 문구와 링크를 복사해 붙여 넣게 한다.
     cy.window().then((win) => {
+      Object.defineProperty(win.navigator, "share", { configurable: true, value: undefined });
       Object.defineProperty(win, "Kakao", {
         configurable: true,
-        value: { isInitialized: () => true, Share: { sendDefault: shareToKakao } },
+        value: { isInitialized: () => true, Share: { sendDefault: kakaoSdkShare } },
       });
     });
     cy.get('button[aria-label="카카오톡으로 공유"]').click();
-    cy.get("@shareToKakao").should("have.been.calledOnceWith", {
-      objectType: "feed",
-      content: {
-        title: shareText,
-        description: "디토 질문, 먼저 풀어보기",
-        imageUrl: "https://ditto.pics/assets/og/web-quiz.png",
-        imageWidth: 1200,
-        imageHeight: 630,
-        link: { mobileWebUrl: shareUrl, webUrl: shareUrl },
-      },
-      buttons: [{ title: "나도 풀어보기", link: { mobileWebUrl: shareUrl, webUrl: shareUrl } }],
+    cy.get("@writeClipboard").should("have.been.calledWith", `${shareText}\n${shareUrl}`);
+    cy.contains("공유 문구를 복사했어요. 카카오톡에 붙여 넣어 주세요.").should("be.visible");
+
+    // 공유 시트가 있으면 문구와 /play 링크를 넘긴다.
+    cy.window().then((win) => {
+      Object.defineProperty(win.navigator, "share", { configurable: true, value: systemShare });
     });
+    cy.get('button[aria-label="카카오톡으로 공유"]').click();
+    cy.get("@systemShare").should("have.been.calledOnceWith", { text: shareText, url: shareUrl });
+    cy.get("@kakaoSdkShare").should("not.have.been.called");
 
     // 인스타그램은 문구를 복사하고 DM 받은편지함을 새 창으로 연다.
     cy.get('a[aria-label="인스타그램 DM으로 공유"]')
