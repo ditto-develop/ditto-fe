@@ -62,6 +62,39 @@ export function getExternalApiBase(): string {
     return trimTrailingSlash(process.env.NEXT_PUBLIC_API_BASE || "https://api.ditto.pics");
 }
 
+/** 앱 화면을 띄우는 호스트. 이 호스트에서는 인증 요청을 같은 호스트로 보낸다(`getAuthApiBase`). */
+const APP_HOSTS: readonly string[] = ["ditto.pics"];
+
+/**
+ * refresh 쿠키를 심거나 읽는 요청. 앱 화면과 같은 호스트(CloudFront → ALB)로 보낸다.
+ *
+ * iOS WebKit 은 앱 화면(`ditto.pics`)과 IP 대역이 다른 `api.ditto.pics` 응답이 심은 쿠키를 7일로 자른다.
+ * 그래서 앱을 7일 안 쓰면 refresh 쿠키가 사라져 로그인이 풀렸다(서버 ADR 0067, 2026-12-24 조사).
+ * 같은 호스트에서 심은 쿠키는 서버가 정한 14일을 그대로 산다.
+ */
+const AUTH_PATH_PREFIXES: readonly string[] = [
+    "/api/v1/users/auth/",
+    "/api/v1/users/social-login/",
+    "/api/v1/users/review-login",
+];
+
+export function isAuthPath(path: string): boolean {
+    return AUTH_PATH_PREFIXES.some((prefix) => path.startsWith(prefix));
+}
+
+/**
+ * 인증 요청(`isAuthPath`)의 주소. 앱 호스트에서 열렸으면 그 호스트, 아니면(로컬·테스트) API 주소.
+ * `NEXT_PUBLIC_AUTH_API_BASE` 로 덮을 수 있다.
+ */
+export function getAuthApiBase(): string {
+    const override = process.env.NEXT_PUBLIC_AUTH_API_BASE;
+    if (override) return trimTrailingSlash(override);
+    if (typeof window !== "undefined" && APP_HOSTS.includes(window.location.host)) {
+        return window.location.origin;
+    }
+    return getExternalApiBase();
+}
+
 function getErrorMessage(error: ExternalResponse<unknown>["error"], fallback: string): string {
     if (!error) return fallback;
     if (typeof error === "string") return error;
@@ -191,34 +224,24 @@ function requestRefresh(): Promise<RefreshResult> {
     if (refreshRequest) return refreshRequest;
 
     const request = (async (): Promise<RefreshResult> => {
-        try {
-            const refreshUrl = `${getExternalApiBase()}${REFRESH_PATH}`;
-            console.log(`[externalApiFetch] → POST ${refreshUrl} (token refresh)`);
-            const apiKey = process.env.NEXT_PUBLIC_DITTO_API_KEY;
-            const res = await fetchWithTimeout(
-                refreshUrl,
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        Accept: "application/json",
-                        ...(apiKey ? { "X-API-Key": apiKey } : {}),
-                    },
-                    credentials: "include",
-                },
-                REFRESH_REQUEST_LIMIT_MS,
-            );
-            type RefreshData = { accessToken?: string };
-            const json = (await res.json().catch(() => null)) as ExternalResponse<RefreshData> | null;
-            console.log(`[externalApiFetch] ← ${res.status} POST ${refreshUrl} (token refresh)`, json);
-            const newToken = json?.data?.accessToken;
-            if (res.ok && json?.success && newToken) return { kind: "ok", accessToken: newToken };
-            // 서버가 세션을 판정한 응답이 아니다(게이트웨이 오류·본문 없음).
-            if (res.status >= 500 || !json) return { kind: "unreachable" };
-            return toRefreshFailure(getErrorCode(json.error));
-        } catch {
-            return { kind: "unreachable" };
+        const authBase = getAuthApiBase();
+        const result = await postRefresh(authBase);
+        /*
+         * 앱 호스트에 쿠키가 없다(0001). 2026-12-24 이전에 로그인해 쿠키가 아직 `api.ditto.pics`에만 있는
+         * 기기일 수 있으니 거기로 한 번 더 보낸다. 서버는 응답에 `Domain=ditto.pics` 쿠키를 심으므로
+         * 다음 refresh 부터는 앱 호스트에서 성공한다(서버 ADR 0067). 옛 쿠키는 길어야 7일이면 사라진다.
+         */
+        const apiBase = getExternalApiBase();
+        if (
+            authBase !== apiBase &&
+            result.kind === "rejected" &&
+            result.code === API_ERROR_CODE.INVALID_REQUEST
+        ) {
+            const legacy = await postRefresh(apiBase);
+            trackEvent("auth_refresh_legacy_cookie", { result: legacy.kind });
+            return legacy;
         }
+        return result;
     })();
 
     refreshRequest = request;
@@ -227,6 +250,37 @@ function requestRefresh(): Promise<RefreshResult> {
     };
     request.then(clear, clear);
     return request;
+}
+
+async function postRefresh(base: string): Promise<RefreshResult> {
+    try {
+        const refreshUrl = `${base}${REFRESH_PATH}`;
+        console.log(`[externalApiFetch] → POST ${refreshUrl} (token refresh)`);
+        const apiKey = process.env.NEXT_PUBLIC_DITTO_API_KEY;
+        const res = await fetchWithTimeout(
+            refreshUrl,
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Accept: "application/json",
+                    ...(apiKey ? { "X-API-Key": apiKey } : {}),
+                },
+                credentials: "include",
+            },
+            REFRESH_REQUEST_LIMIT_MS,
+        );
+        type RefreshData = { accessToken?: string };
+        const json = (await res.json().catch(() => null)) as ExternalResponse<RefreshData> | null;
+        console.log(`[externalApiFetch] ← ${res.status} POST ${refreshUrl} (token refresh)`, json);
+        const newToken = json?.data?.accessToken;
+        if (res.ok && json?.success && newToken) return { kind: "ok", accessToken: newToken };
+        // 서버가 세션을 판정한 응답이 아니다(게이트웨이 오류·본문 없음).
+        if (res.status >= 500 || !json) return { kind: "unreachable" };
+        return toRefreshFailure(getErrorCode(json.error));
+    } catch {
+        return { kind: "unreachable" };
+    }
 }
 
 /**
@@ -286,7 +340,7 @@ async function doFetch<T>(path: string, options: ExternalRequestOptions, token: 
     if (options.body !== undefined) headers["Content-Type"] = "application/json";
 
     const method = options.method || "GET";
-    const url = `${getExternalApiBase()}${path}`;
+    const url = `${isAuthPath(path) ? getAuthApiBase() : getExternalApiBase()}${path}`;
 
     console.groupCollapsed(`[externalApiFetch] → ${method} ${url}`);
     console.log("request headers:", headers);

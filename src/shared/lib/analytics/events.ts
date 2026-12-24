@@ -161,6 +161,11 @@ export interface AnalyticsEventMap {
    * 이 비율로 "푸시 탭 후 로그아웃" 수정의 효과를 본다. `code` 는 서버가 답한 에러 코드다. 없으면 빈 문자열.
    */
   auth_refresh: { result: "ok" | "rejected" | "unreachable"; code: string };
+  /**
+   * 앱 호스트에 refresh 쿠키가 없어 `api.ditto.pics`(옛 쿠키)로 다시 보냈다(서버 ADR 0067).
+   * 2026-12-24 배포 뒤 몇 주 지나 0에 가까워지면 이 재시도를 지운다.
+   */
+  auth_refresh_legacy_cookie: { result: "ok" | "rejected" | "unreachable" };
 
   /** 메시지를 보냈다. 대화가 실제로 일어났는지 보는 핵심 참여 지표다. */
   /** `QUIZ_CARD` 는 8.1 질문 카드(IMP-1 성공 지표 "카드 전송 수"). */
