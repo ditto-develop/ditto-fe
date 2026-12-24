@@ -228,8 +228,10 @@ function requestRefresh(): Promise<RefreshResult> {
         const result = await postRefresh(authBase);
         /*
          * 앱 호스트에 쿠키가 없다(0001). 2026-12-24 이전에 로그인해 쿠키가 아직 `api.ditto.pics`에만 있는
-         * 기기일 수 있으니 거기로 한 번 더 보낸다. 서버는 응답에 `Domain=ditto.pics` 쿠키를 심으므로
-         * 다음 refresh 부터는 앱 호스트에서 성공한다(서버 ADR 0067). 옛 쿠키는 길어야 7일이면 사라진다.
+         * 기기일 수 있으니 거기로 한 번 더 보낸다(서버 ADR 0067).
+         * 1. 그 응답이 `Domain=ditto.pics` 쿠키를 심고 옛 호스트 전용 쿠키를 지운다.
+         * 2. 다만 그 쿠키도 `api.ditto.pics`가 심었으니 iOS가 7일로 줄인다. 그래서 곧바로 앱 호스트로 한 번 더
+         *    refresh 해 제한 없는 쿠키로 바꾼다. 이 두 번째가 실패해도 첫 번째에서 받은 토큰은 유효하다.
          */
         const apiBase = getExternalApiBase();
         if (
@@ -239,7 +241,9 @@ function requestRefresh(): Promise<RefreshResult> {
         ) {
             const legacy = await postRefresh(apiBase);
             trackEvent("auth_refresh_legacy_cookie", { result: legacy.kind });
-            return legacy;
+            if (legacy.kind !== "ok") return legacy;
+            const moved = await postRefresh(authBase);
+            return moved.kind === "ok" ? moved : legacy;
         }
         return result;
     })();

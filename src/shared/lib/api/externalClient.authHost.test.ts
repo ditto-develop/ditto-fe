@@ -87,19 +87,31 @@ describe("refresh — 옛 api.ditto.pics 쿠키로 다시 시도", () => {
     expect(fetchMock.mock.calls[0][0]).toBe("https://ditto.pics/api/v1/users/auth/refresh");
   });
 
-  it("앱 호스트에 쿠키가 없으면(0001) api.ditto.pics 로 한 번 더 보내고 그 결과를 쓴다", async () => {
+  it("앱 호스트에 쿠키가 없으면(0001) api.ditto.pics 로 다시 보내고, 성공하면 앱 호스트로 한 번 더 보내 쿠키를 옮긴다", async () => {
     fetchMock
       .mockResolvedValueOnce(jsonResponse({ success: false, error: { code: "0001" } }))
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: { accessToken: "from-legacy" } }));
+      .mockResolvedValueOnce(jsonResponse({ success: true, data: { accessToken: "from-legacy" } }))
+      .mockResolvedValueOnce(jsonResponse({ success: true, data: { accessToken: "moved" } }));
 
-    await expect(refreshSession()).resolves.toEqual({ kind: "ok", accessToken: "from-legacy" });
+    await expect(refreshSession()).resolves.toEqual({ kind: "ok", accessToken: "moved" });
     expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([
       "https://ditto.pics/api/v1/users/auth/refresh",
       "https://api.ditto.pics/api/v1/users/auth/refresh",
+      "https://ditto.pics/api/v1/users/auth/refresh",
     ]);
     expect(fetchMock.mock.calls[1][1]).toMatchObject({ credentials: "include" });
-    expect(auth.setTokens).toHaveBeenCalledWith("from-legacy");
+    expect(auth.setTokens).toHaveBeenCalledWith("moved");
     expect(trackEvent).toHaveBeenCalledWith("auth_refresh_legacy_cookie", { result: "ok" });
+  });
+
+  it("옮기는 refresh 가 실패해도 옛 쿠키로 받은 토큰을 쓴다", async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ success: false, error: { code: "0001" } }))
+      .mockResolvedValueOnce(jsonResponse({ success: true, data: { accessToken: "from-legacy" } }))
+      .mockRejectedValueOnce(new TypeError("network"));
+
+    await expect(refreshSession()).resolves.toEqual({ kind: "ok", accessToken: "from-legacy" });
+    expect(auth.setTokens).toHaveBeenCalledWith("from-legacy");
   });
 
   it("옛 쿠키도 없으면 세션 종료(rejected)다", async () => {
