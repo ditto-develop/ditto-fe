@@ -9,9 +9,8 @@ import { containsBlockedCommentContent } from "@/features/quiz-comment/lib/comme
 export const QUIZ_COMMENT_MAX_LENGTH = 100;
 
 const DEFAULT_HINT = "닉네임과 프로필, 내 답이 함께 보여요";
-const BLOCKED_HINT = "연락처나 링크, 부적절한 표현은 남길 수 없어요";
+const BLOCKED_WARNING = "연락처나 링크, 부적절한 표현은 남길 수 없어요";
 
-/** 실패하면 입력을 둔 채 안내 줄에 띄울 문구를 함께 돌려준다. */
 export type QuizCommentSubmitResult = { submitted: true } | { submitted: false; errorMessage: string };
 
 type QuizCommentComposerProps = {
@@ -27,7 +26,7 @@ type QuizCommentComposerProps = {
 
 /**
  * 댓글 화면 하단 입력창(기획 QC-02). 한 줄, 줄바꿈 없이 100자까지.
- * 걸러야 할 내용이거나 서버가 거절하면 입력을 둔 채 위 안내 줄을 경고로 바꾼다.
+ * 걸러야 할 내용이거나 보내지 못하면 입력을 둔 채 위 안내 줄을 경고로 바꾼다.
  * 토스트로 띄우지 않는 이유: 앱에서는 키보드가 화면 아래를 덮어 토스트가 가려진다.
  */
 export function QuizCommentComposer({
@@ -40,27 +39,44 @@ export function QuizCommentComposer({
   const [value, setValue] = useState("");
   const [warning, setWarning] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [previousReplyToNickname, setPreviousReplyToNickname] = useState(replyToNickname);
   const content = value.trim();
   const canSubmit = content.length > 0 && !submitting;
+
+  // 다른 댓글에 답글을 달기 시작하면 앞선 경고를 지운다. 답글 대상이 사라져 풀릴 때(null)는 그 안내를 남긴다.
+  if (replyToNickname !== previousReplyToNickname) {
+    setPreviousReplyToNickname(replyToNickname);
+    if (replyToNickname) setWarning(null);
+  }
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (!canSubmit) return;
     if (containsBlockedCommentContent(content)) {
-      setWarning(BLOCKED_HINT);
+      setWarning(BLOCKED_WARNING);
       return;
     }
+    // 보낼 때마다 지워야 같은 오류로 또 실패해도 경고가 다시 그려지고 화면 낭독기도 다시 읽는다.
+    setWarning(null);
     setSubmitting(true);
     const result = await onSubmit(content);
     setSubmitting(false);
-    if (result.submitted) setValue("");
-    else setWarning(result.errorMessage);
+    if (!result.submitted) {
+      setWarning(result.errorMessage);
+      return;
+    }
+    setValue("");
+  };
+
+  const cancelReply = () => {
+    setWarning(null);
+    onCancelReply();
   };
 
   return (
     <Form onSubmit={handleSubmit} $keyboardOpen={keyboardOpen} data-testid="quiz-comment-composer">
       <HintRow>
-        <ComposerHint warning={warning} replyToNickname={replyToNickname} onCancelReply={onCancelReply} />
+        <ComposerHint warning={warning} replyToNickname={replyToNickname} onCancelReply={cancelReply} />
       </HintRow>
       <Field>
         <Input
@@ -90,14 +106,16 @@ type ComposerHintProps = Pick<QuizCommentComposerProps, "replyToNickname" | "onC
 };
 
 function ComposerHint({ warning, replyToNickname, onCancelReply }: ComposerHintProps) {
-  if (warning) return <Warning role="alert">{warning}</Warning>;
-  if (!replyToNickname) return <Hint>{DEFAULT_HINT}</Hint>;
+  if (!warning && !replyToNickname) return <Hint>{DEFAULT_HINT}</Hint>;
   return (
     <>
-      <Hint>{replyToNickname}님에게 답글</Hint>
-      <CancelButton type="button" onMouseDown={(event) => event.preventDefault()} onClick={onCancelReply}>
-        취소
-      </CancelButton>
+      {warning ? <Warning role="alert">{warning}</Warning> : <Hint>{replyToNickname}님에게 답글</Hint>}
+      {/* 경고가 떠 있어도 답글을 그만둘 수 있게 남긴다. */}
+      {replyToNickname && (
+        <CancelButton type="button" onMouseDown={(event) => event.preventDefault()} onClick={onCancelReply}>
+          취소
+        </CancelButton>
+      )}
     </>
   );
 }
