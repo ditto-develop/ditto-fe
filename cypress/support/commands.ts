@@ -386,7 +386,7 @@ Cypress.Commands.add("mockApi", (options: MockApiOptions = {}) => {
   mockStatic("GET", ["**/api/**/notifications?*"], { notifications: [], nextCursor: null }, "getNotificationsDefault");
   // 퀴즈 결과 댓글(IMP-4). mockApi 는 플래그를 켜진 것으로 답해서 하단 탭 점·기록 탭 줄·결과 화면 줄이 늘 부른다.
   // 기본은 "아무 댓글도 없음"이다. 댓글 화면 테스트는 cypress/e2e/records/quiz-comments.cy.ts 에서 덮는다.
-  mockStatic("GET", ["**/api/v1/users/me/quiz-comments/new-reaction-count"], { count: 0 }, "getQuizCommentNewActivityDefault");
+  mockStatic("GET", ["**/api/v1/users/me/quiz-comments/new-reaction-count"], { count: 0 }, "getQuizCommentNewReactionCountDefault");
   mockStatic("GET", ["**/api/v1/users/me/quiz-comments?*"], { comments: [], hasNext: false }, "getMyQuizCommentsDefault");
   mockStatic("GET", ["**/api/v1/quiz-history/*/comment-summaries"], { summaries: [] }, "getQuizCommentSummariesDefault");
   mockStatic("GET", ["**/api/**/notifications/unread-count"], { count: 0 }, "getUnreadCountDefault");

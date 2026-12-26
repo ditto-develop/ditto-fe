@@ -158,8 +158,40 @@
           "replies": []
         }
       ]
+    },
+    {
+      "commentId": 120,
+      "parentCommentId": null,
+      "status": "UNAVAILABLE",
+      "content": null,
+      "author": null,
+      "authorChoice": null,
+      "isMine": false,
+      "createdAt": "2026-10-29 08:00:00",
+      "reactions": [],
+      "replies": [
+        {
+          "commentId": 121,
+          "parentCommentId": 120,
+          "status": "NORMAL",
+          "content": "저도 그렇게 생각해요",
+          "author": {
+            "memberId": 503,
+            "nickname": "댕이누나",
+            "profileImageUrl": null
+          },
+          "authorChoice": {
+            "choiceId": 42032,
+            "content": "새벽 2시"
+          },
+          "isMine": false,
+          "createdAt": "2026-10-29 09:00:00",
+          "reactions": [],
+          "replies": []
+        }
+      ]
     }
   ],
-  "commentCount": 7,
+  "commentCount": 8,
   "nextCursor": null
 }
