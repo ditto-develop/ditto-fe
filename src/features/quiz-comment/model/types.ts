@@ -131,6 +131,8 @@ export type QuizCommentAuthorProfile = {
     location: string | null;
     occupation: string | null;
     interests: string[] | null;
+    /** 받은 평가 평균. 3건 미만이면 null. */
+    rating: number | null;
   };
   introNotes: {
     answers: Array<{ questionCode?: string; question: string; answer: string }>;

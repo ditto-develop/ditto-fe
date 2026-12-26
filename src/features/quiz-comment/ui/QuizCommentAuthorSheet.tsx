@@ -83,6 +83,7 @@ function AuthorProfile({ data }: { data: QuizCommentAuthorProfile }) {
       avatarUrl={toAvatarImageUrl(profile.profileImageUrl) ?? DEFAULT_AVATAR}
       name={profile.nickname}
       metaText={metaText}
+      rating={profile.rating ?? undefined}
       interests={(profile.interests ?? []).map(toInterestLabel)}
       introNotes={notes}
       // 서버가 미리보기 문항만 준다. "대화가 시작되면…" 안내는 댓글 자리에 맞지 않아 뺀다.
