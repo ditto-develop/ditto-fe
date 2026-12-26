@@ -9,6 +9,7 @@ import { SETTINGS_EXTERNAL_LINKS } from "@/features/settings/model/externalLinks
 import { POLICY_VISIBILITY } from "@/features/settings/model/policyVisibility";
 import type { NotificationSettingKey } from "@/features/settings/model/types";
 import { clearToken } from "@/shared/lib/api/client";
+import { useFeatureFlag } from "@/shared/lib/hooks/useFeatureFlag";
 import { clearTokens } from "@/shared/lib/auth";
 import { logoutExternal } from "@/shared/lib/api/externalApi";
 import { WEB_APP_VERSION, getAppVersion } from "@/shared/lib/native/appVersion";
@@ -29,17 +30,23 @@ type RowConfig = {
   onClick: () => void;
 };
 
-const notificationRows: Array<{ key: NotificationSettingKey; label: string }> = [
-  { key: "matching", label: "매칭 알림" },
-  { key: "chat", label: "대화 알림" },
-  { key: "marketing", label: "마케팅 정보 수신" },
-];
+type NotificationRow = { key: NotificationSettingKey; label: string };
+
+const MATCHING_ROW: NotificationRow = { key: "matching", label: "매칭 알림" };
+const CHAT_ROW: NotificationRow = { key: "chat", label: "대화 알림" };
+/** 퀴즈 결과 댓글 답글 알림(기획 IMP-4 QC-05). QUIZ_COMMENT 플래그가 켜졌을 때만 보인다. */
+const COMMENT_REPLY_ROW: NotificationRow = { key: "commentReply", label: "답글 알림" };
+const MARKETING_ROW: NotificationRow = { key: "marketing", label: "마케팅 정보 수신" };
 
 export function SettingsContainer() {
   const router = useRouter();
   const { showToast, removeToast } = useToast();
   const notificationToastId = useRef<string | null>(null);
   const { currentUser, notificationSettings, loading, error, updateSetting } = useSettings();
+  const quizCommentEnabled = useFeatureFlag("QUIZ_COMMENT");
+  const notificationRows: NotificationRow[] = quizCommentEnabled
+    ? [MATCHING_ROW, CHAT_ROW, COMMENT_REPLY_ROW, MARKETING_ROW]
+    : [MATCHING_ROW, CHAT_ROW, MARKETING_ROW];
   const updating = useRef(false);
   const [savingSetting, setSavingSetting] = useState(false);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);

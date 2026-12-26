@@ -6,6 +6,8 @@ import type {
   ReportTarget,
 } from "@/features/report/model/types";
 import { getUserProfile } from "@/features/profile/api/profileApi";
+import { getQuizCommentAuthorProfile } from "@/features/quiz-comment/api/quizCommentApi";
+import { toAvatarImageUrl } from "@/shared/lib/avatar";
 import { externalApiFetch } from "@/shared/lib/api/externalClient";
 import { putToPresignedUrl, uploadViaPresignedUrls } from "@/shared/lib/api/presignedUpload";
 
@@ -19,6 +21,16 @@ export async function getReportTarget(userId: number): Promise<ReportTarget> {
     userId,
     nickname: profile.nickname,
     profileImageUrl: profile.profileImageUrl ?? null,
+  };
+}
+
+/** 댓글 신고 대상. 작성자 프로필은 매칭 후보가 아니어도 열린다. */
+export async function getQuizCommentReportTarget(quizCommentId: number): Promise<ReportTarget> {
+  const { profile } = await getQuizCommentAuthorProfile(quizCommentId);
+  return {
+    userId: Number(profile.userId),
+    nickname: profile.nickname,
+    profileImageUrl: toAvatarImageUrl(profile.profileImageUrl) ?? null,
   };
 }
 

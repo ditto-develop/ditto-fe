@@ -8,6 +8,9 @@
  * 이미 저장된 옛 주소는 화면에 그리기 전에 여기서 같은 번호의 지금 그림으로 바꾼다.
  */
 
+/** 프로필 이미지가 없을 때 쓰는 그림. 그룹 채팅 멤버 목록과 같다. */
+export const DEFAULT_AVATAR_URL = "/assets/avatar/m1.webp";
+
 /** 캐리커쳐 id("m1"~"m8", "f1"~"f8")의 지금 그림 주소. 가입·프로필 수정이 서버에 보내는 값이다. */
 export function avatarImageUrl(avatarId: string): string {
   return `/assets/avatar/${avatarId}.webp`;

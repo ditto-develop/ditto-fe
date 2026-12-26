@@ -33,7 +33,8 @@ export interface PublicProfileDto {
  * userId는 int64로 내려오고, 미작성 항목은 null이다.
  * FE는 id를 문자열로 다루므로 toPublicProfile에서 정규화한다.
  */
-type ExternalPublicProfile = {
+/** 서버 `PublicProfileResponse` 원형. 화면용으로는 PublicProfileDto 로 바꿔 쓴다. */
+export type ExternalPublicProfile = {
     userId: number | string;
     nickname: string;
     gender?: string | null;
@@ -148,7 +149,12 @@ export function getUserAnswerMatch(userId: string): Promise<AnswerMatchSummary> 
 
 export async function getUserIntroNotes(userId: string): Promise<IntroNoteAnswer[]> {
     const data = await getExternalUserIntroNotes(userId);
-    return data.answers
+    return toIntroNoteAnswers(data.answers);
+}
+
+/** 빈 답을 빼고, 문항 문구는 앱에 있는 문구로 맞춘다. */
+export function toIntroNoteAnswers(answers: IntroNoteAnswer[]): IntroNoteAnswer[] {
+    return answers
         .filter((item) => item.answer.trim().length > 0)
         .map((item) => {
             const localField = INTRO_NOTE_FIELDS.find((field) => field.code === item.questionCode);

@@ -5,12 +5,17 @@ import { useRouter } from "next/navigation";
 import styled from "styled-components";
 
 import { MainBottomNav } from "@/app/home/MainBottomNav";
+import { useQuizCommentSummaries } from "@/features/quiz-comment/hooks/useQuizCommentSummaries";
+import { quizCommentsPath } from "@/features/quiz-comment/lib/quizCommentPaths";
+import { QuizCommentSummaryLine } from "@/features/quiz-comment/ui/QuizCommentSummaryLine";
 import { useQuizRecordDetail } from "@/features/records/hooks/useQuizRecords";
+import type { QuizHistoryAnswer } from "@/features/records/model/types";
 import { useRevealCountdown } from "@/features/records/hooks/useRevealCountdown";
 import { RecordAnswerList } from "@/features/records/ui/RecordAnswerList";
 import { RecordDetailHeaderCard } from "@/features/records/ui/RecordDetailHeaderCard";
 import { RecordResultList } from "@/features/records/ui/RecordResultList";
 import { RecordDetailSkeleton, RecordsLoadError } from "@/features/records/ui/RecordsStates";
+import { useFeatureFlag } from "@/shared/lib/hooks/useFeatureFlag";
 import { goBackOr } from "@/shared/lib/navigation";
 import { Icon, TopNavigation } from "@/shared/ui";
 
@@ -36,6 +41,8 @@ export function QuizRecordDetailContainer({ quizSetId }: QuizRecordDetailContain
   const hasData = data !== null;
   const revealed = data?.phase === "CLOSED";
   const countdown = useRevealCountdown(hasData && !revealed ? data.resultOpensAt : null);
+  const quizCommentEnabled = useFeatureFlag("QUIZ_COMMENT");
+  const commentSummaries = useQuizCommentSummaries(quizSetId, quizCommentEnabled && revealed);
 
   useEffect(() => {
     if (!hasData || revealed || !countdown.expired) return undefined;
@@ -43,6 +50,15 @@ export function QuizRecordDetailContainer({ quizSetId }: QuizRecordDetailContain
     const id = setInterval(reload, REVEAL_RECHECK_MS);
     return () => clearInterval(id);
   }, [hasData, revealed, countdown.expired, reload]);
+
+  const renderCommentSummary = commentSummaries
+    ? (question: QuizHistoryAnswer) => (
+        <QuizCommentSummaryLine
+          summary={commentSummaries.get(question.quizId)}
+          onOpen={() => router.push(quizCommentsPath({ quizSetId, quizId: question.quizId, from: "result" }))}
+        />
+      )
+    : undefined;
 
   // 불러오기 전에는 비워 둔다 — "퀴즈" 를 먼저 그렸다가 "퀴즈 결과" 로 바뀌지 않게.
   const title = data ? (revealed ? "퀴즈 결과" : "퀴즈") : "";
@@ -72,7 +88,10 @@ export function QuizRecordDetailContainer({ quizSetId }: QuizRecordDetailContain
 
             {revealed ? (
               <ListSlot>
-                <RecordResultList questions={data.answers} />
+                <RecordResultList
+                  questions={data.answers}
+                  renderFooter={renderCommentSummary}
+                />
               </ListSlot>
             ) : (
               <>

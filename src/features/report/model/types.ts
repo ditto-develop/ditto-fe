@@ -13,8 +13,8 @@ export type ReportReason =
   | "underage"
   | "etc";
 
-/** 신고 진입 화면. 프로필(그룹 멤버 프로필 포함)은 profile, 1:1 채팅 메뉴는 chat-room. */
-export type ReportSource = "profile" | "match-result" | "chat-room";
+/** 신고 진입 화면. 프로필(그룹 멤버 프로필 포함)은 profile, 1:1 채팅 메뉴는 chat-room, 퀴즈 결과 댓글은 quiz-comment. */
+export type ReportSource = "profile" | "match-result" | "chat-room" | "quiz-comment";
 
 export type ReportReasonOption = {
   value: ReportReason;
@@ -50,6 +50,8 @@ export type CreateUserReportRequest = {
   imageKeys: string[];
   /** BE 필수 필드. 신고는 항상 차단을 동반하므로 FE는 true로 보낸다(2026-09-27 정책). */
   block: boolean;
+  /** source 가 quiz-comment 일 때만 보낸다. 다른 신고에 실으면 서버가 거부한다. */
+  quizCommentId?: number;
 };
 
 export type CreateUserReportResponse = {

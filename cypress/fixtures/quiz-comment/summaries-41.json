@@ -1,0 +1,52 @@
+{
+  "summaries": [
+    {
+      "quizId": 4201,
+      "commentCount": 2,
+      "reactions": [
+        {
+          "type": "ME_TOO",
+          "emoji": "🙌",
+          "label": "나도요",
+          "count": 5,
+          "reactedByMe": false
+        }
+      ],
+      "reactionCount": 5
+    },
+    {
+      "quizId": 4203,
+      "commentCount": 6,
+      "reactions": [
+        {
+          "type": "ME_TOO",
+          "emoji": "🙌",
+          "label": "나도요",
+          "count": 12,
+          "reactedByMe": false
+        },
+        {
+          "type": "FUNNY",
+          "emoji": "😂",
+          "label": "웃겨요",
+          "count": 9,
+          "reactedByMe": false
+        },
+        {
+          "type": "TOUCHING",
+          "emoji": "🥹",
+          "label": "뭉클해요",
+          "count": 7,
+          "reactedByMe": false
+        }
+      ],
+      "reactionCount": 28
+    },
+    {
+      "quizId": 4204,
+      "commentCount": 3,
+      "reactions": [],
+      "reactionCount": 0
+    }
+  ]
+}

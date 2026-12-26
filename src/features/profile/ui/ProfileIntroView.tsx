@@ -28,6 +28,8 @@ export interface ProfileIntroViewProps {
      * "대화가 시작되면 더 볼 수 있어요" 안내는 뺀다. 기본은 미리보기(무작위 2개 + Q10).
      */
     showAllNotes?: boolean;
+    /** 보일 소개 노트가 없으면 노트 카드를 그리지 않는다. 기본은 빈 카드를 그린다. */
+    hideEmptyNotes?: boolean;
 }
 
 export function ProfileIntroView({
@@ -39,6 +41,7 @@ export function ProfileIntroView({
     introNotes,
     ratingSummary,
     showAllNotes = false,
+    hideEmptyNotes = false,
 }: ProfileIntroViewProps) {
     const previewNotes = useMemo(
         () => (showAllNotes ? sortIntroNotesByQuestion(introNotes) : selectIntroNotePreview(introNotes)),
@@ -88,29 +91,31 @@ export function ProfileIntroView({
                 )}
             </ProfileSection>
 
-            <QnACard $compact={Boolean(publicRatingSummary)}>
-                <TicketDeco src="/assets/decoration/deco.svg" alt="" />
-                <QnABody $compact={Boolean(publicRatingSummary)}>
-                    {previewNotes.map((item, i) => (
-                        <IntroQAItem key={item.questionCode ?? item.question} data-testid="intro-note-preview-item">
-                            <IntroQAQuestion>{item.question}</IntroQAQuestion>
-                            <IntroQAAnswer>{item.answer}</IntroQAAnswer>
-                            {i < previewNotes.length - 1 && <QnADivider $compact={Boolean(publicRatingSummary)} />}
-                        </IntroQAItem>
-                    ))}
-                    {!showAllNotes && (
-                        <>
-                            {previewNotes.length > 0 && <MoreDivider />}
-                            <MoreIndicator $compact={Boolean(publicRatingSummary)}>
-                                <Dot /><Dot /><Dot />
-                            </MoreIndicator>
-                            <MoreText>
-                                대화가 시작되면 더 많은 질문과 답변을 볼 수 있어요
-                            </MoreText>
-                        </>
-                    )}
-                </QnABody>
-            </QnACard>
+            {!(hideEmptyNotes && previewNotes.length === 0) && (
+                <QnACard $compact={Boolean(publicRatingSummary)}>
+                    <TicketDeco src="/assets/decoration/deco.svg" alt="" />
+                    <QnABody $compact={Boolean(publicRatingSummary)}>
+                        {previewNotes.map((item, i) => (
+                            <IntroQAItem key={item.questionCode ?? item.question} data-testid="intro-note-preview-item">
+                                <IntroQAQuestion>{item.question}</IntroQAQuestion>
+                                <IntroQAAnswer>{item.answer}</IntroQAAnswer>
+                                {i < previewNotes.length - 1 && <QnADivider $compact={Boolean(publicRatingSummary)} />}
+                            </IntroQAItem>
+                        ))}
+                        {!showAllNotes && (
+                            <>
+                                {previewNotes.length > 0 && <MoreDivider />}
+                                <MoreIndicator $compact={Boolean(publicRatingSummary)}>
+                                    <Dot /><Dot /><Dot />
+                                </MoreIndicator>
+                                <MoreText>
+                                    대화가 시작되면 더 많은 질문과 답변을 볼 수 있어요
+                                </MoreText>
+                            </>
+                        )}
+                    </QnABody>
+                </QnACard>
+            )}
 
             {publicRatingSummary && (
                 <RatingSummaryCard>
