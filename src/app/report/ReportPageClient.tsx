@@ -3,6 +3,7 @@
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
+import { toQuizCommentsReturnPath } from "@/features/quiz-comment/lib/quizCommentPaths";
 import { ReportContainer } from "@/features/report";
 import type { ReportSource } from "@/features/report";
 
@@ -22,9 +23,17 @@ function ReportContent() {
   const [quizCommentId] = useState(() =>
     source === "quiz-comment" ? Number(searchParams.get("quizCommentId")) : undefined,
   );
+  const [backAfterCompleteFallback] = useState(() =>
+    source === "quiz-comment" ? toQuizCommentsReturnPath(searchParams.get("returnTo")) : undefined,
+  );
 
   return (
-    <ReportContainer reportedMemberId={reportedMemberId} source={source} quizCommentId={quizCommentId} />
+    <ReportContainer
+      reportedMemberId={reportedMemberId}
+      source={source}
+      quizCommentId={quizCommentId}
+      backAfterCompleteFallback={backAfterCompleteFallback}
+    />
   );
 }
 

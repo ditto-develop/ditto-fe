@@ -6,29 +6,29 @@ import styled from "styled-components";
 
 import { useToast } from "@/context/ToastContext";
 import { CHAT_KEYBOARD_ANIMATION_MS, useChatKeyboardInset } from "@/features/chat/hooks/useChatKeyboardInset";
-import { markQuizCommentSeen } from "@/features/quiz-comment/api/quizCommentApi";
+import { useLoadMoreOnScroll } from "@/features/quiz-comment/hooks/useLoadMoreOnScroll";
+import { useMarkConversationsSeen } from "@/features/quiz-comment/hooks/useMarkConversationsSeen";
 import { useQuizCommentActions } from "@/features/quiz-comment/hooks/useQuizCommentActions";
 import { useQuizCommentMenus } from "@/features/quiz-comment/hooks/useQuizCommentMenus";
-import { useLoadMoreOnScroll } from "@/features/quiz-comment/hooks/useLoadMoreOnScroll";
 import { useQuizComments } from "@/features/quiz-comment/hooks/useQuizComments";
-import { notifyQuizCommentSeen } from "@/features/quiz-comment/lib/newActivitySignal";
+import { useTargetCommentHighlight } from "@/features/quiz-comment/hooks/useTargetCommentHighlight";
+import { quizRecordPath } from "@/features/quiz-comment/lib/quizCommentPaths";
 import { QUIZ_COMMENT_ERROR_CODE } from "@/features/quiz-comment/model/errorCodes";
+import { QUIZ_COMMENT_PLACEHOLDER } from "@/features/quiz-comment/model/placeholders";
 import type { QuizComment } from "@/features/quiz-comment/model/types";
 import { QuizCommentComposer } from "@/features/quiz-comment/ui/QuizCommentComposer";
 import { QuizCommentItem, type QuizCommentItemActions } from "@/features/quiz-comment/ui/QuizCommentItem";
+import { QuizCommentOverlays } from "@/features/quiz-comment/ui/QuizCommentOverlays";
 import { QuizCommentQuestionCard } from "@/features/quiz-comment/ui/QuizCommentQuestionCard";
 import { useQuizRecordDetail } from "@/features/records/hooks/useQuizRecords";
 import { RecordDetailSkeleton, RecordsLoadError } from "@/features/records/ui/RecordsStates";
 import { trackEvent } from "@/shared/lib/analytics";
 import type { QuizCommentEntry } from "@/shared/lib/analytics/events";
-import { goBackOr } from "@/shared/lib/navigation";
+import { goBackFromEntryScreen } from "@/shared/lib/navigation";
 import { EmptyState, TopNavigation } from "@/shared/ui";
 
-/** 알림으로 연 댓글을 강조해 두는 시간. */
-const HIGHLIGHT_MS = 2000;
-
 /** 다시 시도해도 결과가 같은 오류. 다시 시도 버튼을 두지 않는다. */
-const FINAL_ERROR_MESSAGE: Record<string, string> = {
+const NON_RETRYABLE_ERROR_MESSAGE: Record<string, string> = {
   [QUIZ_COMMENT_ERROR_CODE.NOT_OPEN]: "결과가 공개된 뒤에 댓글을 볼 수 있어요.",
   [QUIZ_COMMENT_ERROR_CODE.NOT_PARTICIPANT]: "이 퀴즈를 끝까지 푼 사람만 댓글을 볼 수 있어요.",
 };
@@ -48,37 +48,33 @@ export function QuizCommentsContainer({ quizSetId, quizId, targetCommentId, entr
   const keyboardInset = useChatKeyboardInset();
   const record = useQuizRecordDetail(quizSetId);
   const list = useQuizComments(quizSetId, quizId, targetCommentId);
-  const [replyTo, setReplyTo] = useState<QuizComment | null>(null);
+  const [replyTarget, setReplyTarget] = useState<QuizComment | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
-  const notifyMissingTarget = useCallback(() => showToast("삭제된 댓글이에요", "info"), [showToast]);
-  const highlightedId = useTargetComment(list.targetFound, targetCommentId, notifyMissingTarget);
+  const notifyTargetGone = useCallback(() => showToast(QUIZ_COMMENT_PLACEHOLDER.DELETED, "info"), [showToast]);
+  const highlightedId = useTargetCommentHighlight(list.targetSearch, targetCommentId, notifyTargetGone);
+  // 답글 대상이 지워지거나 차단·가려져 목록에서 정상 댓글이 아니게 되면 답글 모드를 푼다.
+  const replyTo = replyTarget && isReplyable(list.comments, replyTarget.commentId) ? replyTarget : null;
+
+  useMarkConversationsSeen(list.comments);
 
   useEffect(() => {
     trackEvent("quiz_comment_open", { entry });
   }, [entry]);
 
-  // 대화를 열면 그 대화의 새 반응을 본 것으로 남긴다. 내가 참여하지 않은 대화면 서버가 403 을 주는데 무시한다.
-  useEffect(() => {
-    if (targetCommentId === null || !list.loaded) return;
-    markQuizCommentSeen(targetCommentId)
-      .then(notifyQuizCommentSeen)
-      .catch(() => undefined);
-  }, [targetCommentId, list.loaded]);
-
   const onWritten = useCallback((created: QuizComment) => {
-    setReplyTo(null);
+    setReplyTarget(null);
     if (created.parentCommentId === null) scrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
 
-  const { submit, react, reactingId } = useQuizCommentActions({ quizSetId, quizId, list, replyTo, onWritten });
+  const { submit, react, reactingIds } = useQuizCommentActions({ quizSetId, quizId, list, replyTo, onWritten });
   const menus = useQuizCommentMenus({ list });
   const sentinelRef = useLoadMoreOnScroll(list.nextCursor !== null && !list.loadingMore, list.loadMore);
 
   const question = record.data?.answers.find((answer) => answer.quizId === quizId) ?? null;
   const itemActions: QuizCommentItemActions = {
     onReply: (comment) => {
-      setReplyTo(comment);
+      setReplyTarget(comment);
       inputRef.current?.focus();
     },
     onReact: react,
@@ -87,15 +83,12 @@ export function QuizCommentsContainer({ quizSetId, quizId, targetCommentId, entr
 
   return (
     <Page $keyboardInset={keyboardInset}>
-      <TopNavigation label="이야기" onBack={() => goBackOr(router, `/records/${quizSetId}`)} />
+      <TopNavigation label="이야기" onBack={() => goBackFromEntryScreen(router, quizRecordPath(quizSetId))} />
 
       <Scroll ref={scrollRef}>
         {list.loading && !list.loaded && <RecordDetailSkeleton />}
         {!list.loaded && list.errorCode !== null && (
-          <RecordsLoadError
-            message={FINAL_ERROR_MESSAGE[list.errorCode] ?? "댓글을 불러오지 못했어요."}
-            onRetry={FINAL_ERROR_MESSAGE[list.errorCode] ? undefined : list.reload}
-          />
+          <LoadError errorCode={list.errorCode} onRetry={list.reload} />
         )}
 
         {list.loaded && (
@@ -117,7 +110,7 @@ export function QuizCommentsContainer({ quizSetId, quizId, targetCommentId, entr
                   <QuizCommentItem
                     key={comment.commentId}
                     comment={comment}
-                    reacting={reactingId === comment.commentId}
+                    reacting={reactingIds.has(comment.commentId)}
                     highlightedId={highlightedId}
                     {...itemActions}
                   />
@@ -133,44 +126,25 @@ export function QuizCommentsContainer({ quizSetId, quizId, targetCommentId, entr
         <QuizCommentComposer
           inputRef={inputRef}
           replyToNickname={replyTo?.author?.nickname ?? null}
-          onCancelReply={() => setReplyTo(null)}
+          keyboardOpen={keyboardInset > 0}
+          onCancelReply={() => setReplyTarget(null)}
           onSubmit={submit}
         />
       )}
 
-      {menus.overlays}
+      <QuizCommentOverlays menus={menus} />
     </Page>
   );
 }
 
-/**
- * 열 때 받은 댓글을 찾으면 그 자리로 스크롤해 잠깐 강조하고, 못 찾으면(지워졌거나 더 아래 있음) 한 번 알린다.
- * 강조 중인 댓글 id 를 돌려준다.
- */
-function useTargetComment(found: boolean | null, targetCommentId: number | null, onMissing: () => void) {
-  const [highlightedId, setHighlightedId] = useState<number | null>(null);
-  const handled = useRef(false);
+function LoadError({ errorCode, onRetry }: { errorCode: string; onRetry: () => void }) {
+  const nonRetryableMessage = NON_RETRYABLE_ERROR_MESSAGE[errorCode];
+  if (nonRetryableMessage) return <RecordsLoadError message={nonRetryableMessage} />;
+  return <RecordsLoadError message="댓글을 불러오지 못했어요." onRetry={onRetry} />;
+}
 
-  useEffect(() => {
-    if (found === null || targetCommentId === null || handled.current) return;
-    handled.current = true;
-    if (!found) {
-      onMissing();
-      return;
-    }
-    document
-      .querySelector(`[data-comment-id="${targetCommentId}"]`)
-      ?.scrollIntoView({ block: "center" });
-    setHighlightedId(targetCommentId);
-  }, [found, targetCommentId, onMissing]);
-
-  useEffect(() => {
-    if (highlightedId === null) return undefined;
-    const timer = setTimeout(() => setHighlightedId(null), HIGHLIGHT_MS);
-    return () => clearTimeout(timer);
-  }, [highlightedId]);
-
-  return highlightedId;
+function isReplyable(comments: QuizComment[], commentId: number): boolean {
+  return comments.some((comment) => comment.commentId === commentId && comment.status === "NORMAL");
 }
 
 /* 채팅방과 같은 방식으로 iOS 키보드 높이만큼 줄인다(useChatKeyboardInset). */
@@ -181,8 +155,6 @@ const Page = styled.div<{ $keyboardInset: number }>`
   overflow: hidden;
   background-color: var(--color-semantic-background-normal-normal);
   transition: height ${CHAT_KEYBOARD_ANIMATION_MS}ms ease-out;
-  --quiz-comment-composer-bottom-padding: ${({ $keyboardInset }) =>
-    $keyboardInset > 0 ? "var(--space-3)" : "calc(var(--space-3) + env(safe-area-inset-bottom, 0px))"};
 `;
 
 const Scroll = styled.div`

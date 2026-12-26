@@ -1,3 +1,5 @@
+import type { ExternalPublicProfile, IntroNoteAnswer } from "@/features/profile/api/profileApi";
+
 /**
  * 퀴즈 결과 댓글(IMP-4) 서버 계약. 정본은 ditto-server `api/.../quizcomment/dto/*.kt`(#432)와
  * 서버 `docs/domains/quizcomment.md` 다.
@@ -115,26 +117,12 @@ export type MyQuizCommentsResponse = {
 };
 
 /** 기록 탭 점. 확인하지 않은 답글과 공감의 합이다. */
-export type QuizCommentNewActivityCount = {
+export type QuizCommentNewReactionCount = {
   count: number;
 };
 
-/** 댓글 작성자 프로필. 매칭 후보에게 보이는 만큼만 온다. */
+/** 댓글 작성자 프로필. 서버가 공개 프로필·소개 노트 응답을 그대로 쓴다. 매칭 후보에게 보이는 만큼만 온다. */
 export type QuizCommentAuthorProfile = {
-  profile: {
-    userId: number;
-    nickname: string;
-    gender: string | null;
-    age: number | null;
-    introduction: string | null;
-    profileImageUrl: string | null;
-    location: string | null;
-    occupation: string | null;
-    interests: string[] | null;
-    /** 받은 평가 평균. 3건 미만이면 null. */
-    rating: number | null;
-  };
-  introNotes: {
-    answers: Array<{ questionCode?: string; question: string; answer: string }>;
-  };
+  profile: ExternalPublicProfile;
+  introNotes: { answers: IntroNoteAnswer[] };
 };

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatBadgeCount,
   formatMyCommentMeta,
-  formatNewActivity,
+  formatNewRepliesAndReactions,
   replyContextLabel,
 } from "@/features/quiz-comment/lib/myCommentFormat";
 
@@ -27,12 +27,12 @@ describe("replyContextLabel", () => {
   });
 });
 
-describe("formatNewActivity", () => {
+describe("formatNewRepliesAndReactions", () => {
   it("0 인 쪽은 뺀다", () => {
-    expect(formatNewActivity(2, 3)).toBe("새 답글 2 · 새 공감 3");
-    expect(formatNewActivity(0, 3)).toBe("새 공감 3");
-    expect(formatNewActivity(1, 0)).toBe("새 답글 1");
-    expect(formatNewActivity(0, 0)).toBeNull();
+    expect(formatNewRepliesAndReactions(2, 3)).toBe("새 답글 2 · 새 공감 3");
+    expect(formatNewRepliesAndReactions(0, 3)).toBe("새 공감 3");
+    expect(formatNewRepliesAndReactions(1, 0)).toBe("새 답글 1");
+    expect(formatNewRepliesAndReactions(0, 0)).toBeNull();
   });
 });
 

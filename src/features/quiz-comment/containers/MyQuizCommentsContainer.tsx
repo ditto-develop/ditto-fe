@@ -25,6 +25,7 @@ export function MyQuizCommentsContainer() {
 
   const open = (comment: MyQuizComment) => {
     trackEvent("quiz_comment_my_select", { has_new: comment.newReplyCount + comment.newReactionCount > 0 });
+    list.keepNewMarksWhileOpening();
     router.push(
       quizCommentsPath({
         quizSetId: comment.quizSetId,

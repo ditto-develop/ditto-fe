@@ -13,8 +13,11 @@ import {
 import type { QuizComment, QuizCommentReactionCount } from "@/features/quiz-comment/model/types";
 import { describeError, getApiErrorCode } from "@/shared/lib/api/apiError";
 
-/** 알림으로 연 댓글을 찾으려고 더 불러올 최대 페이지 수. 넘으면 못 찾은 것으로 본다. */
+/** 알림으로 연 댓글을 찾으려고 더 불러올 최대 페이지 수. */
 const TARGET_SEARCH_PAGE_LIMIT = 5;
+
+/** 열 때 받은 댓글을 찾은 결과. gone 은 끝까지 받았는데 없을 때(지워졌거나 가려짐), beyondSearch 는 더 아래에 있을 수 있을 때. */
+export type QuizCommentTargetSearch = "found" | "gone" | "beyondSearch";
 
 type QuizCommentsState = {
   comments: QuizComment[];
@@ -30,8 +33,8 @@ export type UseQuizCommentsResult = QuizCommentsState & {
   loadingMore: boolean;
   /** 첫 페이지를 못 받았을 때의 서버 오류 코드. 네트워크 오류는 빈 문자열이다. null 이면 오류 없음. */
   errorCode: string | null;
-  /** 열 때 받은 commentId 를 찾았는가. 아직 찾는 중이거나 대상이 없으면 null. */
-  targetFound: boolean | null;
+  /** 열 때 받은 commentId 를 찾은 결과. 아직 찾는 중이거나 대상이 없으면 null. */
+  targetSearch: QuizCommentTargetSearch | null;
   reload: () => void;
   loadMore: () => void;
   addComment: (created: QuizComment) => void;
@@ -52,7 +55,7 @@ export function useQuizComments(
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [errorCode, setErrorCode] = useState<string | null>(null);
-  const [targetFound, setTargetFound] = useState<boolean | null>(null);
+  const [targetSearch, setTargetSearch] = useState<QuizCommentTargetSearch | null>(null);
   const [version, setVersion] = useState(0);
   const loadingMoreRef = useRef(false);
 
@@ -82,7 +85,7 @@ export function useQuizComments(
       .then((next) => {
         if (cancelled) return;
         setState({ ...next, loaded: true });
-        setTargetFound(targetCommentId === null ? null : containsComment(next.comments, targetCommentId));
+        setTargetSearch(targetCommentId === null ? null : searchResultOf(next, targetCommentId));
       })
       .catch((err: unknown) => {
         if (cancelled) return;
@@ -147,11 +150,19 @@ export function useQuizComments(
     loading,
     loadingMore,
     errorCode,
-    targetFound,
+    targetSearch,
     reload,
     loadMore,
     addComment,
     dropComment,
     setReactions,
   };
+}
+
+function searchResultOf(
+  loaded: Pick<QuizCommentsState, "comments" | "nextCursor">,
+  targetCommentId: number,
+): QuizCommentTargetSearch {
+  if (containsComment(loaded.comments, targetCommentId)) return "found";
+  return loaded.nextCursor === null ? "gone" : "beyondSearch";
 }

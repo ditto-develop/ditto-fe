@@ -8,6 +8,13 @@ describe("containsBlockedCommentContent", () => {
     "2026년 12월 3주차에 풀었어요",
     "오후 3시 10분이 제일 졸려요",
     "1등 하고 싶어요 100%",
+    "난 자고 싶어요",
+    "다시 발표했어요",
+    "정액제가 편해요",
+    "호로록 마셔요",
+    "애자일하게 일해요",
+    "새끼손가락 걸고 약속",
+    "최고 환율이래요",
   ])("평범한 문장은 통과한다: %s", (content) => {
     expect(containsBlockedCommentContent(content)).toBe(false);
   });
@@ -32,7 +39,7 @@ describe("containsBlockedCommentContent", () => {
     },
   );
 
-  it("금칙어를 막는다", () => {
-    expect(containsBlockedCommentContent("시 발")).toBe(true);
+  it.each(["시발", "시 발", "진짜 병신 같아"])("금칙어를 막는다: %s", (content) => {
+    expect(containsBlockedCommentContent(content)).toBe(true);
   });
 });

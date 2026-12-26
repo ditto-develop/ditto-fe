@@ -76,12 +76,20 @@ type UseReportFormResult = {
   submit: () => Promise<ReportResult | null>;
 };
 
-export function useReportForm(
-  reportedMemberId: number,
-  targetNickname: string,
-  source: ReportSource = "profile",
-  quizCommentId?: number,
-): UseReportFormResult {
+type UseReportFormParams = {
+  reportedMemberId: number;
+  targetNickname: string;
+  source?: ReportSource;
+  /** 퀴즈 결과 댓글 신고면 그 댓글 ID. */
+  quizCommentId?: number;
+};
+
+export function useReportForm({
+  reportedMemberId,
+  targetNickname,
+  source = "profile",
+  quizCommentId,
+}: UseReportFormParams): UseReportFormResult {
   const { showToast } = useToast();
   const [reasons, setReasons] = useState<ReportReason[]>([]);
   const [detail, setDetail] = useState("");

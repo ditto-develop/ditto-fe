@@ -4,11 +4,11 @@ import styled from "styled-components";
 
 import {
   formatMyCommentMeta,
-  formatNewActivity,
+  formatNewRepliesAndReactions,
   replyContextLabel,
 } from "@/features/quiz-comment/lib/myCommentFormat";
+import { QUIZ_COMMENT_PLACEHOLDER } from "@/features/quiz-comment/model/placeholders";
 import type { MyQuizComment } from "@/features/quiz-comment/model/types";
-import { QUIZ_COMMENT_PLACEHOLDER } from "@/features/quiz-comment/ui/QuizCommentItem";
 
 type MyQuizCommentCellProps = {
   comment: MyQuizComment;
@@ -16,22 +16,22 @@ type MyQuizCommentCellProps = {
 };
 
 /**
- * 내 댓글 화면 한 칸(기획 QC-07) — 주·질문, 내 답, 내 글, 공감, 최근 답글과 답글 수, 새 반응.
+ * 내 댓글 화면 한 칸(기획 QC-07). 주·질문, 내 답, 내 글, 공감, 최근 답글과 답글 수, 새 반응을 보인다.
  * 답글 칸은 공감이 없고 머리에 '{닉네임}님 댓글에 남긴 답글'을 단다. 지우기는 이 화면에 두지 않는다.
  */
 export function MyQuizCommentCell({ comment, onOpen }: MyQuizCommentCellProps) {
-  const newActivity = formatNewActivity(comment.newReplyCount, comment.newReactionCount);
+  const newMarks = formatNewRepliesAndReactions(comment.newReplyCount, comment.newReactionCount);
   const replyContext = replyContextLabel(comment);
 
   return (
     <Cell type="button" onClick={() => onOpen(comment)} data-testid="my-quiz-comment">
       <TopRow>
         <Meta>{formatMyCommentMeta(comment)}</Meta>
-        {newActivity && (
-          <NewActivity>
+        {newMarks && (
+          <NewMarks>
             <Dot aria-hidden />
-            {newActivity}
-          </NewActivity>
+            {newMarks}
+          </NewMarks>
         )}
       </TopRow>
       <Question>{comment.question}</Question>
@@ -97,7 +97,7 @@ const Meta = styled.span`
   color: var(--color-semantic-label-alternative);
 `;
 
-const NewActivity = styled.span`
+const NewMarks = styled.span`
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;

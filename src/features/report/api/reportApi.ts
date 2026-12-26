@@ -28,9 +28,9 @@ export async function getReportTarget(userId: number): Promise<ReportTarget> {
 export async function getQuizCommentReportTarget(quizCommentId: number): Promise<ReportTarget> {
   const { profile } = await getQuizCommentAuthorProfile(quizCommentId);
   return {
-    userId: profile.userId,
+    userId: Number(profile.userId),
     nickname: profile.nickname,
-    profileImageUrl: toAvatarImageUrl(profile.profileImageUrl),
+    profileImageUrl: toAvatarImageUrl(profile.profileImageUrl) ?? null,
   };
 }
 

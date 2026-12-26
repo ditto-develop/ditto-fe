@@ -7,7 +7,7 @@ import { usePathname } from 'next/navigation';
 import { Caption2 } from '@/shared/ui';
 import { Icon, type IconName } from '@/shared/ui';
 import { useChatUnreadTotal } from '@/features/chat/hooks/useChatUnreadTotal';
-import { useQuizCommentNewActivityCount } from '@/features/quiz-comment/hooks/useQuizCommentNewActivity';
+import { useQuizCommentNewReactionCount } from '@/features/quiz-comment/hooks/useQuizCommentNewReactionCount';
 import { useFeatureFlag } from '@/shared/lib/hooks/useFeatureFlag';
 import { isPathActive } from '@/shared/lib/routePath';
 
@@ -48,7 +48,7 @@ const MainBottomNav = () => {
   const chatUnreadTotal = useChatUnreadTotal();
   // 기록 탭 빨간 점은 퀴즈 결과 댓글의 새 답글·공감뿐이다(기획 QC-06, 2026-12-26 결정).
   const quizCommentEnabled = useFeatureFlag('QUIZ_COMMENT');
-  const newCommentActivity = useQuizCommentNewActivityCount(quizCommentEnabled);
+  const newCommentReactionCount = useQuizCommentNewReactionCount(quizCommentEnabled);
   const items: NavItemConfig[] = NAV_ITEMS;
 
   return (
@@ -59,7 +59,7 @@ const MainBottomNav = () => {
         const isActive = isPathActive(pathname, item.path);
         // 대화방 탭에만 카카오톡식 안읽음 배지를 단다. 다른 탭에는 셀 값이 없다.
         const badgeCount = item.path === "/chat" ? chatUnreadTotal : 0;
-        const showDot = item.path === "/records" && newCommentActivity > 0;
+        const showDot = item.path === "/records" && newCommentReactionCount > 0;
 
         return (
           <NavItem

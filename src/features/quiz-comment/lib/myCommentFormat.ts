@@ -18,7 +18,7 @@ export function replyContextLabel(comment: Pick<MyQuizComment, "parentCommentId"
 }
 
 /** "새 답글 2 · 새 공감 3". 0 인 쪽은 뺀다. 둘 다 0 이면 null. */
-export function formatNewActivity(newReplyCount: number, newReactionCount: number): string | null {
+export function formatNewRepliesAndReactions(newReplyCount: number, newReactionCount: number): string | null {
   const parts = [
     newReplyCount > 0 ? `새 답글 ${newReplyCount}` : null,
     newReactionCount > 0 ? `새 공감 ${newReactionCount}` : null,

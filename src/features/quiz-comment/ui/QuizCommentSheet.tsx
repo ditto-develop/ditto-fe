@@ -14,7 +14,7 @@ type QuizCommentSheetProps = {
 };
 
 /**
- * 댓글 화면의 아래 시트 틀 — 내용 아래에 회색 '닫기' 버튼(시안 ⋯ 메뉴·프로필 시트).
+ * 댓글 화면의 아래 시트 틀. 내용 아래에 회색 '닫기' 버튼을 둔다(시안 ⋯ 메뉴·프로필 시트).
  * 열려 있는 동안만 마운트한다. 배치는 ChatMessageActionSheet 를 따른다.
  */
 export function QuizCommentSheet({ label, onClose, children, testId }: QuizCommentSheetProps) {

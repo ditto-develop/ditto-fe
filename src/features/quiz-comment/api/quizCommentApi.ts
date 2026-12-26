@@ -3,7 +3,7 @@ import type {
   MyQuizCommentsResponse,
   QuizComment,
   QuizCommentAuthorProfile,
-  QuizCommentNewActivityCount,
+  QuizCommentNewReactionCount,
   QuizCommentReactionCount,
   QuizCommentReactionType,
   QuizCommentsResponse,
@@ -11,10 +11,7 @@ import type {
 } from "@/features/quiz-comment/model/types";
 import { externalApiFetch } from "@/shared/lib/api/externalClient";
 
-/*
- * 퀴즈 결과 댓글 API(서버 IMP-4, ditto-server #432). 오류 코드는 `QUIZ_COMMENT_ERROR_CODE`.
- * 결과 공개 전 403(8401), 끝까지 풀지 않은 퀴즈 403(8402).
- */
+/* 퀴즈 결과 댓글 API(서버 IMP-4, ditto-server #432). 오류 코드는 `QUIZ_COMMENT_ERROR_CODE`. */
 
 export const QUIZ_COMMENT_PAGE_SIZE = 20;
 
@@ -36,7 +33,6 @@ export function getQuizComments(
   );
 }
 
-/** 너무 자주 쓰면 8405, 답글에 답글이면 8406, 지워진 댓글에 답글이면 8404. */
 export function createQuizComment(
   quizSetId: number,
   quizId: number,
@@ -72,8 +68,8 @@ export function getMyQuizComments(page: number, size = QUIZ_COMMENT_PAGE_SIZE): 
   return externalApiFetch<MyQuizCommentsResponse>(`/api/v1/users/me/quiz-comments?page=${page}&size=${size}`);
 }
 
-export function getQuizCommentNewActivityCount(): Promise<QuizCommentNewActivityCount> {
-  return externalApiFetch<QuizCommentNewActivityCount>("/api/v1/users/me/quiz-comments/new-reaction-count");
+export function getQuizCommentNewReactionCount(): Promise<QuizCommentNewReactionCount> {
+  return externalApiFetch<QuizCommentNewReactionCount>("/api/v1/users/me/quiz-comments/new-reaction-count");
 }
 
 /** 내 댓글 화면을 떠날 때 부른다. 들어올 때 부르면 새 반응 표시를 보기도 전에 지운다. */
@@ -86,7 +82,3 @@ export function markQuizCommentSeen(commentId: number): Promise<null> {
   return externalApiFetch<null>(`/api/v1/quiz-comments/${commentId}/seen`, { method: "PUT" });
 }
 
-/** 설정 > 차단 목록과 같은 차단이다. 해제는 `unblockUser`. */
-export function blockMember(memberId: number): Promise<null> {
-  return externalApiFetch<null>("/api/v1/users/me/blocks", { method: "POST", body: { memberId } });
-}

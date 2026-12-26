@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { getMyQuizComments, markAllQuizCommentsSeen } from "@/features/quiz-comment/api/quizCommentApi";
-import { notifyQuizCommentSeen } from "@/features/quiz-comment/lib/newActivitySignal";
+import { appendPage } from "@/features/quiz-comment/lib/commentList";
+import { refreshNewReactionCountAfterSeen } from "@/features/quiz-comment/lib/newReactionCountStore";
 import type { MyQuizComment } from "@/features/quiz-comment/model/types";
 import { describeError } from "@/shared/lib/api/apiError";
 
@@ -27,6 +28,7 @@ export function useMyQuizComments() {
   const [version, setVersion] = useState(0);
   const loadingMore = useRef(false);
   const everLoaded = useRef(false);
+  const openingConversation = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -51,15 +53,21 @@ export function useMyQuizComments() {
     };
   }, [version]);
 
-  useEffect(
-    () => () => {
-      if (!everLoaded.current) return;
+  // 정리 함수는 첫 렌더의 state 를 보므로 받은 적이 있는지는 ref 로 본다.
+  useEffect(() => {
+    const markAllSeenOnLeave = () => {
+      if (!everLoaded.current || openingConversation.current) return;
       markAllQuizCommentsSeen()
-        .then(notifyQuizCommentSeen)
-        .catch(() => undefined);
-    },
-    [],
-  );
+        .then(refreshNewReactionCountAfterSeen)
+        .catch((err: unknown) => console.error("[useMyQuizComments] 모두 확인 처리 실패:", describeError(err)));
+    };
+    return markAllSeenOnLeave;
+  }, []);
+
+  /** 칸을 눌러 그 대화로 갈 때 부른다. 뒤로 오면 다른 칸의 새 반응 표시가 남아 있어야 해서 이때는 확인 처리하지 않는다. */
+  const keepNewMarksWhileOpening = useCallback(() => {
+    openingConversation.current = true;
+  }, []);
 
   const loadMore = useCallback(() => {
     if (!state.hasNext || loadingMore.current) return;
@@ -67,15 +75,12 @@ export function useMyQuizComments() {
     const nextPage = state.page + 1;
     getMyQuizComments(nextPage)
       .then((result) =>
-        setState((previous) => {
-          const seen = new Set(previous.comments.map((comment) => comment.commentId));
-          return {
-            comments: [...previous.comments, ...result.comments.filter((comment) => !seen.has(comment.commentId))],
-            page: nextPage,
-            hasNext: result.hasNext,
-            loaded: true,
-          };
-        }),
+        setState((previous) => ({
+          comments: appendPage(previous.comments, result.comments),
+          page: nextPage,
+          hasNext: result.hasNext,
+          loaded: true,
+        })),
       )
       .catch((err: unknown) => console.error("[useMyQuizComments] 다음 페이지 실패:", describeError(err)))
       .finally(() => {
@@ -85,5 +90,5 @@ export function useMyQuizComments() {
 
   const reload = useCallback(() => setVersion((value) => value + 1), []);
 
-  return { ...state, loading, error, loadMore, reload };
+  return { ...state, loading, error, loadMore, reload, keepNewMarksWhileOpening };
 }

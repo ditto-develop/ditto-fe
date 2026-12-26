@@ -6,7 +6,7 @@ import { formatBadgeCount } from "@/features/quiz-comment/lib/myCommentFormat";
 import { Icon } from "@/shared/ui";
 
 type MyQuizCommentsEntryProps = {
-  newActivityCount: number;
+  newReactionCount: number;
   onOpen: () => void;
 };
 
@@ -14,15 +14,15 @@ type MyQuizCommentsEntryProps = {
  * 기록 탭 '내가 남긴 댓글' 줄(기획 QC-06). 새 답글·공감이 있으면 빨간 점과 '새 반응 N'.
  * 시안이 없어 지난 퀴즈 카드(PastRecordCard)와 같은 카드 모양으로 그린다.
  */
-export function MyQuizCommentsEntry({ newActivityCount, onOpen }: MyQuizCommentsEntryProps) {
+export function MyQuizCommentsEntry({ newReactionCount, onOpen }: MyQuizCommentsEntryProps) {
   return (
     <Card type="button" onClick={onOpen} data-testid="my-quiz-comments-entry">
       <Title>내가 남긴 댓글</Title>
       <Trailing>
-        {newActivityCount > 0 && (
-          <NewActivity>
-            <Dot aria-hidden />새 반응 {formatBadgeCount(newActivityCount)}
-          </NewActivity>
+        {newReactionCount > 0 && (
+          <NewReaction>
+            <Dot aria-hidden />새 반응 {formatBadgeCount(newReactionCount)}
+          </NewReaction>
         )}
         <Chevron name="navigation.chevronRight" size={20} />
       </Trailing>
@@ -61,7 +61,7 @@ const Trailing = styled.span`
   gap: var(--space-1);
 `;
 
-const NewActivity = styled.span`
+const NewReaction = styled.span`
   display: inline-flex;
   align-items: center;
   gap: var(--spacing-6px);

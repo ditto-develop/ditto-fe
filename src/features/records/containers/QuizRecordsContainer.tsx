@@ -4,10 +4,8 @@ import { useRouter } from "next/navigation";
 import styled from "styled-components";
 
 import { MainBottomNav } from "@/app/home/MainBottomNav";
-import {
-  useHasMyQuizComments,
-  useQuizCommentNewActivityCount,
-} from "@/features/quiz-comment/hooks/useQuizCommentNewActivity";
+import { useHasMyQuizComments } from "@/features/quiz-comment/hooks/useHasMyQuizComments";
+import { useQuizCommentNewReactionCount } from "@/features/quiz-comment/hooks/useQuizCommentNewReactionCount";
 import { MY_QUIZ_COMMENTS_PATH } from "@/features/quiz-comment/lib/quizCommentPaths";
 import { MyQuizCommentsEntry } from "@/features/quiz-comment/ui/MyQuizCommentsEntry";
 import { useQuizRecords } from "@/features/records/hooks/useQuizRecords";
@@ -32,7 +30,7 @@ export function QuizRecordsContainer() {
   const { data, loading, error, reload } = useQuizRecords();
   const quizCommentEnabled = useFeatureFlag("QUIZ_COMMENT");
   const hasMyComments = useHasMyQuizComments(quizCommentEnabled);
-  const newCommentActivity = useQuizCommentNewActivityCount(quizCommentEnabled);
+  const newCommentReactionCount = useQuizCommentNewReactionCount(quizCommentEnabled);
 
   const openRecord = (quizSetId: number) => router.push(`/records/${quizSetId}`);
 
@@ -62,7 +60,7 @@ export function QuizRecordsContainer() {
             {hasMyComments && (
               <Top>
                 <MyQuizCommentsEntry
-                  newActivityCount={newCommentActivity}
+                  newReactionCount={newCommentReactionCount}
                   onOpen={() => router.push(MY_QUIZ_COMMENTS_PATH)}
                 />
               </Top>

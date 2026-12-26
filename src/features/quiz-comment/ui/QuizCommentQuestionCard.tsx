@@ -9,7 +9,7 @@ type QuizCommentQuestionCardProps = {
   question: QuizHistoryAnswer;
 };
 
-/** 댓글 화면 맨 위 — 질문과 선택지 비율, 내 답 강조(기획 QC-02). 막대는 결과 화면과 같다. */
+/** 댓글 화면 맨 위의 질문과 선택지 비율, 내 답 강조(기획 QC-02). 막대는 결과 화면과 같다. */
 export function QuizCommentQuestionCard({ question }: QuizCommentQuestionCardProps) {
   return (
     <Card data-testid="quiz-comment-question">

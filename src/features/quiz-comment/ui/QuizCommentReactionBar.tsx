@@ -13,12 +13,13 @@ type QuizCommentReactionBarProps = {
   reactions: QuizCommentReactionCount[];
   /** 서버 응답을 기다리는 동안 다시 누르지 못하게 한다. */
   pending: boolean;
-  onToggle: (type: QuizCommentReactionType, reacted: boolean) => void;
+  /** turnOn 이 true 면 켜고 false 면 끈다. */
+  onToggle: (type: QuizCommentReactionType, turnOn: boolean) => void;
   onReply: () => void;
 };
 
 /**
- * 첫 댓글 아래 줄 — 눌린 공감 칩, 공감 고르기 버튼, '답글 달기'. 칩을 누르면 내 공감을 켜고 끈다.
+ * 첫 댓글 아래 줄. 받은 공감 칩, 공감 고르기 버튼, '답글 달기'를 둔다. 칩을 누르면 내 공감을 켜고 끈다.
  * 공감 고르기는 4종을 작은 메뉴로 띄운다(기획 QC-02, 시안 '이야기').
  */
 export function QuizCommentReactionBar({ reactions, pending, onToggle, onReply }: QuizCommentReactionBarProps) {

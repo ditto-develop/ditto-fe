@@ -6,17 +6,27 @@ import { useToast } from "@/context/ToastContext";
 import { createQuizComment, setQuizCommentReaction } from "@/features/quiz-comment/api/quizCommentApi";
 import type { UseQuizCommentsResult } from "@/features/quiz-comment/hooks/useQuizComments";
 import { QUIZ_COMMENT_ERROR_CODE } from "@/features/quiz-comment/model/errorCodes";
+import { QUIZ_COMMENT_PLACEHOLDER } from "@/features/quiz-comment/model/placeholders";
 import type { QuizComment, QuizCommentReactionType } from "@/features/quiz-comment/model/types";
 import { trackEvent } from "@/shared/lib/analytics";
 import { describeError, getApiErrorCode } from "@/shared/lib/api/apiError";
 
 /** 서버 오류 코드 → 토스트 문구. 없는 코드는 호출부의 기본 문구를 쓴다. */
 const ERROR_MESSAGE: Record<string, string> = {
+  [QUIZ_COMMENT_ERROR_CODE.NOT_OPEN]: "결과가 공개된 뒤에 남길 수 있어요",
+  [QUIZ_COMMENT_ERROR_CODE.NOT_PARTICIPANT]: "이 퀴즈를 끝까지 푼 사람만 남길 수 있어요",
   [QUIZ_COMMENT_ERROR_CODE.TOO_FREQUENT]: "조금 뒤에 다시 남겨주세요",
-  [QUIZ_COMMENT_ERROR_CODE.NOT_SHOWN]: "삭제된 댓글이에요",
-  [QUIZ_COMMENT_ERROR_CODE.NOT_FOUND]: "삭제된 댓글이에요",
-  [QUIZ_COMMENT_ERROR_CODE.UNAVAILABLE]: "볼 수 없는 댓글이에요",
+  [QUIZ_COMMENT_ERROR_CODE.NOT_SHOWN]: QUIZ_COMMENT_PLACEHOLDER.DELETED,
+  [QUIZ_COMMENT_ERROR_CODE.NOT_FOUND]: QUIZ_COMMENT_PLACEHOLDER.DELETED,
+  [QUIZ_COMMENT_ERROR_CODE.UNAVAILABLE]: QUIZ_COMMENT_PLACEHOLDER.UNAVAILABLE,
 };
+
+/** 답글을 달던 댓글이 그사이 사라졌다는 오류. 목록을 새로 받아 답글 대상도 풀리게 한다. */
+const TARGET_GONE_CODES = new Set<string>([
+  QUIZ_COMMENT_ERROR_CODE.NOT_SHOWN,
+  QUIZ_COMMENT_ERROR_CODE.NOT_FOUND,
+  QUIZ_COMMENT_ERROR_CODE.UNAVAILABLE,
+]);
 
 type PendingWrite = { content: string; parentCommentId: number | null; requestId: string };
 
@@ -36,7 +46,7 @@ type QuizCommentActionsParams = {
 export function useQuizCommentActions({ quizSetId, quizId, list, replyTo, onWritten }: QuizCommentActionsParams) {
   const { showToast } = useToast();
   const pendingWrite = useRef<PendingWrite | null>(null);
-  const [reactingId, setReactingId] = useState<number | null>(null);
+  const [reactingIds, setReactingIds] = useState<ReadonlySet<number>>(new Set());
   const { addComment, setReactions, reload } = list;
 
   const submit = useCallback(
@@ -64,32 +74,38 @@ export function useQuizCommentActions({ quizSetId, quizId, list, replyTo, onWrit
         console.error("[useQuizCommentActions] 댓글 쓰기 실패:", describeError(err));
         const code = getApiErrorCode(err);
         showToast(ERROR_MESSAGE[code] ?? "댓글을 남기지 못했어요. 다시 시도해 주세요.", "error");
-        // 답글을 달던 댓글이 그사이 지워졌으면 목록을 새로 받는다. 입력은 남긴다.
-        if (code === QUIZ_COMMENT_ERROR_CODE.NOT_SHOWN || code === QUIZ_COMMENT_ERROR_CODE.NOT_FOUND) reload();
+        // 입력은 남긴다. 사라진 댓글에 답글을 달던 중이면 목록을 새로 받는다(답글 대상은 화면에서 풀린다).
+        if (TARGET_GONE_CODES.has(code)) reload();
         return false;
       }
     },
     [quizSetId, quizId, replyTo, addComment, onWritten, reload, showToast],
   );
 
+  // 공감은 댓글마다 응답을 기다린다. 기다리는 댓글은 다시 누를 수 없어 켜기·끄기 요청이 섞이지 않는다.
   const react = useCallback(
-    async (comment: QuizComment, type: QuizCommentReactionType, reacted: boolean) => {
-      setReactingId(comment.commentId);
+    async (comment: QuizComment, type: QuizCommentReactionType, turnOn: boolean) => {
+      const { commentId } = comment;
+      setReactingIds((ids) => new Set(ids).add(commentId));
       try {
-        const reactions = await setQuizCommentReaction(comment.commentId, type, reacted);
-        setReactions(comment.commentId, reactions);
-        trackEvent("quiz_comment_react", { reaction: type, on: reacted });
+        const reactions = await setQuizCommentReaction(commentId, type, turnOn);
+        setReactions(commentId, reactions);
+        trackEvent("quiz_comment_react", { reaction: type, on: turnOn });
       } catch (err: unknown) {
         console.error("[useQuizCommentActions] 공감 실패:", describeError(err));
         showToast(ERROR_MESSAGE[getApiErrorCode(err)] ?? "공감을 남기지 못했어요.", "error");
       } finally {
-        setReactingId(null);
+        setReactingIds((ids) => {
+          const next = new Set(ids);
+          next.delete(commentId);
+          return next;
+        });
       }
     },
     [setReactions, showToast],
   );
 
-  return { submit, react, reactingId };
+  return { submit, react, reactingIds };
 }
 
 /** 서버 한도 64자 안. randomUUID 가 없는 옛 웹뷰는 시각과 난수로 만든다. */

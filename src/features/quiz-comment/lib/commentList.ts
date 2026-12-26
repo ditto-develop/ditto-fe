@@ -46,10 +46,10 @@ export function replaceReactions(
   return comments.map((comment) => (comment.commentId === commentId ? { ...comment, reactions } : comment));
 }
 
-/** 서버 페이지를 이어 붙인다. 새로 쓴 댓글 때문에 다음 페이지에 이미 보인 댓글이 다시 올 수 있어 거른다. */
-export function appendPage(comments: QuizComment[], page: QuizComment[]): QuizComment[] {
-  const seen = new Set(comments.map((comment) => comment.commentId));
-  return [...comments, ...page.filter((comment) => !seen.has(comment.commentId))];
+/** 서버 페이지를 이어 붙인다. 그사이 새 댓글·새 반응으로 순서가 밀려 이미 받은 칸이 다시 올 수 있어 거른다. */
+export function appendPage<T extends { commentId: number }>(comments: T[], page: T[]): T[] {
+  const loadedIds = new Set(comments.map((comment) => comment.commentId));
+  return [...comments, ...page.filter((comment) => !loadedIds.has(comment.commentId))];
 }
 
 function toDeleted(comment: QuizComment): QuizComment {

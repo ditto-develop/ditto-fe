@@ -15,6 +15,8 @@ type QuizCommentComposerProps = {
   inputRef: RefObject<HTMLInputElement | null>;
   /** 답글을 다는 중이면 그 댓글 작성자 닉네임. */
   replyToNickname: string | null;
+  /** 키보드가 열려 있으면 아래 안전 영역 여백을 뺀다. */
+  keyboardOpen: boolean;
   onCancelReply: () => void;
   /** true 를 돌려주면 입력을 비운다. 실패하면 입력을 그대로 둔다(기획 엣지 케이스). */
   onSubmit: (content: string) => Promise<boolean>;
@@ -24,7 +26,13 @@ type QuizCommentComposerProps = {
  * 댓글 화면 하단 입력창(기획 QC-02). 한 줄, 줄바꿈 없이 100자까지.
  * 걸러야 할 내용이면 보내지 않고 입력을 둔 채 위 안내 줄을 경고로 바꾼다.
  */
-export function QuizCommentComposer({ inputRef, replyToNickname, onCancelReply, onSubmit }: QuizCommentComposerProps) {
+export function QuizCommentComposer({
+  inputRef,
+  replyToNickname,
+  keyboardOpen,
+  onCancelReply,
+  onSubmit,
+}: QuizCommentComposerProps) {
   const [value, setValue] = useState("");
   const [blocked, setBlocked] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -45,33 +53,21 @@ export function QuizCommentComposer({ inputRef, replyToNickname, onCancelReply, 
   };
 
   return (
-    <Form onSubmit={handleSubmit} data-testid="quiz-comment-composer">
+    <Form onSubmit={handleSubmit} $keyboardOpen={keyboardOpen} data-testid="quiz-comment-composer">
       <HintRow>
-        {blocked ? (
-          <Warning role="alert">{BLOCKED_HINT}</Warning>
-        ) : replyToNickname ? (
-          <>
-            <Hint>{replyToNickname}님에게 답글</Hint>
-            <CancelButton type="button" onMouseDown={(event) => event.preventDefault()} onClick={onCancelReply}>
-              취소
-            </CancelButton>
-          </>
-        ) : (
-          <Hint>{DEFAULT_HINT}</Hint>
-        )}
+        <ComposerHint blocked={blocked} replyToNickname={replyToNickname} onCancelReply={onCancelReply} />
       </HintRow>
       <Field>
         <Input
           ref={inputRef}
+          // useChatKeyboardInset 이 이 표식으로 입력창 포커스를 보고 키보드 높이를 잰다.
           data-chat-composer=""
           value={value}
           onChange={(event) => {
-            // 붙여 넣은 줄바꿈은 공백으로 바꾼다. 댓글은 한 줄이다.
-            setValue(event.target.value.replace(/[\r\n]+/g, " "));
+            setValue(toCommentInput(event.target.value));
             setBlocked(false);
           }}
           placeholder={replyToNickname ? "답글을 남겨보세요" : "왜 이 답을 골랐어요?"}
-          maxLength={QUIZ_COMMENT_MAX_LENGTH}
           enterKeyHint="send"
           aria-label={replyToNickname ? "답글 입력" : "댓글 입력"}
         />
@@ -84,11 +80,40 @@ export function QuizCommentComposer({ inputRef, replyToNickname, onCancelReply, 
   );
 }
 
-const Form = styled.form`
+type ComposerHintProps = Pick<QuizCommentComposerProps, "replyToNickname" | "onCancelReply"> & { blocked: boolean };
+
+function ComposerHint({ blocked, replyToNickname, onCancelReply }: ComposerHintProps) {
+  if (blocked) return <Warning role="alert">{BLOCKED_HINT}</Warning>;
+  if (!replyToNickname) return <Hint>{DEFAULT_HINT}</Hint>;
+  return (
+    <>
+      <Hint>{replyToNickname}님에게 답글</Hint>
+      <CancelButton type="button" onMouseDown={(event) => event.preventDefault()} onClick={onCancelReply}>
+        취소
+      </CancelButton>
+    </>
+  );
+}
+
+/**
+ * 한 줄로 만들고 100자에서 자른다. 붙여 넣은 줄바꿈은 공백이 된다.
+ * 서버처럼 코드 포인트로 센다(input maxLength 는 이모지를 2자로 세서 쓰지 않는다).
+ */
+function toCommentInput(raw: string): string {
+  const singleLine = raw.replace(/[\r\n]+/g, " ");
+  const codePoints = Array.from(singleLine);
+  return codePoints.length > QUIZ_COMMENT_MAX_LENGTH
+    ? codePoints.slice(0, QUIZ_COMMENT_MAX_LENGTH).join("")
+    : singleLine;
+}
+
+const Form = styled.form<{ $keyboardOpen: boolean }>`
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-4) var(--quiz-comment-composer-bottom-padding, var(--space-4));
+  padding: var(--space-3) var(--space-4)
+    ${({ $keyboardOpen }) =>
+      $keyboardOpen ? "var(--space-3)" : "calc(var(--space-3) + env(safe-area-inset-bottom, 0px))"};
   border-top: 1px solid var(--color-semantic-line-normal-alternative);
   background-color: var(--color-semantic-background-normal-normal);
 `;

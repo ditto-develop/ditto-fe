@@ -2,27 +2,15 @@
 
 import styled, { css } from "styled-components";
 
-import type {
-  QuizComment,
-  QuizCommentDisplayStatus,
-  QuizCommentReactionType,
-} from "@/features/quiz-comment/model/types";
+import { QUIZ_COMMENT_PLACEHOLDER } from "@/features/quiz-comment/model/placeholders";
+import type { QuizComment, QuizCommentReactionType } from "@/features/quiz-comment/model/types";
 import { QuizCommentReactionBar } from "@/features/quiz-comment/ui/QuizCommentReactionBar";
-import { toAvatarImageUrl } from "@/shared/lib/avatar";
+import { DEFAULT_AVATAR_URL, toAvatarImageUrl } from "@/shared/lib/avatar";
 import { Icon } from "@/shared/ui";
-
-const DEFAULT_AVATAR = "/assets/avatar/m1.webp";
-
-/** NORMAL 이 아닌 댓글 자리에 쓰는 문구(서버 `QuizCommentDisplayStatus`). */
-export const QUIZ_COMMENT_PLACEHOLDER: Record<Exclude<QuizCommentDisplayStatus, "NORMAL">, string> = {
-  DELETED: "삭제된 댓글이에요",
-  HIDDEN: "운영 정책에 따라 가려진 댓글이에요",
-  UNAVAILABLE: "볼 수 없는 댓글이에요",
-};
 
 export type QuizCommentItemActions = {
   onReply: (comment: QuizComment) => void;
-  onReact: (comment: QuizComment, type: QuizCommentReactionType, reacted: boolean) => void;
+  onReact: (comment: QuizComment, type: QuizCommentReactionType, turnOn: boolean) => void;
   /** ⋯ 메뉴. 없으면 버튼을 그리지 않는다. */
   onMenu?: (comment: QuizComment) => void;
   /** 아바타·닉네임을 눌렀을 때. 없으면 누를 수 없다. */
@@ -48,7 +36,7 @@ export function QuizCommentItem({ comment, reacting, highlightedId, ...actions }
           <QuizCommentReactionBar
             reactions={comment.reactions}
             pending={reacting}
-            onToggle={(type, reacted) => actions.onReact(comment, type, reacted)}
+            onToggle={(type, turnOn) => actions.onReact(comment, type, turnOn)}
             onReply={() => actions.onReply(comment)}
           />
         </Indented>
@@ -83,9 +71,11 @@ function CommentBody({ comment, highlighted, actions, compact = false }: Comment
   const { author } = comment;
 
   if (comment.status !== "NORMAL" || !author) {
+    // 서버는 NORMAL 이면 작성자를 늘 준다. 작성자 없는 NORMAL 은 탈퇴처럼 지워진 것으로 본다.
+    const placeholderStatus = comment.status === "NORMAL" ? "DELETED" : comment.status;
     return (
       <Body data-comment-id={comment.commentId} $highlighted={highlighted}>
-        <Placeholder>{QUIZ_COMMENT_PLACEHOLDER[comment.status === "NORMAL" ? "DELETED" : comment.status]}</Placeholder>
+        <Placeholder>{QUIZ_COMMENT_PLACEHOLDER[placeholderStatus]}</Placeholder>
       </Body>
     );
   }
@@ -97,7 +87,7 @@ function CommentBody({ comment, highlighted, actions, compact = false }: Comment
       <Header>
         <AuthorButton type="button" onClick={openAuthor} disabled={!openAuthor} aria-label={`${author.nickname} 프로필`}>
           <AvatarImage
-            src={toAvatarImageUrl(author.profileImageUrl) ?? DEFAULT_AVATAR}
+            src={toAvatarImageUrl(author.profileImageUrl) ?? DEFAULT_AVATAR_URL}
             alt=""
             $compact={compact}
           />
