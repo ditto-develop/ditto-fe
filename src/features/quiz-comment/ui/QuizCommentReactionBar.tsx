@@ -4,6 +4,7 @@ import { useState } from "react";
 import styled from "styled-components";
 
 import { QUIZ_COMMENT_REACTIONS } from "@/features/quiz-comment/model/reactions";
+import { minimumHitArea } from "@/features/quiz-comment/ui/hitArea";
 import type {
   QuizCommentReactionCount,
   QuizCommentReactionType,
@@ -111,6 +112,8 @@ const Bar = styled.div`
 `;
 
 const Chip = styled.button<{ $mine: boolean }>`
+  ${minimumHitArea}
+
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
@@ -136,6 +139,8 @@ const PickerAnchor = styled.div`
 `;
 
 const AddButton = styled.button`
+  ${minimumHitArea}
+
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -165,7 +170,8 @@ const Picker = styled.div`
   border: 1px solid var(--color-semantic-line-normal-normal);
   border-radius: var(--space-3);
   background-color: var(--color-semantic-background-elevated-normal);
-  box-shadow: var(--style-semantic-shadow-normal);
+  /* 아래 답글 카드와 섞이지 않게 떠 보이는 그림자를 쓴다. */
+  box-shadow: var(--style-semantic-shadow-strong);
 `;
 
 const PickerItem = styled.button<{ $mine: boolean }>`
@@ -194,6 +200,8 @@ const PickerEmoji = styled.span`
 `;
 
 const ReplyButton = styled.button`
+  ${minimumHitArea}
+
   margin-left: var(--space-2);
   padding: 0;
   border: none;

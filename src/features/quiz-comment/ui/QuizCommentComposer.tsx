@@ -4,6 +4,7 @@ import { type FormEvent, type RefObject, useState } from "react";
 import styled from "styled-components";
 
 import { containsBlockedCommentContent } from "@/features/quiz-comment/lib/commentFilter";
+import { minimumHitArea } from "@/features/quiz-comment/ui/hitArea";
 
 /** 서버 `QuizComment` 내용 한도와 같다(기획 1~100자). */
 export const QUIZ_COMMENT_MAX_LENGTH = 100;
@@ -138,6 +139,8 @@ const Warning = styled(Hint)`
 `;
 
 const CancelButton = styled.button`
+  ${minimumHitArea}
+
   padding: 0;
   border: none;
   background: none;

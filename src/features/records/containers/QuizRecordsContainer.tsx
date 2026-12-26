@@ -58,12 +58,12 @@ export function QuizRecordsContainer() {
           <>
             {/* 퀴즈 결과 댓글(기획 QC-06). 내가 남긴 댓글이 있을 때만 이번 주 카드 위에 둔다. */}
             {hasMyComments && (
-              <Top>
+              <EntrySlot>
                 <MyQuizCommentsEntry
                   newReactionCount={newCommentReactionCount}
                   onOpen={() => router.push(MY_QUIZ_COMMENTS_PATH)}
                 />
-              </Top>
+              </EntrySlot>
             )}
 
             {/* 비어 있는 Top 도 Body 의 gap 을 먹어 지난 퀴즈가 내려간다 — 카드가 있을 때만 둔다. */}
@@ -150,6 +150,12 @@ const Body = styled.main`
   margin: 0 auto;
   padding: var(--space-1) 0 calc(72px + env(safe-area-inset-bottom, 0px));
   box-sizing: border-box;
+`;
+
+/* 이번 주 카드의 수첩 구멍이 카드 위로 튀어나와 있어 그만큼 더 띄운다. */
+const EntrySlot = styled.div`
+  padding: 0 var(--space-4);
+  margin-bottom: var(--space-2);
 `;
 
 const Top = styled.div`

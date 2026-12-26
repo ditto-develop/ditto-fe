@@ -90,7 +90,7 @@ const Body = styled.div`
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--space-5) var(--space-5) 0;
+  padding: var(--space-5);
 `;
 
 const Footer = styled.div`

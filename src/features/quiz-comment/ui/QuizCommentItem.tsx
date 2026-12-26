@@ -5,6 +5,7 @@ import styled, { css } from "styled-components";
 import { QUIZ_COMMENT_PLACEHOLDER } from "@/features/quiz-comment/model/placeholders";
 import type { QuizComment, QuizCommentReactionType } from "@/features/quiz-comment/model/types";
 import { QuizCommentReactionBar } from "@/features/quiz-comment/ui/QuizCommentReactionBar";
+import { minimumHitArea } from "@/features/quiz-comment/ui/hitArea";
 import { DEFAULT_AVATAR_URL, toAvatarImageUrl } from "@/shared/lib/avatar";
 import { Icon } from "@/shared/ui";
 
@@ -122,6 +123,9 @@ const Body = styled.div<{ $highlighted: boolean }>`
   ${({ $highlighted }) =>
     $highlighted &&
     css`
+      /* 자리는 그대로 두고 강조 색 안쪽에 여백만 준다. */
+      margin: calc(-1 * var(--space-2));
+      padding: var(--space-2);
       background-color: var(--color-semantic-inverse-primary);
     `}
 `;
@@ -186,6 +190,8 @@ const ChoiceChip = styled.span`
 `;
 
 const MenuButton = styled.button`
+  ${minimumHitArea}
+
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -213,8 +219,10 @@ const Indented = styled.div`
   padding-left: calc(var(--space-6) + var(--space-2));
 `;
 
+/* 답글이 달려 자리만 남은 댓글. 다른 댓글 본문처럼 아바타 오른쪽 선에 맞춘다. */
 const Placeholder = styled.p`
   margin: 0;
+  padding-left: calc(var(--space-6) + var(--space-2));
   font-size: var(--typography-body-2-normal-font-size);
   line-height: var(--typography-body-2-normal-line-height);
   letter-spacing: var(--typography-body-2-normal-letter-spacing);

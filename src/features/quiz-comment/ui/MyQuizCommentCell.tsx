@@ -80,6 +80,10 @@ const Cell = styled.button`
   text-align: left;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+
+  &:active {
+    background-color: var(--color-semantic-fill-normal);
+  }
 `;
 
 const TopRow = styled.span`

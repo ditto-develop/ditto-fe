@@ -29,7 +29,8 @@ const Card = styled.section`
   gap: var(--space-3);
   padding: var(--space-4);
   border-radius: var(--space-3);
-  background-color: var(--color-semantic-background-normal-alternative);
+  /* 막대의 안 고른 쪽 색(normal-alternative)과 겹치지 않게 결과 화면 카드와 같은 색을 쓴다. */
+  background-color: var(--color-semantic-background-elevated-alternative);
 `;
 
 const Question = styled.h2`

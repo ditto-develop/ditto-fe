@@ -3,6 +3,7 @@
 import styled from "styled-components";
 
 import type { QuizCommentSummary } from "@/features/quiz-comment/model/types";
+import { minimumHitArea } from "@/features/quiz-comment/ui/hitArea";
 
 type QuizCommentSummaryLineProps = {
   /** 이 문항에 아직 아무도 쓰지 않았으면 서버가 줄을 주지 않는다. */
@@ -70,6 +71,8 @@ const Reactions = styled(Muted)`
 `;
 
 const LinkButton = styled.button`
+  ${minimumHitArea}
+
   flex-shrink: 0;
   padding: 0;
   border: none;
