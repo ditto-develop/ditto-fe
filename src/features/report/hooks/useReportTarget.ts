@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { getReportTarget } from "@/features/report/api/reportApi";
+import { getQuizCommentReportTarget, getReportTarget } from "@/features/report/api/reportApi";
 import type { ReportTarget } from "@/features/report/model/types";
 
 type UseReportTargetResult = {
@@ -11,7 +11,11 @@ type UseReportTargetResult = {
   error: boolean;
 };
 
-export function useReportTarget(userId: number): UseReportTargetResult {
+/**
+ * 신고 대상 표시. 댓글 신고는 매칭 후보가 아닌 사람이 대부분이라 `/users/{id}/profile`(후보·성사만 열림)이
+ * 403 이다. 그래서 댓글 작성자 프로필로 가져온다.
+ */
+export function useReportTarget(userId: number, quizCommentId?: number): UseReportTargetResult {
   const [target, setTarget] = useState<ReportTarget | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -28,7 +32,9 @@ export function useReportTarget(userId: number): UseReportTargetResult {
     setLoading(true);
     setError(false);
 
-    getReportTarget(userId)
+    const load =
+      quizCommentId !== undefined ? getQuizCommentReportTarget(quizCommentId) : getReportTarget(userId);
+    load
       .then((data) => {
         if (active) setTarget(data);
       })
@@ -42,7 +48,7 @@ export function useReportTarget(userId: number): UseReportTargetResult {
     return () => {
       active = false;
     };
-  }, [userId]);
+  }, [userId, quizCommentId]);
 
   return { target, loading, error };
 }

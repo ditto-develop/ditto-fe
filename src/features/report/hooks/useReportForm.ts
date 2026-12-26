@@ -15,6 +15,7 @@ import type {
   ReportResult,
   ReportSource,
 } from "@/features/report/model/types";
+import { QUIZ_COMMENT_ERROR_CODE } from "@/features/quiz-comment/model/errorCodes";
 import { API_ERROR_CODE, getApiErrorCode } from "@/shared/lib/api/apiError";
 import { useToast } from "@/context/ToastContext";
 import { useImageAttachments } from "@/shared/hooks/useImageAttachments";
@@ -29,6 +30,8 @@ const MESSAGE = {
   invalidRequest: "입력값을 다시 확인해 주세요.",
   selfReport: "본인은 신고할 수 없어요.",
   alreadyReported: "이미 신고한 사용자입니다.",
+  alreadyReportedComment: "이미 신고한 댓글이에요.",
+  commentGone: "삭제됐거나 가려진 댓글이에요.",
   submitFailed: "신고를 접수하지 못했어요. 잠시 후 다시 시도해 주세요.",
 } as const;
 
@@ -41,6 +44,11 @@ function toSubmitMessage(error: unknown): string {
       return MESSAGE.selfReport;
     case API_ERROR_CODE.REPORT_DUPLICATE:
       return MESSAGE.alreadyReported;
+    case QUIZ_COMMENT_ERROR_CODE.ALREADY_REPORTED:
+      return MESSAGE.alreadyReportedComment;
+    case QUIZ_COMMENT_ERROR_CODE.NOT_SHOWN:
+    case QUIZ_COMMENT_ERROR_CODE.NOT_FOUND:
+      return MESSAGE.commentGone;
     case API_ERROR_CODE.REPORT_DETAIL_REQUIRED:
       return MESSAGE.detailRequired;
     case API_ERROR_CODE.REPORT_TOO_MANY_IMAGES:
@@ -72,6 +80,7 @@ export function useReportForm(
   reportedMemberId: number,
   targetNickname: string,
   source: ReportSource = "profile",
+  quizCommentId?: number,
 ): UseReportFormResult {
   const { showToast } = useToast();
   const [reasons, setReasons] = useState<ReportReason[]>([]);
@@ -138,6 +147,7 @@ export function useReportForm(
         imageKeys,
         // 신고하면 항상 차단한다(2026-09-27 정책). 서버가 접수와 함께 차단까지 처리한다.
         block: true,
+        ...(quizCommentId !== undefined ? { quizCommentId } : {}),
       });
 
       return { reportId: id, targetNickname };
@@ -157,6 +167,7 @@ export function useReportForm(
     source,
     submitting,
     targetNickname,
+    quizCommentId,
   ]);
 
   return {

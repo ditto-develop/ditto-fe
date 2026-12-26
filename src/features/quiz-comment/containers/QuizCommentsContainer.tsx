@@ -8,6 +8,7 @@ import { useToast } from "@/context/ToastContext";
 import { CHAT_KEYBOARD_ANIMATION_MS, useChatKeyboardInset } from "@/features/chat/hooks/useChatKeyboardInset";
 import { markQuizCommentSeen } from "@/features/quiz-comment/api/quizCommentApi";
 import { useQuizCommentActions } from "@/features/quiz-comment/hooks/useQuizCommentActions";
+import { useQuizCommentMenus } from "@/features/quiz-comment/hooks/useQuizCommentMenus";
 import { useQuizComments } from "@/features/quiz-comment/hooks/useQuizComments";
 import { QUIZ_COMMENT_ERROR_CODE } from "@/features/quiz-comment/model/errorCodes";
 import type { QuizComment } from "@/features/quiz-comment/model/types";
@@ -67,6 +68,7 @@ export function QuizCommentsContainer({ quizSetId, quizId, targetCommentId, entr
   }, []);
 
   const { submit, react, reactingId } = useQuizCommentActions({ quizSetId, quizId, list, replyTo, onWritten });
+  const menus = useQuizCommentMenus({ list });
   const sentinelRef = useLoadMoreOnScroll(list.nextCursor !== null && !list.loadingMore, list.loadMore);
 
   const question = record.data?.answers.find((answer) => answer.quizId === quizId) ?? null;
@@ -76,6 +78,7 @@ export function QuizCommentsContainer({ quizSetId, quizId, targetCommentId, entr
       inputRef.current?.focus();
     },
     onReact: react,
+    ...menus.actions,
   };
 
   return (
@@ -130,6 +133,8 @@ export function QuizCommentsContainer({ quizSetId, quizId, targetCommentId, entr
           onSubmit={submit}
         />
       )}
+
+      {menus.overlays}
     </Page>
   );
 }
