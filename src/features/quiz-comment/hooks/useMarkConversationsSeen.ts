@@ -21,9 +21,15 @@ export function useMarkConversationsSeen(comments: QuizComment[]): void {
     if (rootIds.length === 0) return;
     rootIds.forEach((rootId) => markedRootIds.current.add(rootId));
 
-    Promise.all(rootIds.map((rootId) => markQuizCommentSeen(rootId)))
-      .then(refreshNewReactionCountAfterSeen)
-      .catch((err: unknown) => console.error("[useMarkConversationsSeen] 확인 처리 실패:", describeError(err)));
+    // 하나가 실패해도 나머지는 반영됐으니 숫자는 다시 읽는다.
+    Promise.allSettled(rootIds.map((rootId) => markQuizCommentSeen(rootId))).then((results) => {
+      results.forEach((result, index) => {
+        if (result.status === "rejected") {
+          console.error(`[useMarkConversationsSeen] 확인 처리 실패 rootId=${rootIds[index]}:`, describeError(result.reason));
+        }
+      });
+      refreshNewReactionCountAfterSeen();
+    });
   }, [comments]);
 }
 

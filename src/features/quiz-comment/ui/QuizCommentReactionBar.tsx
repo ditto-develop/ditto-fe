@@ -171,7 +171,7 @@ const Picker = styled.div`
   border-radius: var(--space-3);
   background-color: var(--color-semantic-background-elevated-normal);
   /* 아래 답글 카드와 섞이지 않게 떠 보이는 그림자를 쓴다. */
-  box-shadow: var(--style-semantic-shadow-strong);
+  box-shadow: var(--style-semantic-shadow-heavy);
 `;
 
 const PickerItem = styled.button<{ $mine: boolean }>`

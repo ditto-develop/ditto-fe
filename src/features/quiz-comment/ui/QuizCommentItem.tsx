@@ -46,13 +46,12 @@ export function QuizCommentItem({ comment, reacting, highlightedId, ...actions }
       {comment.replies.length > 0 && (
         <Replies>
           {comment.replies.map((reply) => (
-            <ReplyCard key={reply.commentId} data-testid="quiz-comment-reply">
-              <CommentBody
-                comment={reply}
-                highlighted={highlightedId === reply.commentId}
-                actions={actions}
-                compact
-              />
+            <ReplyCard
+              key={reply.commentId}
+              data-testid="quiz-comment-reply"
+              $highlighted={highlightedId === reply.commentId}
+            >
+              <CommentBody comment={reply} highlighted={false} actions={actions} compact />
             </ReplyCard>
           ))}
         </Replies>
@@ -76,7 +75,7 @@ function CommentBody({ comment, highlighted, actions, compact = false }: Comment
     const placeholderStatus = comment.status === "NORMAL" ? "DELETED" : comment.status;
     return (
       <Body data-comment-id={comment.commentId} $highlighted={highlighted}>
-        <Placeholder>{QUIZ_COMMENT_PLACEHOLDER[placeholderStatus]}</Placeholder>
+        <Placeholder $compact={compact}>{QUIZ_COMMENT_PLACEHOLDER[placeholderStatus]}</Placeholder>
       </Body>
     );
   }
@@ -118,14 +117,14 @@ const Body = styled.div<{ $highlighted: boolean }>`
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  /* 강조 색 안쪽 여백. 자리는 음수 margin 으로 그대로 두고, 강조가 풀릴 때 박스가 줄지 않게 늘 둔다. */
+  margin: calc(-1 * var(--space-2));
+  padding: var(--space-2);
   border-radius: var(--space-2);
   transition: background-color 0.6s ease-out;
   ${({ $highlighted }) =>
     $highlighted &&
     css`
-      /* 자리는 그대로 두고 강조 색 안쪽에 여백만 준다. */
-      margin: calc(-1 * var(--space-2));
-      padding: var(--space-2);
       background-color: var(--color-semantic-inverse-primary);
     `}
 `;
@@ -219,10 +218,10 @@ const Indented = styled.div`
   padding-left: calc(var(--space-6) + var(--space-2));
 `;
 
-/* 답글이 달려 자리만 남은 댓글. 다른 댓글 본문처럼 아바타 오른쪽 선에 맞춘다. */
-const Placeholder = styled.p`
+/* 답글이 달려 자리만 남은 첫 댓글은 다른 댓글 본문처럼 아바타 오른쪽 선에 맞춘다. 답글 카드 안에서는 들이지 않는다. */
+const Placeholder = styled.p<{ $compact: boolean }>`
   margin: 0;
-  padding-left: calc(var(--space-6) + var(--space-2));
+  padding-left: ${({ $compact }) => ($compact ? "0" : "calc(var(--space-6) + var(--space-2))")};
   font-size: var(--typography-body-2-normal-font-size);
   line-height: var(--typography-body-2-normal-line-height);
   letter-spacing: var(--typography-body-2-normal-letter-spacing);
@@ -236,8 +235,11 @@ const Replies = styled.div`
   padding-left: calc(var(--space-6) + var(--space-2));
 `;
 
-const ReplyCard = styled.div`
+/* 답글은 카드째 강조한다. 안쪽만 칠하면 카드 안에 카드가 생긴 것처럼 보인다. */
+const ReplyCard = styled.div<{ $highlighted: boolean }>`
   padding: var(--space-3);
   border-radius: var(--space-3);
-  background-color: var(--color-semantic-background-normal-alternative);
+  background-color: ${({ $highlighted }) =>
+    $highlighted ? "var(--color-semantic-inverse-primary)" : "var(--color-semantic-background-normal-alternative)"};
+  transition: background-color 0.6s ease-out;
 `;

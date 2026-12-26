@@ -93,7 +93,9 @@ const Body = styled.div`
   padding: var(--space-5);
 `;
 
+/* 내용이 길어 스크롤될 때 닫기 버튼 위에서 잘린 게 아니라 이어진다는 걸 선으로 보인다. */
 const Footer = styled.div`
+  border-top: 1px solid var(--color-semantic-line-normal-alternative);
   padding: var(--space-4) var(--space-5) calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
 `;
 

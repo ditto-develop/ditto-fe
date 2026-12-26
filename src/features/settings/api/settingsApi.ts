@@ -41,12 +41,12 @@ export function getBlockedUsers(): Promise<BlockedUser[]> {
   );
 }
 
-/** 멱등 — 차단하지 않은 상대를 해제해도 성공한다. */
 /** 퀴즈 결과 댓글 ⋯ 메뉴의 차단하기. 설정 > 차단 목록에서 푼다. */
 export function blockUser(memberId: number): Promise<null> {
   return externalApiFetch<null>("/api/v1/users/me/blocks", { method: "POST", body: { memberId } });
 }
 
+/** 멱등 — 차단하지 않은 상대를 해제해도 성공한다. */
 export function unblockUser(id: string): Promise<null> {
   return externalApiFetch<null>(`/api/v1/users/me/blocks/${id}`, {
     method: "DELETE",

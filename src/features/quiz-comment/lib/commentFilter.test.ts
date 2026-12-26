@@ -39,7 +39,11 @@ describe("containsBlockedCommentContent", () => {
     },
   );
 
-  it.each(["시발", "시 발", "진짜 병신 같아"])("금칙어를 막는다: %s", (content) => {
+  it.each(["몇 시 불 꺼요", "오늘 몇 시 에 봐요"])("한 글자 낱말이 이어져도 금칙어와 똑같지 않으면 둔다: %s", (content) => {
+    expect(containsBlockedCommentContent(content)).toBe(false);
+  });
+
+  it.each(["시발", "시 발", "진짜 시 발", "진짜 병신 같아", "미친 년"])("금칙어를 막는다: %s", (content) => {
     expect(containsBlockedCommentContent(content)).toBe(true);
   });
 });

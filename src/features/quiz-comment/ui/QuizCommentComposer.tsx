@@ -4,7 +4,6 @@ import { type FormEvent, type RefObject, useState } from "react";
 import styled from "styled-components";
 
 import { containsBlockedCommentContent } from "@/features/quiz-comment/lib/commentFilter";
-import { minimumHitArea } from "@/features/quiz-comment/ui/hitArea";
 
 /** 서버 `QuizComment` 내용 한도와 같다(기획 1~100자). */
 export const QUIZ_COMMENT_MAX_LENGTH = 100;
@@ -138,8 +137,15 @@ const Warning = styled(Hint)`
   color: var(--color-semantic-status-negative);
 `;
 
+/* 아래가 바로 입력칸이라 누르는 영역은 옆으로만 넓힌다. 위아래로 넓히면 입력칸 윗부분을 눌러도 답글이 풀린다. */
 const CancelButton = styled.button`
-  ${minimumHitArea}
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: calc(-1 * var(--space-1)) calc(-1 * var(--space-3));
+  }
 
   padding: 0;
   border: none;

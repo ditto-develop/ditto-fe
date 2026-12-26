@@ -29,32 +29,45 @@ export function containsBlockedCommentContent(content: string): boolean {
 /**
  * 채팅(containsForbiddenWord)은 공백을 모두 지우고 찾은 뒤 한 번 더 묻지만, 댓글은 바로 막는다.
  * 그래서 낱말 경계를 넘어 찾지 않는다("다시 발표" 의 시발, "난 자고" 의 난자).
- * 한 글자씩 띄어 쓴 것("시 발")은 이어 붙여 본다.
+ * 띄어 써서 피하는 것("시 발", "미친 년")은 붙인 결과가 금칙어와 똑같을 때만 막는다.
  */
 function containsForbiddenCommentWord(content: string): boolean {
   const spaced = content.toLowerCase().replace(/\s+/g, " ").trim();
-  const words = joinSingleLetterRuns(
-    EVERYDAY_WORDS.reduce((text, word) => text.replaceAll(word, " "), spaced).split(" ").filter(Boolean),
+  const words = EVERYDAY_WORDS.reduce((text, word) => text.replaceAll(word, " "), spaced)
+    .split(" ")
+    .filter(Boolean);
+  const forbiddenWords = FORBIDDEN_WORDS.map((word) => word.toLowerCase());
+  const exactForbidden = new Set(forbiddenWords);
+
+  return (
+    forbiddenWords.some((target) =>
+      target.includes(" ") ? spaced.includes(target) : words.some((word) => word.includes(target)),
+    ) ||
+    singleLetterRuns(words).some((run) => exactForbidden.has(run)) ||
+    adjacentPairs(words).some((pair) => exactForbidden.has(pair))
   );
-  return FORBIDDEN_WORDS.some((forbidden) => {
-    const target = forbidden.toLowerCase();
-    return target.includes(" ") ? spaced.includes(target) : words.some((word) => word.includes(target));
-  });
 }
 
-/** ["시", "발", "진짜"] → ["시발", "진짜"]. 이어지는 한 글자 낱말을 하나로 묶는다. */
-function joinSingleLetterRuns(words: string[]): string[] {
-  const joined: string[] = [];
+/** ["몇", "시", "불", "꺼요"] → ["몇시불"]. 이어지는 한 글자 낱말 묶음. */
+function singleLetterRuns(words: string[]): string[] {
+  const runs: string[] = [];
   let run = "";
-  for (const word of words) {
-    if (word.length === 1) {
+  for (const word of [...words, ""]) {
+    if (Array.from(word).length === 1) {
       run += word;
       continue;
     }
-    if (run) joined.push(run);
+    if (Array.from(run).length > 1) runs.push(run);
     run = "";
-    joined.push(word);
   }
-  if (run) joined.push(run);
-  return joined;
+  return runs;
+}
+
+/** ["미친", "년", "같아"] → ["미친년", "년같아"]. 둘 다 한 글자인 쌍은 묶음 쪽에서 본다. */
+function adjacentPairs(words: string[]): string[] {
+  return words
+    .slice(1)
+    .map((word, index) => [words[index], word])
+    .filter(([first, second]) => Array.from(first).length > 1 || Array.from(second).length > 1)
+    .map(([first, second]) => first + second);
 }
