@@ -4,10 +4,17 @@ import { useRouter } from "next/navigation";
 import styled from "styled-components";
 
 import { MainBottomNav } from "@/app/home/MainBottomNav";
+import {
+  useHasMyQuizComments,
+  useQuizCommentNewActivityCount,
+} from "@/features/quiz-comment/hooks/useQuizCommentNewActivity";
+import { MY_QUIZ_COMMENTS_PATH } from "@/features/quiz-comment/lib/quizCommentPaths";
+import { MyQuizCommentsEntry } from "@/features/quiz-comment/ui/MyQuizCommentsEntry";
 import { useQuizRecords } from "@/features/records/hooks/useQuizRecords";
 import { PastRecordCard } from "@/features/records/ui/PastRecordCard";
 import { RecordsLoadError, RecordsTabSkeleton } from "@/features/records/ui/RecordsStates";
 import { ThisWeekRecordCard } from "@/features/records/ui/ThisWeekRecordCard";
+import { useFeatureFlag } from "@/shared/lib/hooks/useFeatureFlag";
 import { EmptyState } from "@/shared/ui";
 
 /**
@@ -23,6 +30,9 @@ import { EmptyState } from "@/shared/ui";
 export function QuizRecordsContainer() {
   const router = useRouter();
   const { data, loading, error, reload } = useQuizRecords();
+  const quizCommentEnabled = useFeatureFlag("QUIZ_COMMENT");
+  const hasMyComments = useHasMyQuizComments(quizCommentEnabled);
+  const newCommentActivity = useQuizCommentNewActivityCount(quizCommentEnabled);
 
   const openRecord = (quizSetId: number) => router.push(`/records/${quizSetId}`);
 
@@ -48,6 +58,16 @@ export function QuizRecordsContainer() {
 
         {data && (
           <>
+            {/* 퀴즈 결과 댓글(기획 QC-06). 내가 남긴 댓글이 있을 때만 이번 주 카드 위에 둔다. */}
+            {hasMyComments && (
+              <Top>
+                <MyQuizCommentsEntry
+                  newActivityCount={newCommentActivity}
+                  onOpen={() => router.push(MY_QUIZ_COMMENTS_PATH)}
+                />
+              </Top>
+            )}
+
             {/* 비어 있는 Top 도 Body 의 gap 을 먹어 지난 퀴즈가 내려간다 — 카드가 있을 때만 둔다. */}
             {currentWeek && current.length > 0 && (
               <Top>

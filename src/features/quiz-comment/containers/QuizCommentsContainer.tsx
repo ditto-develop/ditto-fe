@@ -9,6 +9,7 @@ import { CHAT_KEYBOARD_ANIMATION_MS, useChatKeyboardInset } from "@/features/cha
 import { markQuizCommentSeen } from "@/features/quiz-comment/api/quizCommentApi";
 import { useQuizCommentActions } from "@/features/quiz-comment/hooks/useQuizCommentActions";
 import { useQuizCommentMenus } from "@/features/quiz-comment/hooks/useQuizCommentMenus";
+import { useLoadMoreOnScroll } from "@/features/quiz-comment/hooks/useLoadMoreOnScroll";
 import { useQuizComments } from "@/features/quiz-comment/hooks/useQuizComments";
 import { QUIZ_COMMENT_ERROR_CODE } from "@/features/quiz-comment/model/errorCodes";
 import type { QuizComment } from "@/features/quiz-comment/model/types";
@@ -167,22 +168,6 @@ function useTargetComment(found: boolean | null, targetCommentId: number | null,
   }, [highlightedId]);
 
   return highlightedId;
-}
-
-/** 목록 끝의 빈 칸이 보이면 다음 페이지를 받는다. */
-function useLoadMoreOnScroll(enabled: boolean, loadMore: () => void) {
-  const [sentinel, setSentinel] = useState<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (!enabled || !sentinel) return undefined;
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((item) => item.isIntersecting)) loadMore();
-    });
-    observer.observe(sentinel);
-    return () => observer.disconnect();
-  }, [enabled, sentinel, loadMore]);
-
-  return setSentinel;
 }
 
 /* 채팅방과 같은 방식으로 iOS 키보드 높이만큼 줄인다(useChatKeyboardInset). */
