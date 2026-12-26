@@ -21,6 +21,8 @@ const NOTIFICATION_ICON: Record<string, IconName> = {
   REVIEW_REMINDER: "notification.star",
   CHAT_MESSAGE: "notification.message",
   CHAT_ENDING_SOON: "notification.clock",
+  // 퀴즈 결과 댓글 답글(IMP-4). 딥링크는 그 대화의 첫 댓글이다(/records/comments/?…&commentId).
+  QUIZ_COMMENT_REPLY: "notification.message",
   SYSTEM_NOTICE: "notification.bell",
 };
 
