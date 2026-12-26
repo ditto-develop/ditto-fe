@@ -33,6 +33,10 @@ function thread(commentId: number) {
   return cy.get(`[data-comment-id="${commentId}"]`).closest('[data-testid="quiz-comment"]');
 }
 
+function composerWarning() {
+  return cy.get('[data-testid="quiz-comment-composer"] [role="alert"]');
+}
+
 function createdComment(overrides: Record<string, unknown>) {
   return {
     commentId: 200,
@@ -190,7 +194,7 @@ describe("퀴즈 결과 댓글", () => {
 
     cy.get('[aria-label="댓글 입력"]').type("다시 보내요");
     cy.contains("button", "남기기").click();
-    cy.contains("댓글을 남기지 못했어요").should("be.visible");
+    composerWarning().should("have.text", "댓글을 남기지 못했어요. 다시 시도해 주세요.");
     cy.get('[aria-label="댓글 입력"]').should("have.value", "다시 보내요");
     cy.contains("button", "남기기").click();
     cy.wait("@write");
@@ -198,6 +202,8 @@ describe("퀴즈 결과 댓글", () => {
       expect(requestIds).to.have.length(2);
       expect(requestIds[1]).to.equal(requestIds[0]);
     });
+    composerWarning().should("not.exist");
+    cy.contains("닉네임과 프로필, 내 답이 함께 보여요").should("be.visible");
   });
 
   it("QC-02 답글 달기는 그 댓글에 답글로 보내고, 취소하면 첫 댓글로 돌아간다", () => {
@@ -223,7 +229,7 @@ describe("퀴즈 결과 댓글", () => {
     thread(COFFEE_COMMENT).find('[data-testid="quiz-comment-reply"]').should("contain.text", "저도요");
   });
 
-  it("QC-02 답글을 쓰는 사이 원 댓글이 지워졌으면 알리고 목록을 새로 받아 답글 모드를 푼다", () => {
+  it("QC-02 답글을 쓰는 사이 원 댓글이 지워졌으면 알리고 목록을 새로 받아 답글 모드를 풀고, 다른 답글을 고르면 경고를 지운다", () => {
     cy.intercept("POST", WRITE_URL, failure("8404", "삭제된 댓글이에요.", 404)).as("write");
 
     cy.visit(COMMENTS_PATH);
@@ -237,10 +243,14 @@ describe("퀴즈 결과 댓글", () => {
     });
     cy.contains("button", "남기기").click();
     cy.wait("@write");
-    cy.contains("삭제된 댓글이에요").should("be.visible");
     cy.wait("@getAfterDelete");
-    cy.contains("커피홀릭님에게 답글").should("not.exist");
+    composerWarning().should("have.text", "삭제된 댓글이에요");
+    cy.get('[data-testid="quiz-comment-composer"]').contains("button", "취소").should("not.exist");
     cy.get('[aria-label="댓글 입력"]').should("have.value", "늦었나요");
+
+    thread(DAWN_COMMENT).contains("button", "답글 달기").click();
+    composerWarning().should("not.exist");
+    cy.contains("새벽산책님에게 답글").should("be.visible");
   });
 
   it("QC-02 연락처·링크·금칙어는 보내지 않고 입력을 둔 채 경고한다", () => {
@@ -251,7 +261,7 @@ describe("퀴즈 결과 댓글", () => {
 
     cy.get('[aria-label="댓글 입력"]').type("제 번호는 010-1234-5678이에요");
     cy.contains("button", "남기기").click();
-    cy.contains("연락처나 링크, 부적절한 표현은 남길 수 없어요").should("be.visible");
+    composerWarning().should("have.text", "연락처나 링크, 부적절한 표현은 남길 수 없어요");
     cy.get('[aria-label="댓글 입력"]').should("have.value", "제 번호는 010-1234-5678이에요");
     cy.get("@writeSpy").should("not.have.been.called");
 
@@ -259,7 +269,7 @@ describe("퀴즈 결과 댓글", () => {
     cy.contains("닉네임과 프로필, 내 답이 함께 보여요").should("be.visible");
   });
 
-  it("QC-02 너무 자주 쓰면 입력을 둔 채 '조금 뒤에 다시 남겨주세요'를 띄운다", () => {
+  it("QC-02 너무 자주 쓰면 입력을 둔 채 안내 줄에 '조금 뒤에 다시 남겨주세요'를 띄우고, 다시 입력하면 원래 안내로 돌린다", () => {
     cy.intercept("POST", WRITE_URL, failure("8405", "조금 뒤에 다시 남겨주세요.", 429)).as("write");
 
     cy.visit(COMMENTS_PATH);
@@ -268,8 +278,28 @@ describe("퀴즈 결과 댓글", () => {
     cy.get('[aria-label="댓글 입력"]').type("또 남겨요");
     cy.contains("button", "남기기").click();
     cy.wait("@write");
-    cy.contains("조금 뒤에 다시 남겨주세요").should("be.visible");
+    composerWarning().should("have.text", "조금 뒤에 다시 남겨주세요");
     cy.get('[aria-label="댓글 입력"]').should("have.value", "또 남겨요");
+
+    cy.get('[aria-label="댓글 입력"]').type("!");
+    composerWarning().should("not.exist");
+    cy.contains("닉네임과 프로필, 내 답이 함께 보여요").should("be.visible");
+  });
+
+  it("QC-02 답글을 쓰다 실패해도 취소할 수 있고, 취소하면 경고도 지운다", () => {
+    cy.intercept("POST", WRITE_URL, failure("8405", "조금 뒤에 다시 남겨주세요.", 429)).as("write");
+
+    cy.visit(COMMENTS_PATH);
+    cy.wait("@getComments", LOAD_TIMEOUT);
+
+    thread(COFFEE_COMMENT).contains("button", "답글 달기").click();
+    cy.get('[aria-label="답글 입력"]').type("저도요");
+    cy.contains("button", "남기기").click();
+    cy.wait("@write");
+    composerWarning().should("have.text", "조금 뒤에 다시 남겨주세요");
+    cy.get('[data-testid="quiz-comment-composer"]').contains("button", "취소").click();
+    composerWarning().should("not.exist");
+    cy.get('[aria-label="댓글 입력"]').should("have.value", "저도요");
   });
 
   it("QC-03 남의 댓글 ⋯ 메뉴에서 신고하면 댓글 신고로 보내고 마치면 댓글 화면으로 돌아온다", () => {
