@@ -1,0 +1,176 @@
+"use client";
+
+import { type FormEvent, type RefObject, useState } from "react";
+import styled from "styled-components";
+
+import { containsBlockedCommentContent } from "@/features/quiz-comment/lib/commentFilter";
+
+/** 서버 `QuizComment` 내용 한도와 같다(기획 1~100자). */
+export const QUIZ_COMMENT_MAX_LENGTH = 100;
+
+const DEFAULT_HINT = "닉네임과 프로필, 내 답이 함께 보여요";
+const BLOCKED_HINT = "연락처나 링크, 부적절한 표현은 남길 수 없어요";
+
+type QuizCommentComposerProps = {
+  inputRef: RefObject<HTMLInputElement | null>;
+  /** 답글을 다는 중이면 그 댓글 작성자 닉네임. */
+  replyToNickname: string | null;
+  onCancelReply: () => void;
+  /** true 를 돌려주면 입력을 비운다. 실패하면 입력을 그대로 둔다(기획 엣지 케이스). */
+  onSubmit: (content: string) => Promise<boolean>;
+};
+
+/**
+ * 댓글 화면 하단 입력창(기획 QC-02). 한 줄, 줄바꿈 없이 100자까지.
+ * 걸러야 할 내용이면 보내지 않고 입력을 둔 채 위 안내 줄을 경고로 바꾼다.
+ */
+export function QuizCommentComposer({ inputRef, replyToNickname, onCancelReply, onSubmit }: QuizCommentComposerProps) {
+  const [value, setValue] = useState("");
+  const [blocked, setBlocked] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const content = value.trim();
+  const canSubmit = content.length > 0 && !submitting;
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!canSubmit) return;
+    if (containsBlockedCommentContent(content)) {
+      setBlocked(true);
+      return;
+    }
+    setSubmitting(true);
+    const submitted = await onSubmit(content);
+    setSubmitting(false);
+    if (submitted) setValue("");
+  };
+
+  return (
+    <Form onSubmit={handleSubmit} data-testid="quiz-comment-composer">
+      <HintRow>
+        {blocked ? (
+          <Warning role="alert">{BLOCKED_HINT}</Warning>
+        ) : replyToNickname ? (
+          <>
+            <Hint>{replyToNickname}님에게 답글</Hint>
+            <CancelButton type="button" onMouseDown={(event) => event.preventDefault()} onClick={onCancelReply}>
+              취소
+            </CancelButton>
+          </>
+        ) : (
+          <Hint>{DEFAULT_HINT}</Hint>
+        )}
+      </HintRow>
+      <Field>
+        <Input
+          ref={inputRef}
+          data-chat-composer=""
+          value={value}
+          onChange={(event) => {
+            // 붙여 넣은 줄바꿈은 공백으로 바꾼다. 댓글은 한 줄이다.
+            setValue(event.target.value.replace(/[\r\n]+/g, " "));
+            setBlocked(false);
+          }}
+          placeholder={replyToNickname ? "답글을 남겨보세요" : "왜 이 답을 골랐어요?"}
+          maxLength={QUIZ_COMMENT_MAX_LENGTH}
+          enterKeyHint="send"
+          aria-label={replyToNickname ? "답글 입력" : "댓글 입력"}
+        />
+        {/* 누를 때 입력창 포커스를 뺏지 않는다. 키보드가 닫히며 화면이 출렁이지 않게(ChatInput 과 같은 이유). */}
+        <SubmitButton type="submit" disabled={!canSubmit} onMouseDown={(event) => event.preventDefault()}>
+          남기기
+        </SubmitButton>
+      </Field>
+    </Form>
+  );
+}
+
+const Form = styled.form`
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--quiz-comment-composer-bottom-padding, var(--space-4));
+  border-top: 1px solid var(--color-semantic-line-normal-alternative);
+  background-color: var(--color-semantic-background-normal-normal);
+`;
+
+const HintRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--space-5);
+`;
+
+const Hint = styled.span`
+  font-size: var(--typography-caption-1-font-size);
+  font-weight: var(--typography-caption-1-font-weight);
+  line-height: var(--typography-caption-1-line-height);
+  letter-spacing: var(--typography-caption-1-letter-spacing);
+  color: var(--color-semantic-label-alternative);
+`;
+
+const Warning = styled(Hint)`
+  color: var(--color-semantic-status-negative);
+`;
+
+const CancelButton = styled.button`
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: var(--typography-caption-1-font-size);
+  font-weight: 600;
+  line-height: var(--typography-caption-1-line-height);
+  color: var(--color-semantic-label-normal);
+  text-decoration: underline;
+  cursor: pointer;
+`;
+
+const Field = styled.div`
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
+  border: 1px solid var(--color-semantic-line-normal-normal);
+  border-radius: var(--space-3);
+  background-color: var(--color-semantic-background-normal-normal);
+`;
+
+/* iOS 는 16px 미만 입력창에 포커스하면 화면을 확대한다. 본문 1 크기를 쓴다. */
+const Input = styled.input`
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: none;
+  font-family: inherit;
+  font-size: var(--typography-body-1-normal-font-size);
+  line-height: var(--typography-body-1-normal-line-height);
+  letter-spacing: var(--typography-body-1-normal-letter-spacing);
+  color: var(--color-semantic-label-normal);
+
+  &::placeholder {
+    color: var(--color-semantic-label-assistive);
+  }
+`;
+
+const SubmitButton = styled.button`
+  flex-shrink: 0;
+  height: var(--space-10);
+  padding: 0 var(--space-4);
+  border: none;
+  border-radius: var(--space-2);
+  background-color: var(--color-semantic-inverse-background);
+  font-family: inherit;
+  font-size: var(--typography-label-1-normal-font-size);
+  font-weight: 600;
+  line-height: var(--typography-label-1-normal-line-height);
+  color: var(--color-semantic-inverse-label);
+  cursor: pointer;
+
+  &:disabled {
+    background-color: var(--color-semantic-interaction-disable);
+    color: var(--color-semantic-label-disable);
+    cursor: default;
+  }
+`;
