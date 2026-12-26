@@ -33,6 +33,10 @@ function thread(commentId: number) {
   return cy.get(`[data-comment-id="${commentId}"]`).closest('[data-testid="quiz-comment"]');
 }
 
+function composerWarning() {
+  return cy.get('[data-testid="quiz-comment-composer"] [role="alert"]');
+}
+
 function createdComment(overrides: Record<string, unknown>) {
   return {
     commentId: 200,
@@ -190,7 +194,7 @@ describe("퀴즈 결과 댓글", () => {
 
     cy.get('[aria-label="댓글 입력"]').type("다시 보내요");
     cy.contains("button", "남기기").click();
-    cy.contains("댓글을 남기지 못했어요").should("be.visible");
+    composerWarning().should("have.text", "댓글을 남기지 못했어요. 다시 시도해 주세요.");
     cy.get('[aria-label="댓글 입력"]').should("have.value", "다시 보내요");
     cy.contains("button", "남기기").click();
     cy.wait("@write");
@@ -237,8 +241,8 @@ describe("퀴즈 결과 댓글", () => {
     });
     cy.contains("button", "남기기").click();
     cy.wait("@write");
-    cy.contains("삭제된 댓글이에요").should("be.visible");
     cy.wait("@getAfterDelete");
+    composerWarning().should("have.text", "삭제된 댓글이에요");
     cy.contains("커피홀릭님에게 답글").should("not.exist");
     cy.get('[aria-label="댓글 입력"]').should("have.value", "늦었나요");
   });
@@ -259,7 +263,8 @@ describe("퀴즈 결과 댓글", () => {
     cy.contains("닉네임과 프로필, 내 답이 함께 보여요").should("be.visible");
   });
 
-  it("QC-02 너무 자주 쓰면 입력을 둔 채 '조금 뒤에 다시 남겨주세요'를 띄운다", () => {
+  // 앱에서는 키보드가 토스트 자리를 덮어서, 쓰기 실패는 입력창 위 안내 줄로 알린다.
+  it("QC-02 너무 자주 쓰면 입력을 둔 채 입력창 위에 '조금 뒤에 다시 남겨주세요'를 띄운다", () => {
     cy.intercept("POST", WRITE_URL, failure("8405", "조금 뒤에 다시 남겨주세요.", 429)).as("write");
 
     cy.visit(COMMENTS_PATH);
@@ -268,8 +273,12 @@ describe("퀴즈 결과 댓글", () => {
     cy.get('[aria-label="댓글 입력"]').type("또 남겨요");
     cy.contains("button", "남기기").click();
     cy.wait("@write");
-    cy.contains("조금 뒤에 다시 남겨주세요").should("be.visible");
+    composerWarning().should("have.text", "조금 뒤에 다시 남겨주세요");
     cy.get('[aria-label="댓글 입력"]').should("have.value", "또 남겨요");
+
+    cy.get('[aria-label="댓글 입력"]').type("!");
+    composerWarning().should("not.exist");
+    cy.contains("닉네임과 프로필, 내 답이 함께 보여요").should("be.visible");
   });
 
   it("QC-03 남의 댓글 ⋯ 메뉴에서 신고하면 댓글 신고로 보내고 마치면 댓글 화면으로 돌아온다", () => {

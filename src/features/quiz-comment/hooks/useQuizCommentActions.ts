@@ -8,10 +8,11 @@ import type { UseQuizCommentsResult } from "@/features/quiz-comment/hooks/useQui
 import { QUIZ_COMMENT_ERROR_CODE } from "@/features/quiz-comment/model/errorCodes";
 import { QUIZ_COMMENT_PLACEHOLDER } from "@/features/quiz-comment/model/placeholders";
 import type { QuizComment, QuizCommentReactionType } from "@/features/quiz-comment/model/types";
+import type { QuizCommentSubmitResult } from "@/features/quiz-comment/ui/QuizCommentComposer";
 import { trackEvent } from "@/shared/lib/analytics";
 import { describeError, getApiErrorCode } from "@/shared/lib/api/apiError";
 
-/** 서버 오류 코드 → 토스트 문구. 없는 코드는 호출부의 기본 문구를 쓴다. */
+/** 서버 오류 코드 → 안내 문구. 없는 코드는 호출부의 기본 문구를 쓴다. */
 const ERROR_MESSAGE: Record<string, string> = {
   [QUIZ_COMMENT_ERROR_CODE.NOT_OPEN]: "결과가 공개된 뒤에 남길 수 있어요",
   [QUIZ_COMMENT_ERROR_CODE.NOT_PARTICIPANT]: "이 퀴즈를 끝까지 푼 사람만 남길 수 있어요",
@@ -50,7 +51,7 @@ export function useQuizCommentActions({ quizSetId, quizId, list, replyTo, onWrit
   const { addComment, setReactions, reload } = list;
 
   const submit = useCallback(
-    async (content: string): Promise<boolean> => {
+    async (content: string): Promise<QuizCommentSubmitResult> => {
       const parentCommentId = replyTo?.commentId ?? null;
       const previous = pendingWrite.current;
       const requestId =
@@ -69,17 +70,19 @@ export function useQuizCommentActions({ quizSetId, quizId, list, replyTo, onWrit
         addComment(created);
         trackEvent("quiz_comment_write", { is_reply: parentCommentId !== null });
         onWritten(created);
-        return true;
+        return { submitted: true };
       } catch (err: unknown) {
         console.error("[useQuizCommentActions] 댓글 쓰기 실패:", describeError(err));
         const code = getApiErrorCode(err);
-        showToast(ERROR_MESSAGE[code] ?? "댓글을 남기지 못했어요. 다시 시도해 주세요.", "error");
-        // 입력은 남긴다. 사라진 댓글에 답글을 달던 중이면 목록을 새로 받는다(답글 대상은 화면에서 풀린다).
+        // 사라진 댓글에 답글을 달던 중이면 목록을 새로 받는다(답글 대상은 화면에서 풀린다).
         if (TARGET_GONE_CODES.has(code)) reload();
-        return false;
+        return {
+          submitted: false,
+          errorMessage: ERROR_MESSAGE[code] ?? "댓글을 남기지 못했어요. 다시 시도해 주세요.",
+        };
       }
     },
-    [quizSetId, quizId, replyTo, addComment, onWritten, reload, showToast],
+    [quizSetId, quizId, replyTo, addComment, onWritten, reload],
   );
 
   // 공감은 댓글마다 응답을 기다린다. 기다리는 댓글은 다시 누를 수 없어 켜기·끄기 요청이 섞이지 않는다.
