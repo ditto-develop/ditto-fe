@@ -1,0 +1,40 @@
+{
+  "profile": {
+    "userId": 501,
+    "nickname": "새벽산책",
+    "gender": "FEMALE",
+    "age": 31,
+    "introduction": null,
+    "profileImageUrl": null,
+    "location": "seoul",
+    "occupation": "design",
+    "interests": [
+      "travel",
+      "reading",
+      "music"
+    ],
+    "rating": 4.3,
+    "preferredMinAge": null,
+    "preferredMaxAge": null
+  },
+  "introNotes": {
+    "answers": [
+      {
+        "questionCode": "best-choice",
+        "question": "Q5. 최근 1년 내 가장 잘한 선택은?",
+        "answer": "매일 밤 30분씩 걷기 시작한 것"
+      },
+      {
+        "questionCode": "happiest-moment",
+        "question": "Q6. 나를 가장 행복하게 만드는 순간은?",
+        "answer": "아무도 없는 길에서 좋아하는 노래 들을 때"
+      },
+      {
+        "questionCode": "one-word",
+        "question": "나를 한 줄로 표현한다면?",
+        "answer": "조용한 동네를 오래 걷는 사람"
+      }
+    ],
+    "completedCount": 3
+  }
+}

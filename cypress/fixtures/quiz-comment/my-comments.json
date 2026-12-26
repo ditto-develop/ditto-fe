@@ -1,0 +1,119 @@
+{
+  "comments": [
+    {
+      "commentId": 105,
+      "parentCommentId": null,
+      "parentAuthorNickname": null,
+      "quizSetId": 41,
+      "year": 2026,
+      "month": 10,
+      "week": 4,
+      "matchingType": "GROUP",
+      "quizId": 4203,
+      "question": "시간이 멈춘다면 그 시각은?",
+      "myChoice": {
+        "choiceId": 42032,
+        "content": "새벽 2시"
+      },
+      "status": "NORMAL",
+      "content": "잠이 안 와서 늘 그 시간에 깨어 있어요",
+      "createdAt": "2026-10-29 09:00:00",
+      "replyCount": 1,
+      "latestReply": {
+        "commentId": 110,
+        "nickname": "커피홀릭",
+        "content": "저도 그 시간엔 꼭 깨어 있어요",
+        "createdAt": "2026-10-29 10:00:00"
+      },
+      "reactions": [
+        {
+          "type": "ME_TOO",
+          "emoji": "🙌",
+          "label": "나도요",
+          "count": 2,
+          "reactedByMe": false
+        }
+      ],
+      "newReplyCount": 1,
+      "newReactionCount": 2
+    },
+    {
+      "commentId": 108,
+      "parentCommentId": 101,
+      "parentAuthorNickname": "새벽산책",
+      "quizSetId": 41,
+      "year": 2026,
+      "month": 10,
+      "week": 4,
+      "matchingType": "GROUP",
+      "quizId": 4203,
+      "question": "시간이 멈춘다면 그 시각은?",
+      "myChoice": {
+        "choiceId": 42032,
+        "content": "새벽 2시"
+      },
+      "status": "NORMAL",
+      "content": "산책 좋네요",
+      "createdAt": "2026-10-29 09:00:00",
+      "replyCount": 3,
+      "latestReply": {
+        "commentId": 103,
+        "nickname": "새벽산책",
+        "content": "앗 저도요. 산책 끝은 늘 편의점이에요",
+        "createdAt": "2026-10-29 10:00:00"
+      },
+      "reactions": [],
+      "newReplyCount": 0,
+      "newReactionCount": 0
+    },
+    {
+      "commentId": 109,
+      "parentCommentId": 106,
+      "parentAuthorNickname": null,
+      "quizSetId": 41,
+      "year": 2026,
+      "month": 10,
+      "week": 4,
+      "matchingType": "GROUP",
+      "quizId": 4203,
+      "question": "시간이 멈춘다면 그 시각은?",
+      "myChoice": {
+        "choiceId": 42032,
+        "content": "새벽 2시"
+      },
+      "status": "NORMAL",
+      "content": "저도 궁금해요",
+      "createdAt": "2026-10-29 09:00:00",
+      "replyCount": 1,
+      "latestReply": null,
+      "reactions": [],
+      "newReplyCount": 0,
+      "newReactionCount": 0
+    },
+    {
+      "commentId": 111,
+      "parentCommentId": null,
+      "parentAuthorNickname": null,
+      "quizSetId": 41,
+      "year": 2026,
+      "month": 10,
+      "week": 4,
+      "matchingType": "GROUP",
+      "quizId": 4201,
+      "question": "커튼을 열면 보이는 색은?",
+      "myChoice": {
+        "choiceId": 42032,
+        "content": "새벽 2시"
+      },
+      "status": "HIDDEN",
+      "content": null,
+      "createdAt": "2026-10-29 09:00:00",
+      "replyCount": 0,
+      "latestReply": null,
+      "reactions": [],
+      "newReplyCount": 0,
+      "newReactionCount": 0
+    }
+  ],
+  "hasNext": false
+}
