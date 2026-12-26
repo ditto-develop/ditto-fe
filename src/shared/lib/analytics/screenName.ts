@@ -46,6 +46,9 @@ const STATIC_SCREENS: Record<string, string> = {
   "/oauth/kakao": "oauth_kakao",
   "/localogin": "localogin",
   "/report": "report",
+  // 퀴즈 결과 댓글(IMP-4). /records/[quizSetId] 와 형제인 정적 경로다.
+  "/records/comments": "quiz_comments",
+  "/records/my-comments": "my_quiz_comments",
   "/sanction": "sanction",
   "/support": "support",
   "/support/delete-account": "support_delete_account",

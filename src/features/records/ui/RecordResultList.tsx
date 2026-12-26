@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import styled from "styled-components";
 
 import type { QuizHistoryAnswer, QuizHistoryChoice } from "@/features/records/model/types";
@@ -9,6 +10,8 @@ import { Icon } from "@/shared/ui";
 
 type RecordResultListProps = {
   questions: QuizHistoryAnswer[];
+  /** 문항 아래에 덧붙일 줄(퀴즈 결과 댓글 한 줄). */
+  renderFooter?: (question: QuizHistoryAnswer) => ReactNode;
 };
 
 
@@ -24,7 +27,7 @@ function isMinorityAnswer(question: QuizHistoryAnswer): boolean {
 }
 
 /** 공개 후 "질문별 선택" — 선택지마다 비율 막대, 내 답은 테두리·체크·초록 막대(Figma 3255:37133). */
-export function RecordResultList({ questions }: RecordResultListProps) {
+export function RecordResultList({ questions, renderFooter }: RecordResultListProps) {
   return (
     <RecordQuestionSection
       heading="질문별 선택"
@@ -49,6 +52,7 @@ export function RecordResultList({ questions }: RecordResultListProps) {
                 />
               ))}
             </Choices>
+            {renderFooter?.(question)}
           </Item>
         ),
       }))}
@@ -56,7 +60,8 @@ export function RecordResultList({ questions }: RecordResultListProps) {
   );
 }
 
-function ChoiceBar({ choice, mine }: { choice: QuizHistoryChoice; mine: boolean }) {
+/** 선택지 하나의 비율 막대. 댓글 화면 머리 카드도 같은 막대를 쓴다. */
+export function ChoiceBar({ choice, mine }: { choice: QuizHistoryChoice; mine: boolean }) {
   const percent = Math.min(100, Math.max(0, choice.percent ?? 0));
 
   return (

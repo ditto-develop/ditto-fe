@@ -15,6 +15,9 @@
  *     없고(카디널리티) 준식별자 유출만 된다. 그런 분석은 BigQuery 쪽에서 한다.
  */
 
+/** 댓글 화면에 들어온 자리. 주소의 `from` 쿼리로 넘기고, 없으면 알림·딥링크(link)다. */
+export type QuizCommentEntry = "result" | "my_comments" | "link";
+
 /** 알림을 눌렀을 때 간 곳. external 은 어드민 공지가 실은 앱 밖 https 주소다. */
 export type NotificationLinkKind = "app" | "external" | "none";
 
@@ -229,6 +232,21 @@ export interface AnalyticsEventMap {
   web_quiz_share: { channel: WebQuizShareChannel; outcome: WebQuizShareOutcome };
   /** [네] 뒤 다운로드 화면의 스토어 버튼. */
   web_quiz_store_click: { store: StoreName };
+
+  /*
+   * 퀴즈 결과 댓글(IMP-4, 기획 FE-7). 결과 화면·내 댓글 화면 진입은 screen_view 로 본다.
+   * 댓글 내용·닉네임은 싣지 않는다.
+   */
+  /** 댓글 화면에 들어왔다. `entry` 가 link 면 알림·딥링크로 왔다. */
+  quiz_comment_open: { entry: QuizCommentEntry };
+  /** 댓글이나 답글을 남겼다. 서버가 받은 것만 센다. */
+  quiz_comment_write: { is_reply: boolean };
+  /** 공감을 눌렀거나(on true) 취소했다. */
+  quiz_comment_react: { reaction: string; on: boolean };
+  /** 댓글 작성자 프로필 시트를 열었다. */
+  quiz_comment_profile_open: Record<string, never>;
+  /** 내 댓글 화면에서 칸을 눌러 대화로 갔다. `has_new` 는 그 칸에 새 반응이 있었는지다. */
+  quiz_comment_my_select: { has_new: boolean };
 
   /** 탈퇴 사유 선택 화면까지 갔다. 실제 탈퇴보다 훨씬 많아야 정상이다. */
   withdraw_start: Record<string, never>;

@@ -5,12 +5,16 @@ import { useRouter } from "next/navigation";
 import styled from "styled-components";
 
 import { MainBottomNav } from "@/app/home/MainBottomNav";
+import { useQuizCommentSummaries } from "@/features/quiz-comment/hooks/useQuizCommentSummaries";
+import { quizCommentsPath } from "@/features/quiz-comment/lib/quizCommentPaths";
+import { QuizCommentSummaryLine } from "@/features/quiz-comment/ui/QuizCommentSummaryLine";
 import { useQuizRecordDetail } from "@/features/records/hooks/useQuizRecords";
 import { useRevealCountdown } from "@/features/records/hooks/useRevealCountdown";
 import { RecordAnswerList } from "@/features/records/ui/RecordAnswerList";
 import { RecordDetailHeaderCard } from "@/features/records/ui/RecordDetailHeaderCard";
 import { RecordResultList } from "@/features/records/ui/RecordResultList";
 import { RecordDetailSkeleton, RecordsLoadError } from "@/features/records/ui/RecordsStates";
+import { useFeatureFlag } from "@/shared/lib/hooks/useFeatureFlag";
 import { goBackOr } from "@/shared/lib/navigation";
 import { Icon, TopNavigation } from "@/shared/ui";
 
@@ -36,6 +40,8 @@ export function QuizRecordDetailContainer({ quizSetId }: QuizRecordDetailContain
   const hasData = data !== null;
   const revealed = data?.phase === "CLOSED";
   const countdown = useRevealCountdown(hasData && !revealed ? data.resultOpensAt : null);
+  const commentsEnabled = useFeatureFlag("QUIZ_COMMENT");
+  const commentSummaries = useQuizCommentSummaries(quizSetId, commentsEnabled && revealed);
 
   useEffect(() => {
     if (!hasData || revealed || !countdown.expired) return undefined;
@@ -72,7 +78,23 @@ export function QuizRecordDetailContainer({ quizSetId }: QuizRecordDetailContain
 
             {revealed ? (
               <ListSlot>
-                <RecordResultList questions={data.answers} />
+                <RecordResultList
+                  questions={data.answers}
+                  renderFooter={
+                    commentSummaries
+                      ? (question) => (
+                          <QuizCommentSummaryLine
+                            summary={commentSummaries.get(question.quizId)}
+                            onOpen={() =>
+                              router.push(
+                                quizCommentsPath({ quizSetId, quizId: question.quizId, from: "result" }),
+                              )
+                            }
+                          />
+                        )
+                      : undefined
+                  }
+                />
               </ListSlot>
             ) : (
               <>
