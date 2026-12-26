@@ -101,6 +101,8 @@ function AddReactionIcon() {
 }
 
 const Bar = styled.div`
+  /* 고르기 창은 공감 칩 수와 상관없이 줄 왼쪽 끝에 붙여 화면 밖으로 나가지 않게 한다. */
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -129,7 +131,6 @@ const Chip = styled.button<{ $mine: boolean }>`
 `;
 
 const PickerAnchor = styled.div`
-  position: relative;
   display: inline-flex;
 `;
 

@@ -15,7 +15,7 @@ import { formatAgeRange } from "@/shared/lib/formatAge";
 import { toInterestLabel, toLocationLabel, toOccupationLabel } from "@/shared/lib/profileLabels";
 import { SkeletonBlock } from "@/shared/ui";
 
-const DEFAULT_AVATAR = "/profile/default-avatar.svg";
+const DEFAULT_AVATAR = "/assets/avatar/m1.webp";
 
 type QuizCommentAuthorSheetProps = {
   commentId: number;

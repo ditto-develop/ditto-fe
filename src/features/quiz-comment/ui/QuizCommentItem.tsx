@@ -11,7 +11,7 @@ import { QuizCommentReactionBar } from "@/features/quiz-comment/ui/QuizCommentRe
 import { toAvatarImageUrl } from "@/shared/lib/avatar";
 import { Icon } from "@/shared/ui";
 
-const DEFAULT_AVATAR = "/profile/default-avatar.svg";
+const DEFAULT_AVATAR = "/assets/avatar/m1.webp";
 
 /** NORMAL 이 아닌 댓글 자리에 쓰는 문구(서버 `QuizCommentDisplayStatus`). */
 export const QUIZ_COMMENT_PLACEHOLDER: Record<Exclude<QuizCommentDisplayStatus, "NORMAL">, string> = {
