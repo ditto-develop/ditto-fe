@@ -2,6 +2,8 @@ export type NotificationSettings = {
   matching: boolean;
   chat: boolean;
   marketing: boolean;
+  /** 퀴즈 결과 댓글 답글 알림. 서버 기본 켜짐. */
+  commentReply: boolean;
 };
 
 export type NotificationSettingKey = keyof NotificationSettings;
