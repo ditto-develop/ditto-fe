@@ -11,6 +11,7 @@ import { useQuizCommentActions } from "@/features/quiz-comment/hooks/useQuizComm
 import { useQuizCommentMenus } from "@/features/quiz-comment/hooks/useQuizCommentMenus";
 import { useLoadMoreOnScroll } from "@/features/quiz-comment/hooks/useLoadMoreOnScroll";
 import { useQuizComments } from "@/features/quiz-comment/hooks/useQuizComments";
+import { notifyQuizCommentSeen } from "@/features/quiz-comment/lib/newActivitySignal";
 import { QUIZ_COMMENT_ERROR_CODE } from "@/features/quiz-comment/model/errorCodes";
 import type { QuizComment } from "@/features/quiz-comment/model/types";
 import { QuizCommentComposer } from "@/features/quiz-comment/ui/QuizCommentComposer";
@@ -60,7 +61,9 @@ export function QuizCommentsContainer({ quizSetId, quizId, targetCommentId, entr
   // 대화를 열면 그 대화의 새 반응을 본 것으로 남긴다. 내가 참여하지 않은 대화면 서버가 403 을 주는데 무시한다.
   useEffect(() => {
     if (targetCommentId === null || !list.loaded) return;
-    markQuizCommentSeen(targetCommentId).catch(() => undefined);
+    markQuizCommentSeen(targetCommentId)
+      .then(notifyQuizCommentSeen)
+      .catch(() => undefined);
   }, [targetCommentId, list.loaded]);
 
   const onWritten = useCallback((created: QuizComment) => {

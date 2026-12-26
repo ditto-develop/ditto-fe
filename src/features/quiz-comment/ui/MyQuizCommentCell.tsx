@@ -27,7 +27,12 @@ export function MyQuizCommentCell({ comment, onOpen }: MyQuizCommentCellProps) {
     <Cell type="button" onClick={() => onOpen(comment)} data-testid="my-quiz-comment">
       <TopRow>
         <Meta>{formatMyCommentMeta(comment)}</Meta>
-        {newActivity && <NewActivity>{newActivity}</NewActivity>}
+        {newActivity && (
+          <NewActivity>
+            <Dot aria-hidden />
+            {newActivity}
+          </NewActivity>
+        )}
       </TopRow>
       <Question>{comment.question}</Question>
 
@@ -93,12 +98,22 @@ const Meta = styled.span`
 `;
 
 const NewActivity = styled.span`
+  display: inline-flex;
   flex-shrink: 0;
+  align-items: center;
+  gap: var(--spacing-6px);
   font-size: var(--typography-label-2-font-size);
   font-weight: 600;
   line-height: var(--typography-label-2-line-height);
   letter-spacing: var(--typography-label-2-letter-spacing);
   color: var(--color-semantic-status-negative);
+`;
+
+const Dot = styled.span`
+  width: var(--spacing-6px);
+  height: var(--spacing-6px);
+  border-radius: 50%;
+  background-color: var(--color-semantic-status-negative);
 `;
 
 const Question = styled.span`

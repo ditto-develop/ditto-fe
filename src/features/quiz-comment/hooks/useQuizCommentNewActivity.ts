@@ -6,6 +6,7 @@ import {
   getMyQuizComments,
   getQuizCommentNewActivityCount,
 } from "@/features/quiz-comment/api/quizCommentApi";
+import { subscribeQuizCommentSeen } from "@/features/quiz-comment/lib/newActivitySignal";
 import { describeError } from "@/shared/lib/api/apiError";
 import { useOnAppResume } from "@/shared/lib/hooks/useOnAppResume";
 
@@ -15,23 +16,25 @@ import { useOnAppResume } from "@/shared/lib/hooks/useOnAppResume";
  */
 export function useQuizCommentNewActivityCount(enabled: boolean): number {
   const [count, setCount] = useState(0);
-  const inFlight = useRef(false);
+  // 본 것으로 남기는 요청과 숫자 조회가 겹칠 수 있다. 가장 나중에 보낸 조회의 답만 쓴다.
+  const latestRequest = useRef(0);
 
   const refresh = useCallback(() => {
-    if (!enabled || inFlight.current) return;
-    inFlight.current = true;
+    if (!enabled) return;
+    const request = ++latestRequest.current;
     getQuizCommentNewActivityCount()
-      .then((result) => setCount(result.count))
+      .then((result) => {
+        if (request === latestRequest.current) setCount(result.count);
+      })
       // 점 하나로 화면을 막을 일은 아니다. 실패하면 직전 값을 둔다.
-      .catch((err: unknown) => console.error("[useQuizCommentNewActivityCount] 조회 실패:", describeError(err)))
-      .finally(() => {
-        inFlight.current = false;
-      });
+      .catch((err: unknown) => console.error("[useQuizCommentNewActivityCount] 조회 실패:", describeError(err)));
   }, [enabled]);
 
   useEffect(() => {
     refresh();
   }, [refresh]);
+
+  useEffect(() => subscribeQuizCommentSeen(refresh), [refresh]);
 
   useOnAppResume(refresh);
 

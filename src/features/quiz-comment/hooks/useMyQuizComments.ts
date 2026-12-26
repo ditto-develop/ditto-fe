@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { getMyQuizComments, markAllQuizCommentsSeen } from "@/features/quiz-comment/api/quizCommentApi";
+import { notifyQuizCommentSeen } from "@/features/quiz-comment/lib/newActivitySignal";
 import type { MyQuizComment } from "@/features/quiz-comment/model/types";
 import { describeError } from "@/shared/lib/api/apiError";
 
@@ -52,7 +53,10 @@ export function useMyQuizComments() {
 
   useEffect(
     () => () => {
-      if (everLoaded.current) markAllQuizCommentsSeen().catch(() => undefined);
+      if (!everLoaded.current) return;
+      markAllQuizCommentsSeen()
+        .then(notifyQuizCommentSeen)
+        .catch(() => undefined);
     },
     [],
   );
