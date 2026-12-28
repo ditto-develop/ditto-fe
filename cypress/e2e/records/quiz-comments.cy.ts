@@ -45,6 +45,23 @@ function longPress(subject: Cypress.Chainable<JQuery<HTMLElement>>) {
   subject.trigger("pointerup", { force: true }).trigger("click", { force: true });
 }
 
+/** 웃겨요 칩 아래에 정한 만큼(px) 자리를 남기고 말풍선을 연다. 빈 목록까지 그려진 뒤에 돌아온다. */
+function openEmptyReactorsWithRoomBelow(roomBelow: number) {
+  cy.intercept("GET", `**/api/v1/quiz-comments/${COFFEE_COMMENT}/reactions`, envelope([])).as("getReactors");
+
+  cy.visit(COMMENTS_PATH);
+  cy.wait("@getComments", LOAD_TIMEOUT);
+  cy.get('[data-testid="quiz-comment-question"]').should("be.visible");
+
+  thread(COFFEE_COMMENT).find('[aria-label="웃겨요 9"]').then(([chip]) => {
+    chip.style.scrollMarginBottom = `${roomBelow}px`;
+    chip.scrollIntoView({ block: "end" });
+  });
+  longPress(thread(COFFEE_COMMENT).find('[aria-label="웃겨요 9"]'));
+  cy.wait("@getReactors");
+  cy.contains("아직 공감한 사람이 없어요").should("be.visible");
+}
+
 const DAWN_REACTORS = [
   {
     type: "ME_TOO",
@@ -428,6 +445,33 @@ describe("퀴즈 결과 댓글", () => {
 
     cy.get("body").click(10, 500);
     cy.get('[data-testid="quiz-comment-reactors"]').should("not.exist");
+  });
+
+  it("말풍선은 댓글 본문을 가리지 않게 칩 아래에 뜬다", { scrollBehavior: false }, () => {
+    openEmptyReactorsWithRoomBelow(250);
+
+    cy.get('[data-testid="quiz-comment-reactors"]').then(([bubble]) => {
+      const chip = bubble.parentElement as HTMLElement;
+      expect(bubble.getBoundingClientRect().top).to.be.greaterThan(chip.getBoundingClientRect().bottom);
+    });
+  });
+
+  it("입력창 바로 위 칩이라 아래에 자리가 없으면 말풍선이 위로 뜬다", { scrollBehavior: false }, () => {
+    openEmptyReactorsWithRoomBelow(0);
+
+    cy.get('[data-testid="quiz-comment-reactors"]').then(([bubble]) => {
+      const chip = bubble.parentElement as HTMLElement;
+      expect(bubble.getBoundingClientRect().bottom).to.be.lessThan(chip.getBoundingClientRect().top);
+    });
+  });
+
+  it("불러오는 동안 위로 뜬 말풍선은 받은 내용이 짧아도 위에 남는다", { scrollBehavior: false }, () => {
+    openEmptyReactorsWithRoomBelow(120);
+
+    cy.get('[data-testid="quiz-comment-reactors"]').then(([bubble]) => {
+      const chip = bubble.parentElement as HTMLElement;
+      expect(bubble.getBoundingClientRect().bottom).to.be.lessThan(chip.getBoundingClientRect().top);
+    });
   });
 
   it("지웠거나 가린 댓글이면 말풍선에 삭제된 댓글이라고 알리고 Escape 로 닫는다", () => {
