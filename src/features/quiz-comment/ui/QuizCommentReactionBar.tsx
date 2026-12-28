@@ -1,16 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import styled from "styled-components";
 
 import { QUIZ_COMMENT_REACTIONS } from "@/features/quiz-comment/model/reactions";
-import { minimumHitArea } from "@/features/quiz-comment/ui/hitArea";
 import type {
   QuizCommentReactionCount,
   QuizCommentReactionType,
 } from "@/features/quiz-comment/model/types";
+import { minimumHitArea } from "@/features/quiz-comment/ui/hitArea";
+import { QuizCommentReactorsBubble } from "@/features/quiz-comment/ui/QuizCommentReactorsBubble";
+import { useLongPress } from "@/shared/hooks/useLongPress";
+import { trackEvent } from "@/shared/lib/analytics";
 
 type QuizCommentReactionBarProps = {
+  commentId: number;
   reactions: QuizCommentReactionCount[];
   /** 서버 응답을 기다리는 동안 다시 누르지 못하게 한다. */
   pending: boolean;
@@ -20,11 +24,23 @@ type QuizCommentReactionBarProps = {
 };
 
 /**
- * 첫 댓글 아래 줄. 받은 공감 칩, 공감 고르기 버튼, '답글 달기'를 둔다. 칩을 누르면 내 공감을 켜고 끈다.
+ * 첫 댓글 아래 줄. 받은 공감 칩, 공감 고르기 버튼, '답글 달기'를 둔다. 칩을 누르면 내 공감을 켜고 끄고,
+ * 길게 누르면 누른 사람을 보여 준다.
  * 공감 고르기는 4종을 작은 메뉴로 띄운다(기획 QC-02, 시안 '이야기').
  */
-export function QuizCommentReactionBar({ reactions, pending, onToggle, onReply }: QuizCommentReactionBarProps) {
+export function QuizCommentReactionBar({
+  commentId,
+  reactions,
+  pending,
+  onToggle,
+  onReply,
+}: QuizCommentReactionBarProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [reactorsType, setReactorsType] = useState<QuizCommentReactionType | null>(null);
+  // 말풍선을 연 칩이 공감 취소로 사라지면 닫는다. 그대로 두면 그 칩이 다시 생길 때 저절로 열린다.
+  if (reactorsType !== null && !reactions.some((item) => item.type === reactorsType)) {
+    setReactorsType(null);
+  }
   const reactedTypes = new Set(reactions.filter((item) => item.reactedByMe).map((item) => item.type));
 
   const toggle = (type: QuizCommentReactionType) => {
@@ -33,21 +49,28 @@ export function QuizCommentReactionBar({ reactions, pending, onToggle, onReply }
     onToggle(type, !reactedTypes.has(type));
   };
 
+  const closeReactors = useCallback(() => setReactorsType(null), []);
+
+  const openReactors = (type: QuizCommentReactionType) => {
+    setPickerOpen(false);
+    trackEvent("quiz_comment_reactors_open", { reaction: type });
+    setReactorsType(type);
+  };
+
   return (
     <Bar>
       {reactions.map((reaction) => (
-        <Chip
-          key={reaction.type}
-          type="button"
-          $mine={reaction.reactedByMe}
-          aria-pressed={reaction.reactedByMe}
-          aria-label={`${reaction.label} ${reaction.count}`}
-          disabled={pending}
-          onClick={() => toggle(reaction.type)}
-        >
-          <span aria-hidden>{reaction.emoji}</span>
-          {reaction.count}
-        </Chip>
+        <ChipAnchor key={reaction.type}>
+          <ReactionChip
+            reaction={reaction}
+            disabled={pending}
+            onToggle={() => toggle(reaction.type)}
+            onLongPress={() => openReactors(reaction.type)}
+          />
+          {reactorsType === reaction.type && (
+            <QuizCommentReactorsBubble commentId={commentId} reaction={reaction} onClose={closeReactors} />
+          )}
+        </ChipAnchor>
       ))}
 
       <PickerAnchor>
@@ -89,6 +112,31 @@ export function QuizCommentReactionBar({ reactions, pending, onToggle, onReply }
   );
 }
 
+type ReactionChipProps = {
+  reaction: QuizCommentReactionCount;
+  disabled: boolean;
+  onToggle: () => void;
+  onLongPress: () => void;
+};
+
+function ReactionChip({ reaction, disabled, onToggle, onLongPress }: ReactionChipProps) {
+  const { handlers } = useLongPress(onLongPress);
+  return (
+    <Chip
+      type="button"
+      $mine={reaction.reactedByMe}
+      aria-pressed={reaction.reactedByMe}
+      aria-label={`${reaction.label} ${reaction.count}`}
+      disabled={disabled}
+      onClick={onToggle}
+      {...handlers}
+    >
+      <span aria-hidden>{reaction.emoji}</span>
+      {reaction.count}
+    </Chip>
+  );
+}
+
 /** 시안의 웃는 얼굴 + 작은 더하기. 아이콘 세트에 없어 그린다. */
 function AddReactionIcon() {
   return (
@@ -109,6 +157,11 @@ const Bar = styled.div`
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+`;
+
+const ChipAnchor = styled.div`
+  position: relative;
+  display: inline-flex;
 `;
 
 const Chip = styled.button<{ $mine: boolean }>`
@@ -132,6 +185,9 @@ const Chip = styled.button<{ $mine: boolean }>`
   letter-spacing: var(--typography-label-2-letter-spacing);
   color: var(--color-semantic-label-normal);
   cursor: pointer;
+  /* 길게 누를 때 iOS 메뉴·글자 선택이 뜨지 않게 한다. */
+  -webkit-touch-callout: none;
+  user-select: none;
 `;
 
 const PickerAnchor = styled.div`

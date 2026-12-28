@@ -35,6 +35,7 @@ export function QuizCommentItem({ comment, reacting, highlightedId, ...actions }
       {comment.status === "NORMAL" && (
         <Indented>
           <QuizCommentReactionBar
+            commentId={comment.commentId}
             reactions={comment.reactions}
             pending={reacting}
             onToggle={(type, turnOn) => actions.onReact(comment, type, turnOn)}

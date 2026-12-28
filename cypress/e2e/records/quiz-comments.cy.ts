@@ -1,6 +1,7 @@
 /**
  * 퀴즈 결과 댓글(IMP-4, ditto-server #432). 결과 화면 한 줄(QC-01), 댓글 화면(QC-02), ⋯ 메뉴(QC-03),
- * 작성자 프로필(QC-04), 답글 알림 스위치(QC-05), 기록 탭 줄·탭 점(QC-06), 내 댓글 화면(QC-07).
+ * 작성자 프로필(QC-04), 답글 알림 스위치(QC-05), 기록 탭 줄·탭 점(QC-06), 내 댓글 화면(QC-07),
+ * 공감한 사람 말풍선(ditto-fe #78).
  * 기록 상세는 records-tab.cy.ts 와 같은 마감된 퀴즈셋 41 을 쓴다.
  *
  * comments-4203.json 의 첫 댓글: 105 내 댓글, 101 새벽산책(답글 102·103), 104 커피홀릭, 106 지워진 댓글(답글 107),
@@ -36,6 +37,31 @@ function thread(commentId: number) {
 function composerWarning() {
   return cy.get('[data-testid="quiz-comment-composer"] [role="alert"]');
 }
+
+/** useLongPress 의 500ms 보다 길게 누른 뒤 뗀다. 말풍선 바깥 막이 칩을 덮어 뗀 이벤트는 force 로 보낸다. */
+function longPress(subject: Cypress.Chainable<JQuery<HTMLElement>>) {
+  subject.trigger("pointerdown", { button: 0, clientX: 10, clientY: 10 });
+  cy.wait(600);
+  subject.trigger("pointerup", { force: true }).trigger("click", { force: true });
+}
+
+const DAWN_REACTORS = [
+  {
+    type: "ME_TOO",
+    emoji: "🙌",
+    label: "나도요",
+    reactors: [{ nickname: "커피홀릭", profileImageUrl: null, isMe: false }],
+  },
+  {
+    type: "TOUCHING",
+    emoji: "🥹",
+    label: "뭉클해요",
+    reactors: [
+      { nickname: "구름", profileImageUrl: null, isMe: true },
+      { nickname: null, profileImageUrl: null, isMe: false },
+    ],
+  },
+];
 
 function createdComment(overrides: Record<string, unknown>) {
   return {
@@ -373,6 +399,80 @@ describe("퀴즈 결과 댓글", () => {
     cy.contains("댓글을 지웠어요").should("be.visible");
     cy.contains("잠이 안 와서 늘 그 시간에 깨어 있어요").should("not.exist");
     cy.contains("댓글 7").should("be.visible");
+  });
+
+  it("내가 누른 공감 칩을 길게 누르면 그 종류를 누른 사람을 말풍선으로 보이고, 공감은 꺼지지 않는다", () => {
+    cy.fixture("quiz-comment/comments-4203.json").then((data: { comments: { commentId: number; reactions: { type: string; reactedByMe: boolean }[] }[] }) => {
+      const dawn = data.comments.find((comment) => comment.commentId === DAWN_COMMENT);
+      const touching = dawn?.reactions.find((reaction) => reaction.type === "TOUCHING");
+      if (touching) touching.reactedByMe = true;
+      cy.intercept("GET", COMMENTS_URL, envelope(data)).as("getComments");
+    });
+    cy.intercept("GET", `**/api/v1/quiz-comments/${DAWN_COMMENT}/reactions`, envelope(DAWN_REACTORS)).as("getReactors");
+    cy.intercept("DELETE", "**/api/v1/quiz-comments/*/reactions/*", cy.spy().as("unreactSpy"));
+
+    cy.visit(COMMENTS_PATH);
+    cy.wait("@getComments", LOAD_TIMEOUT);
+
+    longPress(thread(DAWN_COMMENT).find('[aria-label="뭉클해요 3"]'));
+    cy.wait("@getReactors");
+    cy.get('[data-testid="quiz-comment-reactors"]').within(() => {
+      cy.contains("뭉클해요 2");
+      cy.get('[data-testid="quiz-comment-reactor"]').should("have.length", 2);
+      cy.get('[data-testid="quiz-comment-reactor"]').eq(0).should("contain", "구름").and("contain", "나");
+      cy.get('[data-testid="quiz-comment-reactor"]').eq(1).should("contain", "탈퇴한 회원").and("not.contain", "나");
+      cy.contains("커피홀릭").should("not.exist");
+    });
+    cy.get("@unreactSpy").should("not.have.been.called");
+    thread(DAWN_COMMENT).find('[aria-label="뭉클해요 3"]').should("have.attr", "aria-pressed", "true");
+
+    cy.get("body").click(10, 500);
+    cy.get('[data-testid="quiz-comment-reactors"]').should("not.exist");
+  });
+
+  it("지웠거나 가린 댓글이면 말풍선에 삭제된 댓글이라고 알리고 Escape 로 닫는다", () => {
+    cy.intercept(
+      "GET",
+      `**/api/v1/quiz-comments/${COFFEE_COMMENT}/reactions`,
+      failure("8404", "삭제된 댓글이에요.", 404),
+    ).as("getReactors");
+
+    cy.visit(COMMENTS_PATH);
+    cy.wait("@getComments", LOAD_TIMEOUT);
+
+    longPress(thread(COFFEE_COMMENT).find('[aria-label="웃겨요 9"]'));
+    cy.wait("@getReactors");
+    cy.get('[data-testid="quiz-comment-reactors"]').should("contain", "삭제된 댓글이에요");
+    cy.get("body").type("{esc}");
+    cy.get('[data-testid="quiz-comment-reactors"]').should("not.exist");
+  });
+
+  it("연 사이에 그 종류 공감이 모두 취소됐으면 아직 공감한 사람이 없다고 알린다", () => {
+    cy.intercept("GET", `**/api/v1/quiz-comments/${COFFEE_COMMENT}/reactions`, envelope([])).as("getReactors");
+
+    cy.visit(COMMENTS_PATH);
+    cy.wait("@getComments", LOAD_TIMEOUT);
+
+    longPress(thread(COFFEE_COMMENT).find('[aria-label="웃겨요 9"]'));
+    cy.wait("@getReactors");
+    cy.get('[data-testid="quiz-comment-reactors"]')
+      .should("contain", "웃겨요 0")
+      .and("contain", "아직 공감한 사람이 없어요");
+  });
+
+  it("볼 수 없는 댓글이면 말풍선에 볼 수 없는 댓글이라고 알린다", () => {
+    cy.intercept(
+      "GET",
+      `**/api/v1/quiz-comments/${COFFEE_COMMENT}/reactions`,
+      failure("8407", "볼 수 없는 댓글이에요.", 403),
+    ).as("getReactors");
+
+    cy.visit(COMMENTS_PATH);
+    cy.wait("@getComments", LOAD_TIMEOUT);
+
+    longPress(thread(COFFEE_COMMENT).find('[aria-label="웃겨요 9"]'));
+    cy.wait("@getReactors");
+    cy.get('[data-testid="quiz-comment-reactors"]').should("contain", "볼 수 없는 댓글이에요");
   });
 
   it("QC-04 아바타를 누르면 작성자 프로필 시트를, 내 아바타는 프로필 탭을 연다", () => {
