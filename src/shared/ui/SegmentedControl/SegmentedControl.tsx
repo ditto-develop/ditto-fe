@@ -81,7 +81,7 @@ const TabLabel = styled.span`
     position: relative;
 `;
 
-/* 색은 홈 알림 종의 점(MainHeader AlarmDot)과 같다. */
+/* 색은 홈 벨 배지(MainHeader UnreadBadge)와 같다. */
 const TabDot = styled.span`
     position: absolute;
     top: var(--spacing-2px);

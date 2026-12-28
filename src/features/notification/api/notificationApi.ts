@@ -12,7 +12,6 @@ type GetNotificationsParams = {
   category?: NotificationCategory;
   /** 이전 응답의 nextCursor. 생략하면 첫 페이지. */
   cursor?: string;
-  size?: number;
 };
 
 /**
@@ -25,7 +24,7 @@ export function getNotifications(
   const query = new URLSearchParams();
   if (params.category) query.set("category", params.category);
   if (params.cursor) query.set("cursor", params.cursor);
-  query.set("size", String(params.size ?? MAX_PAGE_SIZE));
+  query.set("size", String(MAX_PAGE_SIZE));
 
   return externalApiFetch<NotificationPage>(`/api/v1/notifications?${query.toString()}`);
 }
@@ -35,11 +34,12 @@ export function markNotificationRead(id: number): Promise<unknown> {
   return externalApiFetch<unknown>(`/api/v1/notifications/${id}/read`, { method: "PUT" });
 }
 
-/** 안 읽은 알림 전체 읽음. */
-export function markAllNotificationsRead(): Promise<{ readCount: number }> {
-  return externalApiFetch<{ readCount: number }>("/api/v1/notifications/read-all", {
-    method: "PUT",
-  });
+/** 안 읽은 알림을 [upToId] 까지 모두 읽음으로 넘긴다. 그 뒤에 온 알림은 안 읽음으로 남는다. */
+export function markAllNotificationsRead(upToId: number): Promise<{ readCount: number }> {
+  return externalApiFetch<{ readCount: number }>(
+    `/api/v1/notifications/read-all?upToId=${upToId}`,
+    { method: "PUT" },
+  );
 }
 
 /**

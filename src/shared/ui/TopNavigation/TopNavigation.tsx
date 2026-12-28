@@ -79,7 +79,7 @@ const IconImg = styled.img`
   display: block;
 `;
 
-/* 아이콘 버튼(24px)뿐 아니라 '모두 읽음' 같은 텍스트 버튼도 들어오므로 폭은 최소값만 잡는다. */
+/* 아이콘 버튼(24px)뿐 아니라 '전체 지우기' 같은 텍스트 버튼도 들어오므로 폭은 최소값만 잡는다. */
 const TrailingBox = styled.div`
   min-width: 24px;
   height: 24px;

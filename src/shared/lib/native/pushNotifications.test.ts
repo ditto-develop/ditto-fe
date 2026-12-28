@@ -83,11 +83,11 @@ vi.mock("@/shared/lib/native/appSettings", () => ({
   openNotificationSettings: () => openNotificationSettings(),
 }));
 
-const syncAppBadge = vi.fn(async () => {});
-const clearAppBadge = vi.fn(async () => {});
+const syncUnreadBadges = vi.fn(async () => {});
+const clearUnreadBadges = vi.fn(async () => {});
 vi.mock("@/shared/lib/native/appBadge", () => ({
-  syncAppBadge: () => syncAppBadge(),
-  clearAppBadge: () => clearAppBadge(),
+  syncUnreadBadges: () => syncUnreadBadges(),
+  clearUnreadBadges: () => clearUnreadBadges(),
 }));
 
 /**
@@ -435,7 +435,7 @@ describe("네이티브 초기화 이후 동작", () => {
 
   it("포그라운드 수신: 지금 보고 있는 방의 메시지는 읽음 처리한 뒤 아이콘 배지를 맞춘다", async () => {
     const { listenerFor } = await initOnNative();
-    syncAppBadge.mockClear();
+    syncUnreadBadges.mockClear();
     window.location.pathname = "/chat/one-on-one/305/";
 
     listenerFor("notificationReceived")({
@@ -446,24 +446,24 @@ describe("네이티브 초기화 이후 동작", () => {
       },
     });
 
-    await vi.waitFor(() => expect(syncAppBadge).toHaveBeenCalled());
+    await vi.waitFor(() => expect(syncUnreadBadges).toHaveBeenCalled());
     expect(markNotificationRead).toHaveBeenCalledWith(8821);
     expect(markNotificationRead.mock.invocationCallOrder[0]).toBeLessThan(
-      syncAppBadge.mock.invocationCallOrder[0],
+      syncUnreadBadges.mock.invocationCallOrder[0],
     );
     window.location.pathname = "/home/";
   });
 
   it("포그라운드 수신: 다른 방 메시지는 읽음 처리하지 않고 배지만 맞춘다", async () => {
     const { listenerFor } = await initOnNative();
-    syncAppBadge.mockClear();
+    syncUnreadBadges.mockClear();
     window.location.pathname = "/chat/one-on-one/306/";
 
     listenerFor("notificationReceived")({
       notification: { data: { notificationId: "8821", deepLink: "/chat/one-on-one/305/" } },
     });
 
-    await vi.waitFor(() => expect(syncAppBadge).toHaveBeenCalled());
+    await vi.waitFor(() => expect(syncUnreadBadges).toHaveBeenCalled());
     expect(markNotificationRead).not.toHaveBeenCalled();
     window.location.pathname = "/home/";
   });
@@ -561,7 +561,7 @@ describe("알림 탭 이동 시점", () => {
 describe("앱 아이콘 배지", () => {
   it("로그인 후 초기화가 끝나면 한 번 맞춘다", async () => {
     await initOnNative();
-    expect(syncAppBadge).toHaveBeenCalled();
+    expect(syncUnreadBadges).toHaveBeenCalled();
   });
 
   it("알림 탭으로 읽음 처리한 뒤 맞춘다", async () => {
@@ -569,7 +569,7 @@ describe("앱 아이콘 배지", () => {
 
     openNotification({ notificationId: 8821 }, vi.fn());
 
-    await vi.waitFor(() => expect(syncAppBadge).toHaveBeenCalled());
+    await vi.waitFor(() => expect(syncUnreadBadges).toHaveBeenCalled());
   });
 
   it("로그아웃·탈퇴 시 지운다", async () => {
@@ -579,7 +579,7 @@ describe("앱 아이콘 배지", () => {
 
     await releasePushToken();
 
-    expect(clearAppBadge).toHaveBeenCalled();
+    expect(clearUnreadBadges).toHaveBeenCalled();
   });
 });
 
@@ -673,7 +673,7 @@ describe("알림 탭 시 같은 채팅방 알림 정리", () => {
     await clearChatRoomNotifications("/chat/one-on-one/305/");
 
     expect(markChatRoomNotificationsRead).toHaveBeenCalledWith(305);
-    expect(syncAppBadge).toHaveBeenCalledTimes(1);
+    expect(syncUnreadBadges).toHaveBeenCalledTimes(1);
   });
 
   it("넘긴 알림이 없으면 배지를 다시 조회하지 않는다", async () => {
@@ -684,7 +684,7 @@ describe("알림 탭 시 같은 채팅방 알림 정리", () => {
     await clearChatRoomNotifications("/chat/group/7/");
 
     expect(markChatRoomNotificationsRead).toHaveBeenCalledWith(7);
-    expect(syncAppBadge).not.toHaveBeenCalled();
+    expect(syncUnreadBadges).not.toHaveBeenCalled();
   });
 
   it("채팅방이 아닌 알림을 탭하면 아무것도 지우지 않는다", async () => {

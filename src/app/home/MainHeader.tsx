@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import styled from "styled-components";
 
-import { useNotificationBellDot } from "@/features/notification/hooks/useNotificationBellDot";
+import { useNotificationUnreadCount } from "@/features/notification/hooks/useNotificationUnreadCount";
 import { useTesterModeTap } from "@/shared/lib/hooks/useTesterModeTap";
 
 const Header = styled.div`
@@ -42,6 +42,7 @@ const AlarmButton = styled.button`
     padding-top: 4px;
     border: none;
     background: none;
+    font-family: inherit;
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -51,20 +52,33 @@ const AlarmIcon = styled.img`
     display: block;
 `;
 
-/** 마지막으로 벨을 누른 뒤 새 알림이 왔다는 표시(useNotificationBellDot). 종 아이콘의 오른쪽 위에 얹는다. */
-const AlarmDot = styled.span`
+/**
+ * 안 읽은 알림 수. 크기와 글자는 대화방 탭 배지(MainBottomNav)와 같고 색만 다르다.
+ * '99+' 는 왼쪽으로 늘어나 화면 오른쪽 여백(16px)을 넘지 않는다.
+ */
+const UnreadBadge = styled.span`
     position: absolute;
-    top: var(--space-1);
-    right: 0;
-    width: var(--space-2);
-    height: var(--space-2);
-    border-radius: 50%;
+    top: 0;
+    right: calc(var(--space-2) * -1);
+    min-width: var(--space-4);
+    height: var(--space-4);
+    padding: 0 var(--space-1);
+    box-sizing: border-box;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     background-color: var(--color-semantic-status-negative);
+    color: var(--color-semantic-static-white);
+    font-size: var(--typography-caption-2-font-size);
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
 `;
 
 export function MainHeader(){
     const router = useRouter();
-    const bell = useNotificationBellDot();
+    const unreadCount = useNotificationUnreadCount();
     // 숨은 동작이라 버튼으로 드러내지 않는다(접근성 트리에는 그냥 로고 이미지다).
     const handleLogoTap = useTesterModeTap();
 
@@ -79,17 +93,18 @@ export function MainHeader(){
 
             <AlarmButton
                 type="button"
-                aria-label="알림"
-                onClick={() => {
-                    bell.markSeen();
-                    router.push("/notifications");
-                }}
+                aria-label={unreadCount > 0 ? `알림, 안 읽은 알림 ${unreadCount}개` : "알림"}
+                onClick={() => router.push("/notifications")}
             >
                 <AlarmIcon
                     src='/icons/navigation/alarm.svg'
                     alt=""
                 />
-                {bell.showDot && <AlarmDot data-testid="notification-bell-dot" />}
+                {unreadCount > 0 && (
+                    <UnreadBadge data-testid="notification-bell-badge">
+                        {unreadCount > 99 ? "99+" : unreadCount}
+                    </UnreadBadge>
+                )}
             </AlarmButton>
         </Header>
     )

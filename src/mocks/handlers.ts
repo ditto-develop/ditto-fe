@@ -180,7 +180,7 @@ function answerReviewTarget(
 // 알림 목록은 '오늘 / 지난 소식' 구간과 상대 시간 표기가 항상 의미를 갖도록
 // 고정 시각 대신 요청 시점 기준 상대 오프셋(minutesAgo)으로 만들어 준다.
 type NotificationFixture = (typeof notificationsFixture)[number];
-let readNotificationIds = new Set<number>(
+const readNotificationIds = new Set<number>(
   notificationsFixture.filter((item) => item.read).map((item) => item.id),
 );
 
@@ -318,12 +318,13 @@ export const handlers = [
     HttpResponse.json(success({ deletedCount: 1 })),
   ),
   http.delete(apiPath("/notifications"), () => HttpResponse.json(success({ deletedCount: 0 }))),
-  http.put(apiPath("/notifications/read-all"), () => {
-    const readCount = notificationsFixture.filter(
-      (item) => !readNotificationIds.has(item.id),
-    ).length;
-    readNotificationIds = new Set(notificationsFixture.map((item) => item.id));
-    return HttpResponse.json(success({ readCount }));
+  http.put(apiPath("/notifications/read-all"), ({ request }) => {
+    const upToId = Number(new URL(request.url).searchParams.get("upToId") ?? Infinity);
+    const newlyRead = notificationsFixture.filter(
+      (item) => item.id <= upToId && !readNotificationIds.has(item.id),
+    );
+    newlyRead.forEach((item) => readNotificationIds.add(item.id));
+    return HttpResponse.json(success({ readCount: newlyRead.length }));
   }),
   http.put(apiPath("/notifications/[^/]+/read"), ({ request }) => {
     const id = Number(request.url.split("/").filter(Boolean).at(-2));
