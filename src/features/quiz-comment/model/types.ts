@@ -121,6 +121,14 @@ export type QuizCommentNewReactionCount = {
   count: number;
 };
 
+/** 공감 한 종류와 누른 사람들(최근 순, ditto-server #434). 탈퇴 보존 기간 중인 회원은 닉네임·사진이 null 이다. */
+export type QuizCommentReactors = {
+  type: QuizCommentReactionType;
+  emoji: string;
+  label: string;
+  reactors: { nickname: string | null; profileImageUrl: string | null; isMe: boolean }[];
+};
+
 /** 댓글 작성자 프로필. 서버가 공개 프로필·소개 노트 응답을 그대로 쓴다. 매칭 후보에게 보이는 만큼만 온다. */
 export type QuizCommentAuthorProfile = {
   profile: ExternalPublicProfile;
