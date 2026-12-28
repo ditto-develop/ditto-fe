@@ -245,6 +245,8 @@ export interface AnalyticsEventMap {
   quiz_comment_react: { reaction: string; on: boolean };
   /** 댓글 작성자 프로필 시트를 열었다. */
   quiz_comment_profile_open: Record<string, never>;
+  /** 공감 칩을 길게 눌러 누른 사람 시트를 열었다. */
+  quiz_comment_reactors_open: { reaction: string };
   /** 내 댓글 화면에서 칸을 눌러 대화로 갔다. `has_new` 는 그 칸에 새 반응이 있었는지다. */
   quiz_comment_my_select: { has_new: boolean };
 

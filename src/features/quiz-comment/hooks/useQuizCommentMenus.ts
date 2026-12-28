@@ -7,7 +7,7 @@ import { useToast } from "@/context/ToastContext";
 import { deleteQuizComment } from "@/features/quiz-comment/api/quizCommentApi";
 import type { UseQuizCommentsResult } from "@/features/quiz-comment/hooks/useQuizComments";
 import { MY_PROFILE_PATH, quizCommentReportPath } from "@/features/quiz-comment/lib/quizCommentPaths";
-import type { QuizComment } from "@/features/quiz-comment/model/types";
+import type { QuizComment, QuizCommentReactionType } from "@/features/quiz-comment/model/types";
 import type { QuizCommentItemActions } from "@/features/quiz-comment/ui/QuizCommentItem";
 import { blockUser } from "@/features/settings/api/settingsApi";
 import { trackEvent } from "@/shared/lib/analytics";
@@ -18,7 +18,7 @@ type QuizCommentMenusParams = {
 };
 
 /**
- * 댓글 ⋯ 메뉴(QC-03)와 작성자 프로필 시트(QC-04)의 상태와 동작. 그리는 건 QuizCommentOverlays 다.
+ * 댓글 ⋯ 메뉴(QC-03), 작성자 프로필 시트(QC-04), 공감한 사람 시트의 상태와 동작. 그리는 건 QuizCommentOverlays 다.
  * 신고는 기존 신고 화면으로 보내고 마치면 이 화면으로 돌아온다(신고 화면의 returnTo).
  */
 export function useQuizCommentMenus({ list }: QuizCommentMenusParams) {
@@ -27,6 +27,7 @@ export function useQuizCommentMenus({ list }: QuizCommentMenusParams) {
   const [menuTarget, setMenuTarget] = useState<QuizComment | null>(null);
   const [blockTarget, setBlockTarget] = useState<QuizComment | null>(null);
   const [authorSheetCommentId, setAuthorSheetCommentId] = useState<number | null>(null);
+  const [reactorsTarget, setReactorsTarget] = useState<ReactorsTarget | null>(null);
   const [mutating, setMutating] = useState(false);
 
   const report = (comment: QuizComment) => {
@@ -74,8 +75,12 @@ export function useQuizCommentMenus({ list }: QuizCommentMenusParams) {
     }
   };
 
-  const actions: Pick<QuizCommentItemActions, "onMenu" | "onAuthor"> = {
+  const actions: Pick<QuizCommentItemActions, "onMenu" | "onAuthor" | "onShowReactors"> = {
     onMenu: setMenuTarget,
+    onShowReactors: (comment, type) => {
+      trackEvent("quiz_comment_reactors_open", { reaction: type });
+      setReactorsTarget({ commentId: comment.commentId, type });
+    },
     onAuthor: (comment) => {
       if (comment.isMine) {
         router.push(MY_PROFILE_PATH);
@@ -96,6 +101,7 @@ export function useQuizCommentMenus({ list }: QuizCommentMenusParams) {
     menuTarget,
     blockTarget,
     authorSheetCommentId,
+    reactorsTarget,
     report,
     remove,
     block,
@@ -103,7 +109,10 @@ export function useQuizCommentMenus({ list }: QuizCommentMenusParams) {
     closeMenu: () => setMenuTarget(null),
     cancelBlock: () => setBlockTarget(null),
     closeAuthorSheet: () => setAuthorSheetCommentId(null),
+    closeReactorsSheet: () => setReactorsTarget(null),
   };
 }
+
+type ReactorsTarget = { commentId: number; type: QuizCommentReactionType };
 
 export type QuizCommentMenus = ReturnType<typeof useQuizCommentMenus>;

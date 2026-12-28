@@ -4,11 +4,12 @@ import { useState } from "react";
 import styled from "styled-components";
 
 import { QUIZ_COMMENT_REACTIONS } from "@/features/quiz-comment/model/reactions";
-import { minimumHitArea } from "@/features/quiz-comment/ui/hitArea";
 import type {
   QuizCommentReactionCount,
   QuizCommentReactionType,
 } from "@/features/quiz-comment/model/types";
+import { minimumHitArea } from "@/features/quiz-comment/ui/hitArea";
+import { useLongPress } from "@/shared/hooks/useLongPress";
 
 type QuizCommentReactionBarProps = {
   reactions: QuizCommentReactionCount[];
@@ -16,14 +17,23 @@ type QuizCommentReactionBarProps = {
   pending: boolean;
   /** turnOn 이 true 면 켜고 false 면 끈다. */
   onToggle: (type: QuizCommentReactionType, turnOn: boolean) => void;
+  /** 칩을 길게 눌렀을 때. 누른 사람 목록을 띄운다. */
+  onShowReactors: (type: QuizCommentReactionType) => void;
   onReply: () => void;
 };
 
 /**
- * 첫 댓글 아래 줄. 받은 공감 칩, 공감 고르기 버튼, '답글 달기'를 둔다. 칩을 누르면 내 공감을 켜고 끈다.
+ * 첫 댓글 아래 줄. 받은 공감 칩, 공감 고르기 버튼, '답글 달기'를 둔다. 칩을 누르면 내 공감을 켜고 끄고,
+ * 길게 누르면 누른 사람을 보여 준다.
  * 공감 고르기는 4종을 작은 메뉴로 띄운다(기획 QC-02, 시안 '이야기').
  */
-export function QuizCommentReactionBar({ reactions, pending, onToggle, onReply }: QuizCommentReactionBarProps) {
+export function QuizCommentReactionBar({
+  reactions,
+  pending,
+  onToggle,
+  onShowReactors,
+  onReply,
+}: QuizCommentReactionBarProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const reactedTypes = new Set(reactions.filter((item) => item.reactedByMe).map((item) => item.type));
 
@@ -36,18 +46,16 @@ export function QuizCommentReactionBar({ reactions, pending, onToggle, onReply }
   return (
     <Bar>
       {reactions.map((reaction) => (
-        <Chip
+        <ReactionChip
           key={reaction.type}
-          type="button"
-          $mine={reaction.reactedByMe}
-          aria-pressed={reaction.reactedByMe}
-          aria-label={`${reaction.label} ${reaction.count}`}
+          reaction={reaction}
           disabled={pending}
-          onClick={() => toggle(reaction.type)}
-        >
-          <span aria-hidden>{reaction.emoji}</span>
-          {reaction.count}
-        </Chip>
+          onToggle={() => toggle(reaction.type)}
+          onLongPress={() => {
+            setPickerOpen(false);
+            onShowReactors(reaction.type);
+          }}
+        />
       ))}
 
       <PickerAnchor>
@@ -86,6 +94,33 @@ export function QuizCommentReactionBar({ reactions, pending, onToggle, onReply }
         답글 달기
       </ReplyButton>
     </Bar>
+  );
+}
+
+type ReactionChipProps = {
+  reaction: QuizCommentReactionCount;
+  disabled: boolean;
+  onToggle: () => void;
+  onLongPress: () => void;
+};
+
+/** 길게 누른 뒤 손을 떼며 생기는 click 은 useLongPress 가 삼켜 켜기·끄기가 같이 일어나지 않는다. */
+function ReactionChip({ reaction, disabled, onToggle, onLongPress }: ReactionChipProps) {
+  const { handlers } = useLongPress(onLongPress);
+  return (
+    <Chip
+      type="button"
+      $mine={reaction.reactedByMe}
+      aria-pressed={reaction.reactedByMe}
+      aria-label={`${reaction.label} ${reaction.count}`}
+      data-testid="quiz-comment-reaction-chip"
+      disabled={disabled}
+      onClick={onToggle}
+      {...handlers}
+    >
+      <span aria-hidden>{reaction.emoji}</span>
+      {reaction.count}
+    </Chip>
   );
 }
 
@@ -132,6 +167,9 @@ const Chip = styled.button<{ $mine: boolean }>`
   letter-spacing: var(--typography-label-2-letter-spacing);
   color: var(--color-semantic-label-normal);
   cursor: pointer;
+  /* 길게 누를 때 iOS 메뉴·글자 선택이 뜨지 않게 한다. */
+  -webkit-touch-callout: none;
+  user-select: none;
 `;
 
 const PickerAnchor = styled.div`
