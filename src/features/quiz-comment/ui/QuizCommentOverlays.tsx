@@ -3,12 +3,11 @@
 import type { QuizCommentMenus } from "@/features/quiz-comment/hooks/useQuizCommentMenus";
 import { QuizCommentAuthorSheet } from "@/features/quiz-comment/ui/QuizCommentAuthorSheet";
 import { QuizCommentMenuSheet } from "@/features/quiz-comment/ui/QuizCommentMenuSheet";
-import { QuizCommentReactorsSheet } from "@/features/quiz-comment/ui/QuizCommentReactorsSheet";
 import { AlertModal } from "@/shared/ui";
 
-/** 댓글 화면 위에 뜨는 ⋯ 메뉴 시트, 차단 확인, 작성자 프로필 시트, 공감한 사람 시트. */
+/** 댓글 화면 위에 뜨는 ⋯ 메뉴 시트, 차단 확인, 작성자 프로필 시트. */
 export function QuizCommentOverlays({ menus }: { menus: QuizCommentMenus }) {
-  const { menuTarget, blockTarget, authorSheetCommentId, reactorsTarget } = menus;
+  const { menuTarget, blockTarget, authorSheetCommentId } = menus;
   return (
     <>
       {menuTarget && (
@@ -23,13 +22,6 @@ export function QuizCommentOverlays({ menus }: { menus: QuizCommentMenus }) {
       )}
       {authorSheetCommentId !== null && (
         <QuizCommentAuthorSheet commentId={authorSheetCommentId} onClose={menus.closeAuthorSheet} />
-      )}
-      {reactorsTarget && (
-        <QuizCommentReactorsSheet
-          commentId={reactorsTarget.commentId}
-          initialType={reactorsTarget.type}
-          onClose={menus.closeReactorsSheet}
-        />
       )}
       <AlertModal
         isOpen={blockTarget !== null}

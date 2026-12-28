@@ -1,7 +1,7 @@
 /**
  * 퀴즈 결과 댓글(IMP-4, ditto-server #432). 결과 화면 한 줄(QC-01), 댓글 화면(QC-02), ⋯ 메뉴(QC-03),
  * 작성자 프로필(QC-04), 답글 알림 스위치(QC-05), 기록 탭 줄·탭 점(QC-06), 내 댓글 화면(QC-07),
- * 공감한 사람 시트(ditto-fe #78).
+ * 공감한 사람 말풍선(ditto-fe #78).
  * 기록 상세는 records-tab.cy.ts 와 같은 마감된 퀴즈셋 41 을 쓴다.
  *
  * comments-4203.json 의 첫 댓글: 105 내 댓글, 101 새벽산책(답글 102·103), 104 커피홀릭, 106 지워진 댓글(답글 107),
@@ -39,8 +39,8 @@ function composerWarning() {
 }
 
 /**
- * useLongPress 의 500ms 보다 길게 누른 뒤 손을 뗀다. 그사이 뜬 시트가 칩을 덮어도 터치를 뗀 이벤트는
- * 누른 칩으로 가서 force 로 보낸다.
+ * useLongPress 의 500ms 보다 길게 누른 뒤 손을 뗀다. 그사이 뜬 말풍선의 바깥 막이 칩을 덮어도
+ * 터치를 뗀 이벤트는 누른 칩으로 가서 force 로 보낸다.
  */
 function longPress(subject: Cypress.Chainable<JQuery<HTMLElement>>) {
   subject.trigger("pointerdown", { button: 0, clientX: 10, clientY: 10 });
@@ -404,7 +404,7 @@ describe("퀴즈 결과 댓글", () => {
     cy.contains("댓글 7").should("be.visible");
   });
 
-  it("공감 칩을 길게 누르면 그 종류 탭으로 누른 사람을 보이고, 공감은 켜지지 않는다", () => {
+  it("공감 칩을 길게 누르면 그 종류를 누른 사람을 말풍선으로 보이고, 공감은 켜지지 않는다", () => {
     cy.intercept("GET", `**/api/v1/quiz-comments/${DAWN_COMMENT}/reactions`, envelope(DAWN_REACTORS)).as("getReactors");
     cy.intercept("PUT", "**/api/v1/quiz-comments/*/reactions/*", cy.spy().as("reactSpy"));
 
@@ -414,22 +414,20 @@ describe("퀴즈 결과 댓글", () => {
     longPress(thread(DAWN_COMMENT).find('[aria-label="뭉클해요 3"]'));
     cy.wait("@getReactors");
     cy.get('[data-testid="quiz-comment-reactors"]').within(() => {
-      cy.get('[role="tab"][aria-label="뭉클해요 2"]').should("have.attr", "aria-selected", "true");
+      cy.contains("뭉클해요 2");
       cy.get('[data-testid="quiz-comment-reactor"]').should("have.length", 2);
       cy.get('[data-testid="quiz-comment-reactor"]').eq(0).should("contain", "구름").and("contain", "나");
-      cy.get('[data-testid="quiz-comment-reactor"]').eq(1).should("not.contain", "나");
-      cy.get('[data-testid="quiz-comment-reactor"]').eq(1).should("contain", "탈퇴한 회원");
-
-      cy.get('[role="tab"][aria-label="나도요 1"]').click();
-      cy.get('[data-testid="quiz-comment-reactor"]').should("have.length", 1).and("contain", "커피홀릭");
-      cy.contains("button", "닫기").click();
+      cy.get('[data-testid="quiz-comment-reactor"]').eq(1).should("contain", "탈퇴한 회원").and("not.contain", "나");
+      cy.contains("커피홀릭").should("not.exist");
     });
-    cy.get('[data-testid="quiz-comment-reactors"]').should("not.exist");
     cy.get("@reactSpy").should("not.have.been.called");
     thread(DAWN_COMMENT).find('[aria-label="뭉클해요 3"]').should("have.attr", "aria-pressed", "false");
+
+    cy.get("body").click(10, 500);
+    cy.get('[data-testid="quiz-comment-reactors"]').should("not.exist");
   });
 
-  it("공감한 사람을 볼 수 없는 댓글이면 시트에 그 까닭을 띄운다", () => {
+  it("공감한 사람을 볼 수 없는 댓글이면 말풍선에 그 까닭을 띄운다", () => {
     cy.intercept(
       "GET",
       `**/api/v1/quiz-comments/${COFFEE_COMMENT}/reactions`,

@@ -9,16 +9,17 @@ import type {
   QuizCommentReactionType,
 } from "@/features/quiz-comment/model/types";
 import { minimumHitArea } from "@/features/quiz-comment/ui/hitArea";
+import { QuizCommentReactorsBubble } from "@/features/quiz-comment/ui/QuizCommentReactorsBubble";
 import { useLongPress } from "@/shared/hooks/useLongPress";
+import { trackEvent } from "@/shared/lib/analytics";
 
 type QuizCommentReactionBarProps = {
+  commentId: number;
   reactions: QuizCommentReactionCount[];
   /** 서버 응답을 기다리는 동안 다시 누르지 못하게 한다. */
   pending: boolean;
   /** turnOn 이 true 면 켜고 false 면 끈다. */
   onToggle: (type: QuizCommentReactionType, turnOn: boolean) => void;
-  /** 칩을 길게 눌렀을 때. 누른 사람 목록을 띄운다. */
-  onShowReactors: (type: QuizCommentReactionType) => void;
   onReply: () => void;
 };
 
@@ -28,13 +29,14 @@ type QuizCommentReactionBarProps = {
  * 공감 고르기는 4종을 작은 메뉴로 띄운다(기획 QC-02, 시안 '이야기').
  */
 export function QuizCommentReactionBar({
+  commentId,
   reactions,
   pending,
   onToggle,
-  onShowReactors,
   onReply,
 }: QuizCommentReactionBarProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [reactorsType, setReactorsType] = useState<QuizCommentReactionType | null>(null);
   const reactedTypes = new Set(reactions.filter((item) => item.reactedByMe).map((item) => item.type));
 
   const toggle = (type: QuizCommentReactionType) => {
@@ -46,16 +48,21 @@ export function QuizCommentReactionBar({
   return (
     <Bar>
       {reactions.map((reaction) => (
-        <ReactionChip
-          key={reaction.type}
-          reaction={reaction}
-          disabled={pending}
-          onToggle={() => toggle(reaction.type)}
-          onLongPress={() => {
-            setPickerOpen(false);
-            onShowReactors(reaction.type);
-          }}
-        />
+        <ChipAnchor key={reaction.type}>
+          <ReactionChip
+            reaction={reaction}
+            disabled={pending}
+            onToggle={() => toggle(reaction.type)}
+            onLongPress={() => {
+              setPickerOpen(false);
+              trackEvent("quiz_comment_reactors_open", { reaction: reaction.type });
+              setReactorsType(reaction.type);
+            }}
+          />
+          {reactorsType === reaction.type && (
+            <QuizCommentReactorsBubble commentId={commentId} reaction={reaction} onClose={() => setReactorsType(null)} />
+          )}
+        </ChipAnchor>
       ))}
 
       <PickerAnchor>
@@ -144,6 +151,11 @@ const Bar = styled.div`
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+`;
+
+const ChipAnchor = styled.div`
+  position: relative;
+  display: inline-flex;
 `;
 
 const Chip = styled.button<{ $mine: boolean }>`

@@ -16,7 +16,6 @@ export type QuizCommentItemActions = {
   onMenu?: (comment: QuizComment) => void;
   /** 아바타·닉네임을 눌렀을 때. 없으면 누를 수 없다. */
   onAuthor?: (comment: QuizComment) => void;
-  onShowReactors: (comment: QuizComment, type: QuizCommentReactionType) => void;
 };
 
 type QuizCommentItemProps = QuizCommentItemActions & {
@@ -36,10 +35,10 @@ export function QuizCommentItem({ comment, reacting, highlightedId, ...actions }
       {comment.status === "NORMAL" && (
         <Indented>
           <QuizCommentReactionBar
+            commentId={comment.commentId}
             reactions={comment.reactions}
             pending={reacting}
             onToggle={(type, turnOn) => actions.onReact(comment, type, turnOn)}
-            onShowReactors={(type) => actions.onShowReactors(comment, type)}
             onReply={() => actions.onReply(comment)}
           />
         </Indented>
