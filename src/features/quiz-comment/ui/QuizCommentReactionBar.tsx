@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import styled from "styled-components";
 
 import { QUIZ_COMMENT_REACTIONS } from "@/features/quiz-comment/model/reactions";
@@ -37,12 +37,24 @@ export function QuizCommentReactionBar({
 }: QuizCommentReactionBarProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [reactorsType, setReactorsType] = useState<QuizCommentReactionType | null>(null);
+  // 말풍선을 연 칩이 공감 취소로 사라지면 닫는다. 그대로 두면 그 칩이 다시 생길 때 저절로 열린다.
+  if (reactorsType !== null && !reactions.some((item) => item.type === reactorsType)) {
+    setReactorsType(null);
+  }
   const reactedTypes = new Set(reactions.filter((item) => item.reactedByMe).map((item) => item.type));
 
   const toggle = (type: QuizCommentReactionType) => {
     setPickerOpen(false);
     if (pending) return;
     onToggle(type, !reactedTypes.has(type));
+  };
+
+  const closeReactors = useCallback(() => setReactorsType(null), []);
+
+  const openReactors = (type: QuizCommentReactionType) => {
+    setPickerOpen(false);
+    trackEvent("quiz_comment_reactors_open", { reaction: type });
+    setReactorsType(type);
   };
 
   return (
@@ -53,14 +65,10 @@ export function QuizCommentReactionBar({
             reaction={reaction}
             disabled={pending}
             onToggle={() => toggle(reaction.type)}
-            onLongPress={() => {
-              setPickerOpen(false);
-              trackEvent("quiz_comment_reactors_open", { reaction: reaction.type });
-              setReactorsType(reaction.type);
-            }}
+            onLongPress={() => openReactors(reaction.type)}
           />
           {reactorsType === reaction.type && (
-            <QuizCommentReactorsBubble commentId={commentId} reaction={reaction} onClose={() => setReactorsType(null)} />
+            <QuizCommentReactorsBubble commentId={commentId} reaction={reaction} onClose={closeReactors} />
           )}
         </ChipAnchor>
       ))}
@@ -111,7 +119,6 @@ type ReactionChipProps = {
   onLongPress: () => void;
 };
 
-/** 길게 누른 뒤 손을 떼며 생기는 click 은 useLongPress 가 삼켜 켜기·끄기가 같이 일어나지 않는다. */
 function ReactionChip({ reaction, disabled, onToggle, onLongPress }: ReactionChipProps) {
   const { handlers } = useLongPress(onLongPress);
   return (
@@ -120,7 +127,6 @@ function ReactionChip({ reaction, disabled, onToggle, onLongPress }: ReactionChi
       $mine={reaction.reactedByMe}
       aria-pressed={reaction.reactedByMe}
       aria-label={`${reaction.label} ${reaction.count}`}
-      data-testid="quiz-comment-reaction-chip"
       disabled={disabled}
       onClick={onToggle}
       {...handlers}

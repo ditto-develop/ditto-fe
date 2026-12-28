@@ -6,7 +6,7 @@ import type {
   QuizCommentNewReactionCount,
   QuizCommentReactionCount,
   QuizCommentReactionType,
-  QuizCommentReactors,
+  QuizCommentReactorGroup,
   QuizCommentsResponse,
   QuizCommentSummariesResponse,
 } from "@/features/quiz-comment/model/types";
@@ -61,9 +61,9 @@ export function setQuizCommentReaction(
   );
 }
 
-/** 한 번 이상 눌린 종류만 화면 순서로 온다. */
-export function getQuizCommentReactors(commentId: number): Promise<QuizCommentReactors[]> {
-  return externalApiFetch<QuizCommentReactors[]>(`/api/v1/quiz-comments/${commentId}/reactions`);
+/** 한 번 이상 눌린 종류만 온다. */
+export function getQuizCommentReactors(commentId: number): Promise<QuizCommentReactorGroup[]> {
+  return externalApiFetch<QuizCommentReactorGroup[]>(`/api/v1/quiz-comments/${commentId}/reactions`);
 }
 
 export function getQuizCommentAuthorProfile(commentId: number): Promise<QuizCommentAuthorProfile> {

@@ -38,10 +38,7 @@ function composerWarning() {
   return cy.get('[data-testid="quiz-comment-composer"] [role="alert"]');
 }
 
-/**
- * useLongPress 의 500ms 보다 길게 누른 뒤 손을 뗀다. 그사이 뜬 말풍선의 바깥 막이 칩을 덮어도
- * 터치를 뗀 이벤트는 누른 칩으로 가서 force 로 보낸다.
- */
+/** useLongPress 의 500ms 보다 길게 누른 뒤 뗀다. 말풍선 바깥 막이 칩을 덮어 뗀 이벤트는 force 로 보낸다. */
 function longPress(subject: Cypress.Chainable<JQuery<HTMLElement>>) {
   subject.trigger("pointerdown", { button: 0, clientX: 10, clientY: 10 });
   cy.wait(600);
@@ -404,9 +401,15 @@ describe("퀴즈 결과 댓글", () => {
     cy.contains("댓글 7").should("be.visible");
   });
 
-  it("공감 칩을 길게 누르면 그 종류를 누른 사람을 말풍선으로 보이고, 공감은 켜지지 않는다", () => {
+  it("내가 누른 공감 칩을 길게 누르면 그 종류를 누른 사람을 말풍선으로 보이고, 공감은 꺼지지 않는다", () => {
+    cy.fixture("quiz-comment/comments-4203.json").then((data: { comments: { commentId: number; reactions: { type: string; reactedByMe: boolean }[] }[] }) => {
+      const dawn = data.comments.find((comment) => comment.commentId === DAWN_COMMENT);
+      const touching = dawn?.reactions.find((reaction) => reaction.type === "TOUCHING");
+      if (touching) touching.reactedByMe = true;
+      cy.intercept("GET", COMMENTS_URL, envelope(data)).as("getComments");
+    });
     cy.intercept("GET", `**/api/v1/quiz-comments/${DAWN_COMMENT}/reactions`, envelope(DAWN_REACTORS)).as("getReactors");
-    cy.intercept("PUT", "**/api/v1/quiz-comments/*/reactions/*", cy.spy().as("reactSpy"));
+    cy.intercept("DELETE", "**/api/v1/quiz-comments/*/reactions/*", cy.spy().as("unreactSpy"));
 
     cy.visit(COMMENTS_PATH);
     cy.wait("@getComments", LOAD_TIMEOUT);
@@ -420,14 +423,44 @@ describe("퀴즈 결과 댓글", () => {
       cy.get('[data-testid="quiz-comment-reactor"]').eq(1).should("contain", "탈퇴한 회원").and("not.contain", "나");
       cy.contains("커피홀릭").should("not.exist");
     });
-    cy.get("@reactSpy").should("not.have.been.called");
-    thread(DAWN_COMMENT).find('[aria-label="뭉클해요 3"]').should("have.attr", "aria-pressed", "false");
+    cy.get("@unreactSpy").should("not.have.been.called");
+    thread(DAWN_COMMENT).find('[aria-label="뭉클해요 3"]').should("have.attr", "aria-pressed", "true");
 
     cy.get("body").click(10, 500);
     cy.get('[data-testid="quiz-comment-reactors"]').should("not.exist");
   });
 
-  it("공감한 사람을 볼 수 없는 댓글이면 말풍선에 그 까닭을 띄운다", () => {
+  it("지웠거나 가린 댓글이면 말풍선에 삭제된 댓글이라고 알리고 Escape 로 닫는다", () => {
+    cy.intercept(
+      "GET",
+      `**/api/v1/quiz-comments/${COFFEE_COMMENT}/reactions`,
+      failure("8404", "삭제된 댓글이에요.", 404),
+    ).as("getReactors");
+
+    cy.visit(COMMENTS_PATH);
+    cy.wait("@getComments", LOAD_TIMEOUT);
+
+    longPress(thread(COFFEE_COMMENT).find('[aria-label="웃겨요 9"]'));
+    cy.wait("@getReactors");
+    cy.get('[data-testid="quiz-comment-reactors"]').should("contain", "삭제된 댓글이에요");
+    cy.get("body").type("{esc}");
+    cy.get('[data-testid="quiz-comment-reactors"]').should("not.exist");
+  });
+
+  it("연 사이에 그 종류 공감이 모두 취소됐으면 아직 공감한 사람이 없다고 알린다", () => {
+    cy.intercept("GET", `**/api/v1/quiz-comments/${COFFEE_COMMENT}/reactions`, envelope([])).as("getReactors");
+
+    cy.visit(COMMENTS_PATH);
+    cy.wait("@getComments", LOAD_TIMEOUT);
+
+    longPress(thread(COFFEE_COMMENT).find('[aria-label="웃겨요 9"]'));
+    cy.wait("@getReactors");
+    cy.get('[data-testid="quiz-comment-reactors"]')
+      .should("contain", "웃겨요 0")
+      .and("contain", "아직 공감한 사람이 없어요");
+  });
+
+  it("볼 수 없는 댓글이면 말풍선에 볼 수 없는 댓글이라고 알린다", () => {
     cy.intercept(
       "GET",
       `**/api/v1/quiz-comments/${COFFEE_COMMENT}/reactions`,

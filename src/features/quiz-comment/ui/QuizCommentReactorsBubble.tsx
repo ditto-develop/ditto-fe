@@ -1,10 +1,10 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import styled from "styled-components";
 
 import { useQuizCommentReactors } from "@/features/quiz-comment/hooks/useQuizCommentReactors";
-import type { QuizCommentReactionCount, QuizCommentReactors } from "@/features/quiz-comment/model/types";
+import type { QuizCommentReactionCount, QuizCommentReactorGroup } from "@/features/quiz-comment/model/types";
 import { DEFAULT_AVATAR_URL, toAvatarImageUrl } from "@/shared/lib/avatar";
 
 type QuizCommentReactorsBubbleProps = {
@@ -36,7 +36,17 @@ export function QuizCommentReactorsBubble({ commentId, reaction, onClose }: Quiz
     setPlacement(measurePlacement(bubble, anchor));
   }, [state.status]);
 
+  useEffect(() => {
+    bubbleRef.current?.focus();
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [onClose]);
+
   const group = state.status === "loaded" ? state.data.find((item) => item.type === reaction.type) : undefined;
+  const count = state.status === "loaded" ? (group?.reactors.length ?? 0) : reaction.count;
 
   return (
     <>
@@ -44,6 +54,7 @@ export function QuizCommentReactorsBubble({ commentId, reaction, onClose }: Quiz
       <Bubble
         ref={bubbleRef}
         role="dialog"
+        tabIndex={-1}
         aria-label={`${reaction.label} 공감한 사람`}
         data-testid="quiz-comment-reactors"
         $above={placement.above}
@@ -51,7 +62,7 @@ export function QuizCommentReactorsBubble({ commentId, reaction, onClose }: Quiz
       >
         <Tail $above={placement.above} $x={placement.tailX} />
         <Heading>
-          <span aria-hidden>{reaction.emoji}</span> {reaction.label} {group?.reactors.length ?? reaction.count}
+          <HeadingEmoji aria-hidden>{reaction.emoji}</HeadingEmoji> {reaction.label} {count}
         </Heading>
         {state.status === "loading" && <Message>불러오는 중</Message>}
         {state.status === "error" && <Message>{state.message}</Message>}
@@ -61,7 +72,7 @@ export function QuizCommentReactorsBubble({ commentId, reaction, onClose }: Quiz
   );
 }
 
-function ReactorList({ group }: { group: QuizCommentReactors | undefined }) {
+function ReactorList({ group }: { group: QuizCommentReactorGroup | undefined }) {
   // 연 사이에 그 종류 공감이 모두 취소됐을 수 있다.
   if (!group || group.reactors.length === 0) return <Message>아직 공감한 사람이 없어요</Message>;
   return (
@@ -69,7 +80,7 @@ function ReactorList({ group }: { group: QuizCommentReactors | undefined }) {
       {group.reactors.map((reactor, index) => (
         <Row key={index} data-testid="quiz-comment-reactor">
           <Avatar src={toAvatarImageUrl(reactor.profileImageUrl) ?? DEFAULT_AVATAR_URL} alt="" />
-          <Name $left={reactor.nickname === null}>{reactor.nickname ?? "탈퇴한 회원"}</Name>
+          <Name $withdrawn={reactor.nickname === null}>{reactor.nickname ?? "탈퇴한 회원"}</Name>
           {reactor.isMe && <Me>나</Me>}
         </Row>
       ))}
@@ -106,24 +117,26 @@ const Dismiss = styled.div`
 
 const Bubble = styled.div<{ $above: boolean; $shiftX: number }>`
   position: absolute;
-  ${({ $above }) => ($above ? "bottom" : "top")}: calc(100% + var(--space-2));
+  ${({ $above }) => ($above ? "bottom" : "top")}: calc(100% + var(--space-3));
   left: ${({ $shiftX }) => $shiftX}px;
   z-index: 21;
+  box-sizing: border-box;
   width: max-content;
-  min-width: 150px;
+  min-width: 128px;
   max-width: 220px;
-  padding: var(--spacing-10px) var(--space-3);
+  padding: var(--spacing-10px) var(--space-3) var(--space-1);
   border: 1px solid var(--color-semantic-line-normal-normal);
   border-radius: var(--space-3);
   background-color: var(--color-semantic-background-elevated-normal);
   box-shadow: var(--style-semantic-shadow-heavy);
   cursor: default;
+  outline: none;
 `;
 
 /* 꼬리는 칩 가운데를 가리킨다. */
 const Tail = styled.div<{ $above: boolean; $x: number }>`
   position: absolute;
-  ${({ $above }) => ($above ? "bottom" : "top")}: -7px;
+  ${({ $above }) => ($above ? "bottom" : "top")}: -${TAIL_SIZE / 2 + 1}px;
   left: ${({ $x }) => $x}px;
   width: ${TAIL_SIZE}px;
   height: ${TAIL_SIZE}px;
@@ -135,12 +148,16 @@ const Tail = styled.div<{ $above: boolean; $x: number }>`
 `;
 
 const Heading = styled.p`
-  margin: 0 0 var(--space-1);
+  margin: 0 0 var(--space-2);
   font-size: var(--typography-caption-1-font-size);
   font-weight: 600;
   line-height: var(--typography-caption-1-line-height);
   color: var(--color-semantic-label-alternative);
   white-space: nowrap;
+`;
+
+const HeadingEmoji = styled.span`
+  font-size: var(--typography-label-2-font-size);
 `;
 
 /* 다섯 명쯤 보이고 나머지는 말풍선 안에서 스크롤한다. */
@@ -168,20 +185,25 @@ const Avatar = styled.img`
   background-color: var(--color-semantic-fill-normal);
 `;
 
-const Name = styled.span<{ $left: boolean }>`
+const Name = styled.span<{ $withdrawn: boolean }>`
   overflow: hidden;
   font-size: var(--typography-label-2-font-size);
-  font-weight: 600;
+  font-weight: ${({ $withdrawn }) => ($withdrawn ? 500 : 600)};
   line-height: var(--typography-label-2-line-height);
-  color: ${({ $left }) => ($left ? "var(--color-semantic-label-assistive)" : "var(--color-semantic-label-normal)")};
+  color: ${({ $withdrawn }) =>
+    $withdrawn ? "var(--color-semantic-label-alternative)" : "var(--color-semantic-label-normal)"};
   text-overflow: ellipsis;
   white-space: nowrap;
 `;
 
 const Me = styled.span`
   flex-shrink: 0;
-  font-size: var(--typography-caption-1-font-size);
-  line-height: var(--typography-caption-1-line-height);
+  padding: 0 var(--space-1);
+  border-radius: var(--space-1);
+  background-color: var(--color-semantic-fill-normal);
+  font-size: var(--typography-caption-2-font-size);
+  font-weight: 600;
+  line-height: var(--typography-caption-2-line-height);
   color: var(--color-semantic-label-alternative);
 `;
 
