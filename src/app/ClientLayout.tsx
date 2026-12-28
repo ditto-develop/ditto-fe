@@ -24,6 +24,7 @@ import "@/shared/lib/staleLocalIds";
 import { isBootSplashPath, normalizePathname } from "@/shared/lib/routePath";
 import { clearPushEntryUnless } from "@/shared/lib/navigation";
 import { shouldShowWebDownload } from "@/shared/lib/webGate";
+import { clearUnreadBadges } from "@/shared/lib/native/appBadge";
 import { initAppShell } from "@/shared/lib/native/appShell";
 import {
   clearChatRoomNotifications,
@@ -239,6 +240,12 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
       cleanups.forEach((dispose) => dispose());
     };
   }, [isLoggedIn, router]);
+
+  // 로그아웃이 아니라 세션 만료·제재로 끝나도 다음 계정에 앞 계정의 미읽음 수가 보이지 않게 한다.
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    return () => void clearUnreadBadges();
+  }, [isLoggedIn]);
 
   // 채팅방에 들어오면 알림 센터에 남은 그 방 알림을 지운다. 웹·채팅방 밖에서는 no-op 이다.
   // 알림으로 들어온 화면을 벗어났으면 그 표시도 지운다(navigation.clearPushEntryUnless).

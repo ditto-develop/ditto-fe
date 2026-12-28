@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import styled from "styled-components";
 
 import { useNotifications } from "@/features/notification/hooks/useNotifications";
-import { isUnread, NOTIFICATION_FILTERS } from "@/features/notification/model/notificationMeta";
+import { NOTIFICATION_FILTERS } from "@/features/notification/model/notificationMeta";
 import type { NotificationItem } from "@/features/notification/model/types";
 import { NotificationRow } from "@/features/notification/ui/NotificationRow";
 import { openExternalUrl, toExternalUrl, toInternalPath } from "@/shared/lib/native/appShell";
@@ -23,10 +23,9 @@ export function NotificationCenterContainer() {
     setFilter,
     loading,
     error,
-    unreadCount,
+    isNew,
     isEmpty,
     markRead,
-    markAllRead,
     hide,
     hideAll,
     canHideAll,
@@ -41,7 +40,7 @@ export function NotificationCenterContainer() {
    * null이면(링크 없는 공지·신고 처리, 대상이 지워짐) 읽음만 하고 머문다.
    */
   const handleSelect = (item: NotificationItem) => {
-    if (isUnread(item)) markRead(item.id);
+    if (isNew(item)) markRead(item.id);
     if (!item.deepLink) return;
 
     const path = toInternalPath(item.deepLink);
@@ -65,18 +64,13 @@ export function NotificationCenterContainer() {
           titleAlign="left"
           onBack={() => router.back()}
           trailingElement={
-            <TrailingActions>
-              <TextButton type="button" onClick={markAllRead} disabled={unreadCount === 0}>
-                모두 읽음
-              </TextButton>
-              <TextButton
-                type="button"
-                onClick={() => setIsClearAllOpen(true)}
-                disabled={!canHideAll}
-              >
-                전체 지우기
-              </TextButton>
-            </TrailingActions>
+            <TextButton
+              type="button"
+              onClick={() => setIsClearAllOpen(true)}
+              disabled={!canHideAll}
+            >
+              전체 지우기
+            </TextButton>
           }
         />
         <FilterChips
@@ -114,6 +108,7 @@ export function NotificationCenterContainer() {
                   <NotificationRow
                     item={item}
                     now={now}
+                    isNew={isNew(item)}
                     onSelect={handleSelect}
                   />
                 </SwipeToDelete>
@@ -123,7 +118,7 @@ export function NotificationCenterContainer() {
         ))}
       </Content>
 
-      {/* 지운 알림은 되돌릴 수 없으므로(서버에 삭제 API 가 없어 로컬 숨김이다) 한 번 묻는다. */}
+      {/* 지운 알림은 되돌릴 수 없으므로 한 번 묻는다. */}
       <AlertModal
         isOpen={isClearAllOpen}
         title="알림을 모두 지울까요?"
@@ -207,13 +202,6 @@ const StateText = styled.p`
   line-height: var(--typography-body-2-normal-line-height);
   letter-spacing: var(--typography-body-2-normal-letter-spacing);
   color: var(--color-semantic-label-alternative);
-`;
-
-/* '모두 읽음'과 '전체 지우기'가 나란히 들어가므로 TrailingBox 안에서 한 줄로 묶는다. */
-const TrailingActions = styled.div`
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
 `;
 
 const TextButton = styled.button`

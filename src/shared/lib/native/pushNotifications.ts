@@ -8,7 +8,7 @@ import { API_ERROR_CODE, hasApiErrorCode } from "@/shared/lib/api/apiError";
 import { externalApiFetch, whenRefreshSettled } from "@/shared/lib/api/externalClient";
 import { trackEvent, type NotificationLinkKind } from "@/shared/lib/analytics";
 import { markPushEntry } from "@/shared/lib/navigation";
-import { clearAppBadge, syncAppBadge } from "@/shared/lib/native/appBadge";
+import { clearUnreadBadges, syncUnreadBadges } from "@/shared/lib/native/appBadge";
 import { openNotificationSettings } from "@/shared/lib/native/appSettings";
 import { openExternalUrl, toExternalUrl, toInternalPath } from "@/shared/lib/native/appShell";
 import {
@@ -361,7 +361,7 @@ async function markChatRoomRead(roomKey: string): Promise<void> {
         const marked = await markChatRoomNotificationsRead(roomId);
         if (marked > 0) {
             notifyPushReceived();
-            await syncAppBadge();
+            await syncUnreadBadges();
         }
     } catch (err: unknown) {
         console.error("[push] 같은 방 알림 읽음 처리 실패:", err);
@@ -509,7 +509,7 @@ export function openNotification(data: unknown, navigate: (path: string) => void
             // 방금 바뀐 읽음 상태를 반영해야 한다.
             .then(() => {
                 notifyPushReceived();
-                return syncAppBadge();
+                return syncUnreadBadges();
             })
             .catch(() => undefined);
     }
@@ -599,7 +599,7 @@ export async function initPushNotifications({ navigate }: PushOptions): Promise<
         await FirebaseMessaging.addListener("notificationReceived", (event) => {
             notifyPushReceived();
             presentInForeground(event.notification);
-            void markReadIfViewing(event.notification.data).then(() => syncAppBadge());
+            void markReadIfViewing(event.notification.data).then(() => syncUnreadBadges());
         }),
     );
 
@@ -635,7 +635,7 @@ export async function initPushNotifications({ navigate }: PushOptions): Promise<
 
     // 로그인 직후 — 앱을 끈 동안 푸시가 박아 둔 숫자를 지금의 미읽음 수로 맞춘다.
     // 권한 요청이 끝난 뒤여야 한다(appBadge.ts `isBadgeGranted`).
-    void syncAppBadge();
+    void syncUnreadBadges();
 
     // 설정에서 권한을 허용했거나 최초 등록 때 네트워크가 끊겼다면 복귀 시 복구한다.
     const retryRegistration = async () => {
@@ -661,7 +661,7 @@ export async function initPushNotifications({ navigate }: PushOptions): Promise<
             if (!isActive) return;
             void retryRegistration();
             // 방 알림을 먼저 읽음으로 넘기고 나서 배지를 맞춰야 그 수가 빠진다.
-            void clearChatRoomNotifications(window.location.pathname).then(() => syncAppBadge());
+            void clearChatRoomNotifications(window.location.pathname).then(() => syncUnreadBadges());
         }),
     );
     window.addEventListener("online", onOnline);
@@ -692,7 +692,7 @@ export async function initPushNotifications({ navigate }: PushOptions): Promise<
 export async function releasePushToken(): Promise<void> {
     if (!isNativeApp()) return;
     // 이전 계정의 미읽음 수가 아이콘에 남지 않게 한다. 세션과 무관해 기다리지 않는다.
-    void clearAppBadge();
+    void clearUnreadBadges();
     await waitAtMost(unlinkThenDiscardToken(), RELEASE_TIMEOUT_MS);
 }
 

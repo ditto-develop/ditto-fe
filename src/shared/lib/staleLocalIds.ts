@@ -17,8 +17,9 @@ const ID_KEYED_ENTRIES = [
   // 서버 지우기로 옮기기 전의 기기 로컬 숨김 목록. 더는 읽지 않는다.
   "ditto.hiddenChatRoomIds",
   "ditto.hiddenNotificationIds",
-  // 알림 id·평가 id·퀴즈셋 id 를 키로 쓰는 기록.
+  // 예전 벨 레드닷이 적던 "여기까지 봤다". 더는 읽지 않는다.
   "ditto.notificationBellSeenId*",
+  // 알림 id·평가 id·퀴즈셋 id 를 키로 쓰는 기록.
   "ditto:review:submitted",
   "ditto:rematch:announced",
   "ditto:review:prompt-skipped",
@@ -46,7 +47,7 @@ export function clearStaleLocalIds(storage: Storage): void {
 
 /**
  * 모듈을 읽는 순간 비운다. 화면의 이펙트는 자식부터 돌아서, 레이아웃 이펙트에서 비우면
- * 목록·벨이 먼저 옛 값을 읽는다. 저장소 접근은 언제든 throw 할 수 있어(프라이빗 창) 삼킨다.
+ * 목록이 먼저 옛 값을 읽는다. 저장소 접근은 언제든 throw 할 수 있어(프라이빗 창) 삼킨다.
  */
 if (typeof window !== "undefined") {
   try {

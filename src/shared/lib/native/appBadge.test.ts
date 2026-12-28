@@ -1,13 +1,18 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
+import {
+  getNotificationUnreadCount,
+  setNotificationUnreadCount,
+} from "@/features/notification/lib/notificationUnreadStore";
+
 /**
- * 앱 아이콘 배지 동기화가 지켜야 하는 것.
+ * 미읽음 배지(홈 벨·앱 아이콘) 동기화가 지켜야 하는 것.
  *
- * 1. iOS + 배지 플러그인이 있는 빌드에서만 돈다 — 원격 URL 로드라 플러그인이 없는 옛 앱
- *    빌드와 웹에서도 같은 코드가 실행된다.
+ * 1. 벨은 어디서나 바꾸고, 아이콘은 iOS + 배지 플러그인이 있는 빌드에서만 바꾼다 — 원격 URL
+ *    로드라 플러그인이 없는 옛 앱 빌드와 웹에서도 같은 코드가 실행된다.
  * 2. 알림 권한이 허용되기 전에는 숫자를 바꾸지 않는다 — 플러그인 `set()` 이 배지 전용 권한
  *    창을 먼저 띄워 FCM 알림 권한을 영영 못 묻게 만든다.
- * 3. 겹쳐 불리면 마지막 호출의 숫자만 쓴다.
+ * 3. 겹쳐 불리면 먼저 나간 조회가 나중 숫자를 되돌리지 않는다.
  */
 
 const getUnreadNotificationCount = vi.fn(async (): Promise<number> => 0);
@@ -56,19 +61,22 @@ afterAll(() => {
 
 afterEach(() => {
   vi.clearAllMocks();
+  setNotificationUnreadCount(0);
   getPlatform.mockReturnValue("ios");
   isPluginAvailable.mockReturnValue(true);
   checkPermissions.mockResolvedValue({ display: "granted" });
   getUnreadNotificationCount.mockResolvedValue(0);
 });
 
-describe("syncAppBadge", () => {
-  it("iOS 에서 아이콘 배지를 서버 미읽음 수로 맞춘다", async () => {
+describe("syncUnreadBadges", () => {
+  it("한 번 조회한 미읽음 수를 벨과 iOS 아이콘에 같이 넣는다", async () => {
     getUnreadNotificationCount.mockResolvedValueOnce(3);
-    const { syncAppBadge } = await import("@/shared/lib/native/appBadge");
+    const { syncUnreadBadges } = await import("@/shared/lib/native/appBadge");
 
-    await syncAppBadge();
+    await syncUnreadBadges();
 
+    expect(getUnreadNotificationCount).toHaveBeenCalledTimes(1);
+    expect(getNotificationUnreadCount()).toBe(3);
     expect(set).toHaveBeenCalledWith({ count: 3 });
   });
 
@@ -76,71 +84,116 @@ describe("syncAppBadge", () => {
     ["웹", "web", true],
     ["안드로이드", "android", true],
     ["배지 플러그인이 없는 옛 iOS 빌드", "ios", false],
-  ])("%s에서는 조회도 하지 않는다", async (_label, platform, pluginAvailable) => {
+  ])("%s에서는 벨만 바꾸고 아이콘은 건드리지 않는다", async (_label, platform, pluginAvailable) => {
     getPlatform.mockReturnValue(platform);
     isPluginAvailable.mockReturnValue(pluginAvailable);
-    const { syncAppBadge, clearAppBadge } = await import("@/shared/lib/native/appBadge");
+    const { syncUnreadBadges, clearUnreadBadges } = await import("@/shared/lib/native/appBadge");
 
-    await syncAppBadge();
-    await clearAppBadge();
+    getUnreadNotificationCount.mockResolvedValueOnce(3);
+    await syncUnreadBadges();
+    expect(getNotificationUnreadCount()).toBe(3);
+    await clearUnreadBadges();
+    expect(getNotificationUnreadCount()).toBe(0);
 
-    expect(getUnreadNotificationCount).not.toHaveBeenCalled();
     expect(checkPermissions).not.toHaveBeenCalled();
     expect(set).not.toHaveBeenCalled();
     expect(clear).not.toHaveBeenCalled();
   });
 
-  it.each(["prompt", "denied"])("알림 권한이 %s 이면 숫자를 바꾸지 않는다", async (display) => {
+  it.each(["prompt", "denied"])("알림 권한이 %s 이면 벨만 바꾸고 아이콘은 건드리지 않는다", async (display) => {
     checkPermissions.mockResolvedValueOnce({ display });
-    const { syncAppBadge } = await import("@/shared/lib/native/appBadge");
+    getUnreadNotificationCount.mockResolvedValueOnce(3);
+    const { syncUnreadBadges } = await import("@/shared/lib/native/appBadge");
 
-    await syncAppBadge();
+    await syncUnreadBadges();
 
+    expect(getNotificationUnreadCount()).toBe(3);
     expect(set).not.toHaveBeenCalled();
   });
 
-  it("겹쳐 불리면 마지막 호출의 숫자만 쓴다", async () => {
+  it("겹쳐 불리면 먼저 나간 조회가 늦게 와도 나중 숫자를 되돌리지 않는다", async () => {
     let resolveFirst: (count: number) => void = () => {};
     getUnreadNotificationCount
       .mockImplementationOnce(() => new Promise((resolve) => { resolveFirst = resolve; }))
       .mockResolvedValueOnce(0);
-    const { syncAppBadge } = await import("@/shared/lib/native/appBadge");
+    const { syncUnreadBadges } = await import("@/shared/lib/native/appBadge");
 
-    const first = syncAppBadge();
+    const first = syncUnreadBadges();
     await vi.waitFor(() => expect(getUnreadNotificationCount).toHaveBeenCalledTimes(1));
-    await syncAppBadge();
+    await syncUnreadBadges();
     resolveFirst(5);
+    await first;
+
+    expect(getNotificationUnreadCount()).toBe(0);
+    expect(set).toHaveBeenCalledTimes(1);
+    expect(set).toHaveBeenCalledWith({ count: 0 });
+  });
+
+  it("권한을 확인하는 사이 새 동기화가 끝났으면 늦은 쪽이 아이콘을 되돌리지 않는다", async () => {
+    let grantFirst: (value: { display: string }) => void = () => {};
+    checkPermissions.mockImplementationOnce(() => new Promise((resolve) => { grantFirst = resolve; }));
+    getUnreadNotificationCount.mockResolvedValueOnce(5).mockResolvedValueOnce(0);
+    const { syncUnreadBadges } = await import("@/shared/lib/native/appBadge");
+
+    const first = syncUnreadBadges();
+    await vi.waitFor(() => expect(checkPermissions).toHaveBeenCalledTimes(1));
+    await syncUnreadBadges();
+    grantFirst({ display: "granted" });
     await first;
 
     expect(set).toHaveBeenCalledTimes(1);
     expect(set).toHaveBeenCalledWith({ count: 0 });
   });
 
-  it("조회가 실패해도 던지지 않는다", async () => {
+  it("조회가 실패하면 던지지 않고 직전 숫자를 그대로 둔다", async () => {
+    setNotificationUnreadCount(2);
     getUnreadNotificationCount.mockRejectedValueOnce(new Error("network"));
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
-    const { syncAppBadge } = await import("@/shared/lib/native/appBadge");
+    const { syncUnreadBadges } = await import("@/shared/lib/native/appBadge");
 
-    await expect(syncAppBadge()).resolves.toBeUndefined();
+    await expect(syncUnreadBadges()).resolves.toBeUndefined();
+    expect(getNotificationUnreadCount()).toBe(2);
     expect(set).not.toHaveBeenCalled();
     consoleError.mockRestore();
   });
 });
 
-describe("clearAppBadge", () => {
+describe("겹친 동기화 중 마지막이 실패", () => {
+  it("먼저 성공한 숫자를 버리지 않는다", async () => {
+    let resolveFirst: (count: number) => void = () => {};
+    getUnreadNotificationCount
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveFirst = resolve; }))
+      .mockRejectedValueOnce(new Error("network"));
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { syncUnreadBadges } = await import("@/shared/lib/native/appBadge");
+
+    const first = syncUnreadBadges();
+    await syncUnreadBadges();
+    resolveFirst(3);
+    await first;
+
+    expect(getNotificationUnreadCount()).toBe(3);
+    expect(set).toHaveBeenCalledWith({ count: 3 });
+    consoleError.mockRestore();
+  });
+});
+
+describe("clearUnreadBadges", () => {
   it("배지를 지우고, 진행 중이던 동기화가 이전 계정의 숫자를 다시 박지 못하게 한다", async () => {
     let resolveCount: (count: number) => void = () => {};
     getUnreadNotificationCount.mockImplementationOnce(
       () => new Promise((resolve) => { resolveCount = resolve; }),
     );
-    const { syncAppBadge, clearAppBadge } = await import("@/shared/lib/native/appBadge");
+    const { syncUnreadBadges, clearUnreadBadges } = await import("@/shared/lib/native/appBadge");
 
-    const pending = syncAppBadge();
+    const pending = syncUnreadBadges();
+    setNotificationUnreadCount(2);
     await vi.waitFor(() => expect(getUnreadNotificationCount).toHaveBeenCalled());
-    await clearAppBadge();
+    await clearUnreadBadges();
     resolveCount(4);
     await pending;
 
+    expect(getNotificationUnreadCount()).toBe(0);
     expect(clear).toHaveBeenCalled();
     expect(set).not.toHaveBeenCalled();
   });
