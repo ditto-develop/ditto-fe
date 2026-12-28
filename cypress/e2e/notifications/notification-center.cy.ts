@@ -108,6 +108,9 @@ const NOTIFICATIONS: NotificationSeed[] = [
   },
 ];
 
+const BELL_BADGE = '[data-testid="notification-bell-badge"]';
+const NEW_DOT = '[aria-label="새 알림"]';
+
 /** 서버 시각 포맷은 ISO가 아니라 `yyyy-MM-dd HH:mm:ss`다. */
 function toServerDateTime(timestamp: number): string {
   const date = new Date(timestamp);
@@ -118,7 +121,12 @@ function toServerDateTime(timestamp: number): string {
   );
 }
 
-function mockNotificationsApi(seed: NotificationSeed[] = NOTIFICATIONS) {
+/** `arriving` 은 앱이 목록을 받고 모두 읽음을 보내는 사이에 생긴 알림이다. */
+function mockNotificationsApi(
+  initialSeed: NotificationSeed[] = NOTIFICATIONS,
+  arriving: NotificationSeed[] = [],
+) {
+  let seed = initialSeed;
   const readIds = new Set(seed.filter((item) => item.read).map((item) => item.id));
 
   cy.intercept("GET", "**/api/**/notifications?*", (req) => {
@@ -146,10 +154,12 @@ function mockNotificationsApi(seed: NotificationSeed[] = NOTIFICATIONS) {
     });
   }).as("getUnreadCount");
 
-  cy.intercept("PUT", "**/api/**/notifications/read-all", (req) => {
-    const readCount = seed.filter((item) => !readIds.has(item.id)).length;
-    seed.forEach((item) => readIds.add(item.id));
-    req.reply({ success: true, data: { readCount } });
+  cy.intercept("PUT", "**/api/**/notifications/read-all*", (req) => {
+    const upToId = Number(new URL(req.url).searchParams.get("upToId") ?? Infinity);
+    seed = [...arriving, ...initialSeed];
+    const newlyRead = seed.filter((item) => item.id <= upToId && !readIds.has(item.id));
+    newlyRead.forEach((item) => readIds.add(item.id));
+    req.reply({ success: true, data: { readCount: newlyRead.length } });
   }).as("readAllNotifications");
 
   cy.intercept("PUT", "**/api/**/notifications/*/read", (req) => {
@@ -169,7 +179,7 @@ describe("notification center", () => {
     mockNotificationsApi();
     cy.visit("/home");
 
-    cy.get('button[aria-label="알림"]', { timeout: 6000 }).click();
+    cy.get('button[aria-label^="알림"]', { timeout: 6000 }).click();
     cy.location("pathname").should("include", "/notifications");
     cy.wait("@getNotifications");
 
@@ -192,44 +202,197 @@ describe("notification center", () => {
     cy.contains("7일 전").should("be.visible");
   });
 
-  /**
-   * 벨 레드닷은 "안 읽은 알림이 있다"가 아니라 "마지막으로 벨을 누른 뒤 새 알림이 왔다"다
-   * (QA 2026-10-26: 누르면 사라져야 한다). 알림 센터의 행별 안읽음 표시는 그대로 남는다.
-   */
-  it("shows a red dot on the home bell until the bell is tapped", () => {
+  /** 벨 숫자는 서버의 안 읽은 알림 수다. 알림 센터를 열면 모두 읽음이 되어 사라진다. */
+  it("shows the unread count on the home bell until the center is opened", () => {
     mockNotificationsApi();
     cy.visit("/home");
 
-    cy.get('[data-testid="notification-bell-dot"]', { timeout: 6000 }).should("be.visible");
-    cy.get('button[aria-label="알림"]').click();
+    cy.get(BELL_BADGE, { timeout: 6000 }).should("be.visible").and("have.text", "3");
+    cy.get('button[aria-label="알림, 안 읽은 알림 3개"]').click();
     cy.location("pathname").should("include", "/notifications");
-    cy.wait("@getNotifications");
+    // 알림 센터에 있는 동안에도 앱 아이콘 숫자가 내려가도록 읽음 처리 뒤 다시 센다.
+    cy.wait("@readAllNotifications").then(({ request }) => {
+      cy.get("@getUnreadCount.all").should((calls: unknown) => {
+        const last = (calls as { response?: { body: { data: { count: number } } } }[]).at(-1);
+        expect(last?.response?.body.data.count, `${request.method} 뒤 다시 센 수`).to.equal(0);
+      });
+    });
 
-    // 안 읽은 알림이 남아 있어도 이미 본 알림이라, 홈으로 돌아와 다시 확인해도 점이 없다.
-    // 벨의 확인 요청(size=20)만 따로 엿본다 — 응답은 위 목업이 그대로 준다.
-    cy.intercept("GET", "**/api/**/notifications?size=20").as("bellCheck");
     cy.go("back");
-    cy.wait("@bellCheck");
     cy.get('button[aria-label="알림"]', { timeout: 6000 }).should("be.visible");
-    cy.get('[data-testid="notification-bell-dot"]').should("not.exist");
+    cy.get(BELL_BADGE).should("not.exist");
 
-    // 그 뒤에 새 알림이 오면 다시 뜬다. id 는 시드보다 커야 새 알림이다.
+    // 그 뒤에 새 알림이 오면 그 수만 뜬다.
     mockNotificationsApi([
-      {
-        id: 11,
-        type: "CHAT_MESSAGE",
-        category: "CHAT",
-        title: "산책러버님의 새 메시지",
-        body: "내일 봬요!",
-        minutesAgo: 0,
-        read: false,
-        targetId: 22,
-        deepLink: "/chat/one-on-one/22/",
-      },
-      ...NOTIFICATIONS,
+      { ...NOTIFICATIONS[1], id: 11, body: "내일 봬요!", minutesAgo: 0 },
+      ...NOTIFICATIONS.map((item) => ({ ...item, read: true })),
     ]);
     cy.reload();
-    cy.get('[data-testid="notification-bell-dot"]', { timeout: 6000 }).should("be.visible");
+    cy.get(BELL_BADGE, { timeout: 6000 }).should("have.text", "1");
+  });
+
+  it("caps the bell count at 99+ inside the screen", () => {
+    mockNotificationsApi();
+    cy.intercept("GET", "**/api/**/notifications/unread-count", {
+      success: true,
+      data: { count: 120 },
+    });
+    cy.visit("/home");
+
+    cy.get(BELL_BADGE, { timeout: 6000 })
+      .should("have.text", "99+")
+      .then(($badge) => {
+        const { right } = $badge[0].getBoundingClientRect();
+        expect(right).to.be.at.most(Cypress.config("viewportWidth"));
+      });
+  });
+
+  it("marks the rows that are new to this visit, even after switching chips", () => {
+    mockNotificationsApi();
+    cy.visit("/notifications");
+    cy.wait("@readAllNotifications");
+
+    cy.get(NEW_DOT).should("have.length", 3);
+    cy.contains("button", "모두 읽음").should("not.exist");
+
+    // 이제 서버는 모두 읽음으로 답하지만 이번 방문에 새로 본 알림 표시는 남는다.
+    cy.contains('[role="tab"]', "매칭").click();
+    cy.contains("산책러버님의 새 메시지").should("not.exist");
+    cy.get(NEW_DOT).should("have.length", 2);
+    cy.contains('[role="tab"]', "전체").click();
+    cy.contains("산책러버님의 새 메시지").should("be.visible");
+    cy.get(NEW_DOT).should("have.length", 3);
+
+    // 못 본 알림이 있을 수 있는 다른 칩에서는 모두 읽음을 보내지 않는다(전체로 두 번 열었다).
+    cy.get("@readAllNotifications.all").should("have.length", 2);
+
+    // 나갔다 다시 들어오면 새 알림이 없다.
+    cy.reload();
+    cy.contains("산책러버님의 새 메시지").should("be.visible");
+    cy.get(NEW_DOT).should("not.exist");
+  });
+
+  it("clears only the dot of the tapped row", () => {
+    mockNotificationsApi(
+      NOTIFICATIONS.map((item) => (item.id === 8 ? { ...item, read: false } : item)),
+    );
+    cy.visit("/notifications");
+    cy.wait("@readAllNotifications");
+    cy.get(NEW_DOT).should("have.length", 4);
+
+    cy.contains("button", "아직 모르는 종류의 알림").click();
+    cy.contains("button", "아직 모르는 종류의 알림").find(NEW_DOT).should("not.exist");
+    cy.get(NEW_DOT).should("have.length", 3);
+  });
+
+  [
+    { signal: "a push arrives", fire: (win: Window) => win.dispatchEvent(new Event("ditto:push-received")) },
+    {
+      signal: "the app comes back",
+      fire: (win: Window) => win.document.dispatchEvent(new Event("visibilitychange")),
+    },
+  ].forEach(({ signal, fire }) => {
+    it(`shows and reads a new notification when ${signal} while the center is open`, () => {
+      mockNotificationsApi(NOTIFICATIONS.map((item) => ({ ...item, read: true })));
+      cy.visit("/notifications");
+      cy.wait("@readAllNotifications");
+      cy.get(NEW_DOT).should("not.exist");
+
+      mockNotificationsApi([
+        { ...NOTIFICATIONS[1], id: 11, title: "새로 온 메시지", minutesAgo: 0 },
+        ...NOTIFICATIONS.map((item) => ({ ...item, read: true })),
+      ]);
+      cy.window().then(fire);
+
+      cy.wait("@readAllNotifications");
+      cy.contains("button", "새로 온 메시지").find(NEW_DOT).should("be.visible");
+      cy.get(NEW_DOT).should("have.length", 1);
+    });
+  });
+
+  it("keeps a notification unread when it arrives after the list was loaded", () => {
+    const arrivedLater = { ...NOTIFICATIONS[1], id: 11, title: "방금 온 메시지", minutesAgo: 0 };
+    mockNotificationsApi(NOTIFICATIONS, [arrivedLater]);
+    cy.visit("/home");
+    cy.get('button[aria-label="알림, 안 읽은 알림 3개"]', { timeout: 6000 }).click();
+    cy.wait("@readAllNotifications");
+    cy.contains("방금 온 메시지").should("not.exist");
+
+    // 못 본 알림이라 벨에 남고, 다시 들어가면 새 알림으로 보인다.
+    cy.go("back");
+    cy.get('button[aria-label="알림, 안 읽은 알림 1개"]', { timeout: 6000 }).click();
+    cy.contains("button", "방금 온 메시지").find(NEW_DOT).should("be.visible");
+    cy.get(NEW_DOT).should("have.length", 1);
+  });
+
+  it("does not send read-all when there is no notification", () => {
+    mockNotificationsApi([]);
+    cy.visit("/notifications");
+
+    cy.wait("@getNotifications");
+    cy.contains("새로운 알림이 없어요").should("be.visible");
+    cy.get("@readAllNotifications.all").should("have.length", 0);
+  });
+
+  it("keeps the current list when refreshing on resume fails", () => {
+    mockNotificationsApi();
+    cy.visit("/notifications");
+    cy.wait("@readAllNotifications");
+
+    cy.intercept("GET", "**/api/**/notifications?*", { statusCode: 500, body: {} }).as("failedList");
+    cy.window().then((win) => win.document.dispatchEvent(new Event("visibilitychange")));
+    cy.wait("@failedList");
+
+    cy.contains("산책러버님의 새 메시지").should("be.visible");
+    cy.contains("알림을 불러오지 못했어요.").should("not.exist");
+  });
+
+  it("shows the error, not the empty state, when clearing all fails offline", () => {
+    mockNotificationsApi();
+    cy.visit("/notifications");
+    cy.wait("@readAllNotifications");
+
+    cy.intercept("DELETE", "**/api/**/notifications", { statusCode: 500, body: {} });
+    cy.intercept("GET", "**/api/**/notifications?*", { statusCode: 500, body: {}, delay: 1000 });
+    cy.contains("button", "전체 지우기").click();
+    cy.contains("button", "모두 지우기").click();
+
+    cy.contains("알림을 불러오는 중...").should("be.visible");
+    cy.contains("새로운 알림이 없어요").should("not.exist");
+    cy.contains("알림을 불러오지 못했어요.").should("be.visible");
+  });
+
+  it("clears the bell count when the session ends", () => {
+    mockNotificationsApi();
+    cy.visit("/home");
+    cy.get(BELL_BADGE, { timeout: 6000 }).should("have.text", "3");
+
+    cy.contains("nav a, nav button", "프로필").click();
+    cy.get('[aria-label="설정"]').click();
+    cy.contains("button", "로그아웃").click();
+    cy.contains("button", "확인").click();
+    cy.location("pathname").should("eq", "/");
+
+    // 다음 계정의 첫 조회가 실패해도 앞 계정의 숫자가 보이면 안 된다.
+    cy.intercept("GET", "**/api/**/notifications/unread-count", { statusCode: 500, body: {} }).as(
+      "failedCount",
+    );
+    cy.login();
+    cy.window().then((win) => {
+      (win as unknown as { next: { router: { push: (href: string) => void } } }).next.router.push("/home");
+    });
+    cy.wait("@failedCount");
+    cy.get('button[aria-label="알림"]').should("be.visible");
+    cy.get(BELL_BADGE).should("not.exist");
+  });
+
+  it("keeps everything unread when the list fails to load", () => {
+    mockNotificationsApi();
+    cy.intercept("GET", "**/api/**/notifications?*", { statusCode: 500, body: {} });
+    cy.visit("/notifications");
+
+    cy.contains("알림을 불러오지 못했어요.").should("be.visible");
+    cy.get("@readAllNotifications.all").should("have.length", 0);
   });
 
   it("filters by category chips (서버 category 파라미터)", () => {
@@ -322,17 +485,6 @@ describe("notification center", () => {
 
     cy.contains("아직 모르는 종류의 알림").click();
     cy.location("pathname").should("match", /^\/notifications\/?$/);
-  });
-
-  it("marks every notification read via 모두 읽음", () => {
-    mockNotificationsApi();
-    cy.visit("/notifications");
-    cy.wait("@getNotifications");
-    cy.wait("@getUnreadCount");
-
-    cy.contains("button", "모두 읽음").should("not.be.disabled").click();
-    cy.wait("@readAllNotifications");
-    cy.contains("button", "모두 읽음").should("be.disabled");
   });
 
   /**
