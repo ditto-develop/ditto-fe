@@ -99,7 +99,7 @@ const source = `// 이 파일은 생성됩니다. 직접 수정하지 마세요.
 // 3번이 있는 이유: 정적 export 는 동적 라우트를 placeholder 한 장으로만 내보내
 // /profile/12/ 같은 실제 id 경로가 S3 에 없다. rewrite 가 없으면 404 폴백이
 // 루트 index.html(200)로 덮어 주소창만 그대로인 채 로그인 첫 화면이 뜬다.
-// FE 의 resolveStaticRouteParam() 이 window.location.pathname 에서 id 를 복구한다.
+// FE 의 useStaticRouteParam() 이 주소에서 id 를 읽는다.
 
 var ROUTES = [
 ${table}
@@ -171,6 +171,8 @@ function handler(event) {
 }
 
 // 3) 동적 라우트 → placeholder 문서. 매칭이 없으면 입력을 그대로 돌려준다.
+// 앱 안에서 옮길 때 Next 가 받는 데이터 파일(.txt)도 같은 폴더에서 준다. 404 를 받으면
+// Next 가 페이지를 통째로 새로 받아 누른 화면이 한참 멈춘다.
 function rewriteDynamicRoute(uri) {
   // 정적 자산은 볼 것도 없다 — 가장 잦은 경로라 앞에서 끊는다.
   if (uri.indexOf('/_next/') === 0 || uri.indexOf('/assets/') === 0 || uri.indexOf('/icons/') === 0) {
@@ -178,6 +180,7 @@ function rewriteDynamicRoute(uri) {
   }
 
   var segs = uri.split('/').filter(function (s) { return s.length > 0; });
+  var fileName = uri.endsWith('.txt') ? segs.pop() : 'index.html';
 
   for (var i = 0; i < ROUTES.length; i++) {
     var r = ROUTES[i];
@@ -201,7 +204,7 @@ function rewriteDynamicRoute(uri) {
     }
     if (!matched) continue;
 
-    return r.t;
+    return r.t.slice(0, r.t.lastIndexOf('/') + 1) + fileName;
   }
 
   return uri;

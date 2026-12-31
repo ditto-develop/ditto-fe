@@ -16,6 +16,7 @@ import {
   toInterestLabel,
 } from "@/shared/lib/profileLabels";
 import { useBackClose } from "@/shared/hooks/useBackClose";
+import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock";
 import { StarIcon, TopNavigation } from "@/shared/ui";
 import { GroupMemberMoreModal } from "./GroupMemberMoreModal";
 
@@ -40,19 +41,12 @@ export function GroupMemberProfilePage({
    * 이미 이걸 부르고 있었는데 이 두 화면만 빠져 있었다.
    */
   useBackClose(true, onClose);
+  useBodyScrollLock(true);
 
   const [profile, setProfile] = useState<PublicProfileDto | null>(null);
   const [introNotes, setIntroNotes] = useState<IntroNoteAnswer[]>([]);
   const [loading, setLoading] = useState(true);
   const [isMoreModalOpen, setIsMoreModalOpen] = useState(false);
-
-  useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, []);
 
   useEffect(() => {
     setLoading(true);

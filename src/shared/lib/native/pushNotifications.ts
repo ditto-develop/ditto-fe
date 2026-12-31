@@ -462,8 +462,8 @@ const NAVIGATE_WAIT_MAX_MS = 5000;
  * 지금 문서의 로드(window `load`)가 끝난 다음 틱에 resolve 한다. 문서가 없으면(테스트) 다음 틱.
  *
  * 앱이 꺼진 채 푸시를 탭하면 탭 이벤트는 플러그인이 쥐고 있다가 리스너가 붙는 순간(로그인 확인
- * 직후) 넘어온다. 그때 첫 문서는 아직 이미지·스크립트를 받는 중일 수 있다. 채팅방·평가 딥링크는
- * 정적 export 라 문서를 새로 받는 이동이 되고, iOS 웹뷰는 끝나지 않은 첫 문서를 취소(-999)한다.
+ * 직후) 넘어온다. 그때 첫 문서는 아직 이미지·스크립트를 받는 중일 수 있다. 배포 직후처럼 빌드가
+ * 다르면 문서를 새로 받는 이동이 되고, iOS 웹뷰는 끝나지 않은 첫 문서를 취소(-999)한다.
  * Capacitor 는 그 취소를 로드 실패로 보고 `app-offline.html`("연결할 수 없어요")로 바꾼다
  * (2026-10-26). load 이벤트 처리 도중에 이동을 시작하지 않으려고 한 틱 더 미룬다.
  */
@@ -498,7 +498,7 @@ export function consumeNotificationNavigation(): boolean {
  * 알림을 탭했을 때. 원격 푸시 배너와 포그라운드 로컬 배너(`presentInForeground`) 모두 여기로 온다.
  * 탭은 곧 확인이므로 알림 센터의 행도 읽음으로 넘긴다(BE 위키 §앱 구현 노트).
  * 이동은 문서 로드와 진행 중인 refresh 가 끝난 뒤에 한다(`whenDocumentLoaded`, `whenRefreshSettled`).
- * 채팅방처럼 문서를 새로 받는 이동은 진행 중인 refresh 응답을 끊는다.
+ * 문서를 새로 받는 이동(배포 직후 등)은 진행 중인 refresh 응답을 끊는다.
  */
 export function openNotification(data: unknown, navigate: (path: string) => void): void {
     const notificationId = extractNotificationId(data);
@@ -535,7 +535,7 @@ export function openNotification(data: unknown, navigate: (path: string) => void
         return;
     }
     notificationNavigationPending = true;
-    // 그 화면의 뒤로 버튼이 이전 문서 대신 홈으로 가게 표시한다(navigation.goBackFromEntryScreen).
+    // 그 화면의 뒤로 버튼이 이전 화면 대신 홈으로 가게 표시한다(navigation.goBackFromEntryScreen).
     markPushEntry(path);
     void navigateWhenReady(path, navigate);
 }

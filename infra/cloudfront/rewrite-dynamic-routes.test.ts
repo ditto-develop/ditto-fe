@@ -48,6 +48,25 @@ describe("CloudFront 동적 라우트 rewrite", () => {
   });
 
   it.each([
+    ["/chat/one-on-one/305/index.txt", "/chat/one-on-one/placeholder/index.txt"],
+    ["/chat/group/88/rate/index.txt", "/chat/group/placeholder/rate/index.txt"],
+    ["/records/4/__next._tree.txt", "/records/placeholder/__next._tree.txt"],
+    [
+      "/chat/group/88/__next.chat.group.$d$roomId.__PAGE__.txt",
+      "/chat/group/placeholder/__next.chat.group.$d$roomId.__PAGE__.txt",
+    ],
+  ])("화면 이동 데이터 %s 도 같은 placeholder 폴더에서 준다", (uri, expected) => {
+    expect(rewrite(uri)).toBe(expected);
+  });
+
+  it.each(["/chat/index.txt", "/profile/edit/index.txt", "/quiz/current/index.txt", "/robots.txt"])(
+    "동적 라우트가 아닌 %s 는 그대로 둔다",
+    (uri) => {
+      expect(rewrite(uri)).toBe(uri);
+    },
+  );
+
+  it.each([
     "/profile/edit/",
     "/profile/intro-note/",
     "/quiz/current/",
@@ -92,6 +111,9 @@ describe("호스트 처리와 S3 프리픽스", () => {
   it("동적 라우트는 rewrite 된 뒤 프리픽스가 붙는다", () => {
     expect(serve("/chat/one-on-one/305/rate/").uri).toBe(
       "/prod/chat/one-on-one/placeholder/rate/index.html",
+    );
+    expect(serve("/chat/one-on-one/305/index.txt").uri).toBe(
+      "/prod/chat/one-on-one/placeholder/index.txt",
     );
   });
 

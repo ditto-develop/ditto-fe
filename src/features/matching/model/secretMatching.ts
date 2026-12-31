@@ -102,7 +102,7 @@ export function isSecretCandidate(candidate: Pick<MatchCandidateDto, "candidateO
  */
 export const LATE_QUIZ_SET_QUERY_KEY = "quizSetId";
 
-/** 홈 [퀴즈 풀어보기] → 바텀시트 없이 1:1 퀴즈. 정적 라우트라 문서를 새로 받지 않는다. */
+/** 홈 [퀴즈 풀어보기] → 바텀시트 없이 1:1 퀴즈. */
 export function buildLateQuizPath(quizSetId: string): string {
   const params = new URLSearchParams({ type: "ONE_TO_ONE", [LATE_QUIZ_SET_QUERY_KEY]: quizSetId });
   return `/quiz/current?${params.toString()}`;

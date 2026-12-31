@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter, useParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import styled from "styled-components";
 import {
   deriveRoomState,
@@ -36,7 +36,7 @@ import { useChatRoomMuteToggle } from "@/features/chat/hooks/useChatRoomMuteTogg
 import { CHAT_UNKNOWN_SENDER_NICKNAME } from "@/features/chat/model/constants";
 import { getMyMemberId } from "@/shared/lib/auth";
 import { parseServerDateTime } from "@/shared/lib/serverDateTime";
-import { resolveStaticRouteParam } from "@/shared/lib/staticRouteParam";
+import { useStaticRouteParam } from "@/shared/lib/staticRouteParam";
 import { ChatRoomSkeleton } from "@/app/chat/_components/ChatRoomSkeleton";
 import { ChatImageViewer } from "@/app/chat/_components/ChatImageViewer";
 import { ChatMessageActionSheet } from "@/app/chat/_components/ChatMessageActionSheet";
@@ -84,10 +84,13 @@ function getClosedVoteLabel(vote: GroupVote): string {
  * 진실은 투표 목록 REST다(useGroupVote).
  */
 export function GroupChatRoomPageClient() {
-  const params = useParams<{ roomId: string }>();
+  const roomId = Number(useStaticRouteParam("group", "roomId"));
+  return <GroupChatRoomScreen key={roomId} roomId={roomId} />;
+}
+
+function GroupChatRoomScreen({ roomId }: { roomId: number }) {
   const router = useRouter();
 
-  const [roomId] = useState(() => Number(resolveStaticRouteParam("group", String(params.roomId))));
   const [myUserId, setMyUserId] = useState<number | null>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [viewerImageUrl, setViewerImageUrl] = useState<string | null>(null);

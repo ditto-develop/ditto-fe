@@ -39,7 +39,6 @@ export function getCounterpartProfile(userId: number): Promise<CounterpartProfil
   return request;
 }
 
-/** 테스트/로그아웃 등 사용자 전환 시 캐시를 비운다. */
 export function clearCounterpartProfileCache(): void {
   cache.clear();
 }

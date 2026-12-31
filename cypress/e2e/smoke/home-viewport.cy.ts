@@ -120,7 +120,7 @@ describe("no splash flash on in-app navigation", () => {
 
   /**
    * 세션 검증(`sessionVerified`)은 문서 단위 ref 라, 홈이 아닌 화면을 직접 열어 들어온
-   * 문서(채팅방·소개노트 같은 하드 내비게이션, 딥링크, 새로고침)는 검증을 한 적이 없다.
+   * 문서(딥링크, 새로고침)는 검증을 한 적이 없다.
    * 그 상태에서 "홈" 탭을 누르면 검증이 시작되면서 스플래시가 화면을 덮었다(QA 2026-09-10).
    */
   it("keeps the splash away when the home tab still has to verify the session", () => {

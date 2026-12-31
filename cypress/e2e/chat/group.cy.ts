@@ -16,6 +16,31 @@ describe("group chat room", () => {
     cy.location("pathname", { timeout: 6000 }).should("include", "/chat/group/3");
   });
 
+  // 앱을 켜 둔 동안 상대가 이름이나 사진을 바꿀 수 있다.
+  it("fetches member profiles again every time the room is opened", () => {
+    cy.intercept("GET", "**/api/v1/users/2/profile", cy.spy().as("memberProfile"));
+    cy.visit("/chat");
+    cy.contains("다들 안녕하세요!", { timeout: 8000 }).should("be.visible");
+    cy.get("@memberProfile").should("have.been.calledOnce");
+
+    cy.contains("다들 안녕하세요!").click();
+    cy.location("pathname", { timeout: 6000 }).should("include", "/chat/group/3");
+    cy.get("@memberProfile").should("have.been.calledTwice");
+  });
+
+  it("unlocks scrolling when leaving the room with a member profile open", () => {
+    cy.visit("/chat");
+    cy.contains("다들 안녕하세요!", { timeout: 8000 }).click();
+    cy.get('img[alt="더보기"]', { timeout: 8000 }).click();
+    cy.contains("멤버 목록").click();
+    cy.get('[data-cy="group-member-card"]', { timeout: 6000 }).first().click();
+    cy.get("body").should("have.css", "overflow-y", "hidden");
+
+    cy.go("back");
+    cy.location("pathname", { timeout: 6000 }).should("match", /^\/chat\/?$/);
+    cy.get("body").should("not.have.css", "overflow-y", "hidden");
+  });
+
   it("loads members and messages from the shared room contract", () => {
     cy.visit("/chat/group/3");
 

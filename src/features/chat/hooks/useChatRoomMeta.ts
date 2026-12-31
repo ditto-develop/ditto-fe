@@ -3,7 +3,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { getChatRooms } from "@/features/chat/api/chatApi";
-import { getCounterpartProfile, type CounterpartProfile } from "@/features/chat/api/counterpartApi";
+import {
+  clearCounterpartProfileCache,
+  getCounterpartProfile,
+  type CounterpartProfile,
+} from "@/features/chat/api/counterpartApi";
 import type { ChatRoom } from "@/features/chat/model/types";
 import { usePolling } from "@/shared/lib/hooks/usePolling";
 import { POLLING_INTERVAL_MS } from "@/shared/lib/constants/polling";
@@ -70,6 +74,8 @@ export function useChatRoomMeta(roomId: number): UseChatRoomMetaResult {
 
   useEffect(() => {
     let active = true;
+    // 앱을 켜 둔 동안 캐시가 남는다. 방에 들어올 때마다 상대 이름·사진을 새로 받는다.
+    clearCounterpartProfileCache();
     void load(() => active);
 
     return () => {
