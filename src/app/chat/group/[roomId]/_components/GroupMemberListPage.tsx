@@ -14,6 +14,7 @@ import type { AnswerMatchSummary } from "@/features/profile/model/types";
 import { formatAgeRange } from "@/shared/lib/formatAge";
 import { toLocationLabel } from "@/shared/lib/profileLabels";
 import { useBackClose } from "@/shared/hooks/useBackClose";
+import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock";
 import { ContentBadge, TopNavigation } from "@/shared/ui";
 
 interface MemberData {
@@ -48,18 +49,11 @@ export function GroupMemberListPage({
    * 이미 이걸 부르고 있었는데 이 두 화면만 빠져 있었다.
    */
   useBackClose(true, onClose);
+  useBodyScrollLock(true);
 
   const [myProfile, setMyProfile] = useState<PublicProfileDto | null>(null);
   const [otherData, setOtherData] = useState<MemberData[]>([]);
   const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, []);
 
   useEffect(() => {
     let active = true;

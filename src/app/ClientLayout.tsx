@@ -275,8 +275,8 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
     if (!isHydrated || path !== "/home" || !isLoggedIn || webGated) return;
     if (sessionVerified.current || sessionVerifyInFlight.current) return;
     /*
-     * 동적 경로에서 뒤로가기를 하면 문서가 새로 떠서 매번 여기로 온다. 그때마다 refresh 하면
-     * 토큰 회전 응답을 놓칠 기회만 늘어난다. 탈퇴·제재는 홈 API 응답으로 Gate 가 처리한다.
+     * 문서가 새로 뜰 때마다 여기로 온다. 그때마다 refresh 하면 토큰 회전 응답을 놓칠 기회만
+     * 늘어난다. 탈퇴·제재는 홈 API 응답으로 Gate 가 처리한다.
      */
     if (isAccessTokenValidFor(HOME_VERIFY_SKIP_MARGIN_MS)) {
       console.log("[session] access 토큰이 살아 있어 홈 진입 검증 refresh 를 건너뛴다");
@@ -393,6 +393,8 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
 
     if (sessionVerifyInFlight.current) return;
 
+    // 지난 알림 이동이 남긴 표시를 버린다. 남아 있으면 홈으로 보내지 못하고 로그인 화면에 멈춘다.
+    consumeNotificationNavigation();
     sessionVerifyInFlight.current = true;
     setIsVerifyingSession(true);
     refreshSession().then(async (result) => {
@@ -474,8 +476,8 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
      *   - 제재 안내: 자체 로딩 문구를 쓴다.
      *   - 약관·고객 지원: 링크로 바로 들어오는 사람(심사자 등)이 본다. 정적 텍스트라
      *     기다릴 것이 없는데 스플래시가 덮으면 그냥 안 뜨는 화면처럼 보인다.
-     *   - 소개노트(`/profile/{id}`)·채팅방 같은 동적 라우트: 진입할 때마다 문서가 새로
-     *     떠서(하드 내비게이션) 스플래시가 떴다 사라지는 번쩍임이 된다. 스켈레톤이 받는다.
+     *   - 소개노트(`/profile/{id}`)·채팅방 등 나머지: 새로고침이나 배포 직후 이동으로 문서가
+     *     새로 뜨면 스플래시가 떴다 사라지는 번쩍임이 된다. 스켈레톤이 받는다.
      */
     if (!isBootSplashPath(path)) return false;
     if (!isHydrated) return true;                   // SSR / hydration 전
@@ -483,7 +485,7 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
      * refresh 검증 중 — **콜드 스타트에서만** 스플래시가 받는다.
      *
      * `sessionVerified` 는 문서 단위 ref 라, 홈이 아닌 화면을 직접 열어 들어온 문서
-     * (채팅방·소개노트 같은 하드 내비게이션, 딥링크, 새로고침)는 검증을 한 적이 없다.
+     * (딥링크, 새로고침)는 검증을 한 적이 없다.
      * 그 상태에서 하단 탭 "홈"을 누르면 여기서 검증이 시작되면서 스플래시가 통째로
      * 화면을 덮었다 — 앱 안에서 탭을 옮겼을 뿐인데 부팅 화면이 뜨는 셈이라
      * 깜빡임으로 보인다(QA 2026-09-10). 최초 로드가 끝난 뒤에는 홈 스켈레톤이 받는다.
