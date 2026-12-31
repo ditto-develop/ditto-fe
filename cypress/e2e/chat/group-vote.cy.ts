@@ -34,6 +34,76 @@ describe("group meeting vote", () => {
     cy.contains("강남역 스타벅스 외 1개").should("be.visible");
   });
 
+  it("shows the room's first vote as soon as another member creates it", () => {
+    let deliver: (payload: object) => void = () => { throw new Error("socket not subscribed"); };
+    let subscribed = false;
+    let created = false;
+    cy.fixture("group-votes.json").then((votes: Array<{ status: string }>) => {
+      cy.intercept("GET", "**/api/**/chat/rooms/3/votes", (req) => {
+        const data = created ? votes.filter((vote) => vote.status === "OPEN") : [];
+        req.reply({ body: { success: true, data } });
+      }).as("getVotes");
+    });
+    cy.fixture("group-chat-messages.json").then((page: { messages: Array<{ messageType: string }> }) => {
+      const messages = page.messages.filter((message) => message.messageType === "TEXT");
+      cy.intercept("GET", "**/api/**/chat/rooms/3/messages*", {
+        body: { success: true, data: { messages, nextCursor: null } },
+      }).as("getMessages");
+    });
+
+    cy.visit("/chat/group/3", {
+      onBeforeLoad(win) {
+        const OriginalWebSocket = win.WebSocket;
+        class ChatSocket {
+          readyState = 1;
+          binaryType = "arraybuffer";
+          onopen: (() => void) | null = null;
+          onmessage: ((event: { data: string }) => void) | null = null;
+          onclose: (() => void) | null = null;
+          constructor() { setTimeout(() => this.onopen?.(), 0); }
+          send(frame: string) {
+            if (frame.startsWith("CONNECT")) {
+              setTimeout(() => this.onmessage?.({
+                data: "CONNECTED\nversion:1.2\nheart-beat:0,0\n\n\0",
+              }), 0);
+            }
+            if (frame.startsWith("SUBSCRIBE")) {
+              const subscription = frame.match(/\nid:([^\n]+)/)?.[1];
+              deliver = (payload) => this.onmessage?.({
+                data: `MESSAGE\nsubscription:${subscription}\nmessage-id:vote\ndestination:/sub/chat/rooms/3\n\n${JSON.stringify(payload)}\0`,
+              });
+              subscribed = true;
+            }
+          }
+          close() { this.readyState = 3; }
+        }
+        win.WebSocket = new Proxy(OriginalWebSocket, {
+          construct(target, args) {
+            return String(args[0]).endsWith("/ws")
+              ? new ChatSocket()
+              : Reflect.construct(target, args);
+          },
+        });
+      },
+    });
+    cy.wait("@getMessages");
+    cy.wait("@getVotes");
+    cy.contains("다들 안녕하세요!", { timeout: 8000 }).should("be.visible");
+    cy.contains("만남 투표 진행 중").should("not.exist");
+    cy.wrap(null).should(() => expect(subscribed).to.equal(true));
+
+    cy.then(() => {
+      created = true;
+      deliver({
+        id: 43, roomId: 3, senderId: 2, messageType: "SYSTEM", content: "VOTE_CREATED:41",
+        imageUrl: null, createdAt: "2026-06-05 18:10:00",
+      });
+    });
+    cy.contains("만남 투표 진행 중").should("be.visible");
+    cy.contains("강남역 스타벅스 외 1개").should("be.visible");
+    cy.contains("시간 미정").should("not.exist");
+  });
+
   it("hides the create entry point while a vote is open", () => {
     cy.visit("/chat/group/3");
     cy.wait("@getRoomVotes");
