@@ -140,17 +140,15 @@ export function useChatRooms(): UseChatRoomsResult {
   /**
    * 목록을 보고 있는 동안 들어온 메시지를 그 방 줄에 반영한다.
    *
-   * 안읽음은 **보낸 사람과 무관하게** 올린다 — 서버의 방 단위 안읽음이 `id > 커서` 의 개수라
-   * 내 메시지도 SYSTEM 메시지도 함께 세기 때문이다. 목록에서는 내가 보낼 수 없으므로 실제로는
-   * 상대·시스템 메시지만 들어온다. 단 8.1 첫 대화 힌트(QUIZ_HINT)는 서버도 세지 않는다(IMP-1 BE-4) —
-   * 미리보기만 바꾸고 배지는 그대로 둔다.
+   * 서버의 방 단위 안읽음과 같은 기준으로 센다. 내가 보낸 메시지와 첫 대화 힌트(QUIZ_HINT)는
+   * 미리보기만 바꾸고 배지는 그대로 둔다. 보내자마자 목록으로 돌아오면 내 메시지도 여기로 들어온다.
    */
   const applyIncoming = useCallback((roomId: number, message: ChatMessage) => {
-    const counts = message.messageType !== "QUIZ_HINT";
+    const countsAsUnread = message.messageType !== "QUIZ_HINT" && message.senderId !== getMyMemberId();
     setRooms((previous) =>
       previous.map((room) =>
         room.roomId === roomId
-          ? { ...room, lastMessage: message, unreadCount: room.unreadCount + (counts ? 1 : 0) }
+          ? { ...room, lastMessage: message, unreadCount: room.unreadCount + (countsAsUnread ? 1 : 0) }
           : room,
       ),
     );

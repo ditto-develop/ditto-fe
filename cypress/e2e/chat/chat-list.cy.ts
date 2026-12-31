@@ -1,3 +1,6 @@
+/** getMyMemberId 가 1 을 읽는 토큰. */
+const MEMBER_1_TOKEN = `e30.${btoa(JSON.stringify({ sub: "1", exp: 4102444800 }))}.test`;
+
 describe("chat list", () => {
   beforeEach(() => {
     cy.clockPeriod("CHATTING");
@@ -89,12 +92,13 @@ describe("chat list", () => {
    * 구독 대상은 **진행 중인 방만**이다 — 서버는 종료·개방 전·이탈한 방의 SUBSCRIBE 를 거부하고
    * STOMP 는 그 거부에 연결 전체를 끊는다.
    */
-  it("subscribes to active rooms and updates the row when a message arrives", () => {
+  it("subscribes to active rooms, updates the row when a message arrives, and leaves the badge alone for my own message", () => {
     const subscribed: string[] = [];
     let deliver: (destination: string, payload: object) => void = () => {
       throw new Error("socket not subscribed");
     };
 
+    cy.login({ accessToken: MEMBER_1_TOKEN });
     cy.visit("/chat", {
       onBeforeLoad(win) {
         const OriginalWebSocket = win.WebSocket;
@@ -166,6 +170,22 @@ describe("chat list", () => {
 
     // 새로 고치지 않아도 미리보기와 배지가 따라온다.
     cy.contains("방금 도착한 메시지").should("be.visible");
+    cy.get("[data-cy=unread-badge]").first().should("have.text", "2");
+
+    // 내가 보낸 메시지는 미리보기만 바꾸고 배지는 올리지 않는다.
+    cy.then(() =>
+      deliver("/sub/chat/rooms/1", {
+        id: 32,
+        roomId: 1,
+        senderId: 1,
+        messageType: "TEXT",
+        content: "내가 방금 보낸 메시지",
+        imageUrl: null,
+        unreadCount: 1,
+        createdAt: "2026-06-05 18:01:00",
+      }),
+    );
+    cy.contains("내가 방금 보낸 메시지").should("be.visible");
     cy.get("[data-cy=unread-badge]").first().should("have.text", "2");
   });
 
