@@ -87,6 +87,7 @@ export function useGroupVote(
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const activeRef = useRef(true);
+  const fetchedRef = useRef(false);
   /** 이미 반영한 투표 SYSTEM 메시지 id. 같은 프레임으로 재조회가 반복되지 않게 막는다. */
   const handledMessageIdsRef = useRef<Set<number>>(new Set());
   /** 자동 마감을 이미 요청한 투표 id. 같은 투표로 close 가 반복되지 않게 막는다. */
@@ -139,16 +140,9 @@ export function useGroupVote(
     }
   }, [autoCloseIfEveryoneVoted, enabled, roomId]);
 
-  // 진입 시 1회. 이후 갱신은 SYSTEM 메시지가 끈다.
-  useEffect(() => {
-    if (!enabled) return;
-    void refresh();
-  }, [enabled, refresh]);
-
   /**
-   * VOTE_CREATED / VOTE_CLOSED 수신 → 목록 재조회.
-   * 최초 로드로 들어온 과거 메시지까지 전부 처리한 것으로 표시해 두고, 그 뒤에 새로
-   * 도착한 것만 재조회를 트리거한다.
+   * 진입할 때 한 번, 그 뒤로는 처음 보는 VOTE_CREATED / VOTE_CLOSED 가 올 때마다 목록을 읽는다.
+   * 목록보다 늦게 온 과거 메시지도 실시간 메시지와 구분하지 않고 다시 읽는다.
    */
   useEffect(() => {
     if (!enabled) return;
@@ -157,13 +151,10 @@ export function useGroupVote(
       (message) =>
         !handledMessageIdsRef.current.has(message.id) && parseVoteSystemMessage(message) !== null,
     );
-    if (unseen.length === 0) return;
+    if (fetchedRef.current && unseen.length === 0) return;
 
-    const isFirstPass = handledMessageIdsRef.current.size === 0;
+    fetchedRef.current = true;
     unseen.forEach((message) => handledMessageIdsRef.current.add(message.id));
-
-    // 최초 로드분은 이미 refresh()가 함께 돌고 있으므로 중복 호출하지 않는다.
-    if (isFirstPass) return;
     void refresh();
   }, [enabled, messages, refresh]);
 
