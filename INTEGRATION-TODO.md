@@ -56,12 +56,15 @@ dig +short @8.8.8.8 test.ditto.pics   → d28wm0h79feewt.cloudfront.net ✅
 존재해 Next 클라이언트 라우터가 이어받기 때문이다. 신고 화면은 부모(`/report`)가 없어
 하드 내비게이션으로 떨어졌고, 그래서 `/report?userId=..` 정적 라우트로 이미 옮겼다.
 
+- **정정(2026-12-31)**: 앱 안 이동도 `/chat/one-on-one/{id}/index.txt`가 404라 페이지를 새로 받고
+  있었다. CloudFront 함수가 `.txt`도 placeholder 폴더로 rewrite 한다(ditto-fe#88).
+
 **남은 라우트 4계열** — `/profile/[id]`, `/quiz/[id]`,
 `/chat/one-on-one/[roomId]`(+`/rate`), `/chat/group/[roomId]`(+`/rate`).
 
 권장안은 CloudFront viewer-request Function으로 **placeholder 페이지에 rewrite** 하는 것이다.
-`resolveStaticRouteParam`(`src/shared/lib/staticRouteParam.ts`)이 이미 이 방식을 전제로
-`window.location.pathname`에서 진짜 id를 복구하도록 작성돼 있어 FE 변경이 사실상 없고,
+`useStaticRouteParam`(`src/shared/lib/staticRouteParam.ts`)이 이미 이 방식을 전제로
+주소에서 진짜 id를 읽도록 작성돼 있어 FE 변경이 사실상 없고,
 공유·딥링크 URL이 유지된다(알림 딥링크가 방 URL을 그대로 쓴다).
 
 ```

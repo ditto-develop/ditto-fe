@@ -23,8 +23,8 @@ describe("isPathActive", () => {
 });
 
 /**
- * 소개노트를 누를 때마다 스플래시가 번쩍였다. 정적 export라 `/profile/{id}`는 진입할
- * 때마다 문서가 새로 뜨는데, ClientLayout이 하이드레이션 전을 무조건 스플래시로 받았다.
+ * 소개노트를 누를 때마다 스플래시가 번쩍였다. 문서가 새로 뜨면 ClientLayout이
+ * 하이드레이션 전을 무조건 스플래시로 받았다.
  */
 describe("isBootSplashPath", () => {
   it("루트와 홈만 스플래시를 받는다", () => {

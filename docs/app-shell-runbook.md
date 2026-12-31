@@ -447,7 +447,11 @@ iOS 스플래시만 2732 정사각 기준 19% 다. `LaunchScreen.storyboard` 가
 덮어서, 주소창만 `/profile/12/`인 채 로그인 첫 화면이 뜬다.
 
 viewer-request Function이 실제 id 경로를 placeholder 문서로 rewrite 하면
-`resolveStaticRouteParam()`이 `window.location.pathname`에서 진짜 id를 복구한다.
+`useStaticRouteParam()`이 주소에서 진짜 id를 읽는다.
+
+앱 안에서 옮길 때 Next가 받는 데이터 파일(`/profile/12/index.txt` 등)도 같은 placeholder
+폴더로 rewrite 한다. 404를 받으면 Next가 페이지를 통째로 새로 받아 누른 화면이 한참 멈춘다.
+배포 직후 옛 화면을 켜 둔 탭은 빌드 번호가 달라 한 번은 페이지를 새로 받는다(정상).
 
 ### 함수 소스는 생성물이다
 
