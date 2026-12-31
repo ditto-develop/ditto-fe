@@ -2,6 +2,7 @@
 
 import styled, { keyframes } from "styled-components";
 
+import { CHAT_KEYBOARD_ANIMATION_MS } from "@/features/chat/hooks/useChatKeyboardInset";
 import type { ChatMessageAction } from "@/features/chat/lib/chatReply";
 import { useBackClose } from "@/shared/hooks/useBackClose";
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock";
@@ -13,7 +14,7 @@ const ACTION_LABEL: Record<ChatMessageAction, string> = {
 
 type ChatMessageActionSheetProps = {
   actions: ChatMessageAction[];
-  /** 키보드가 화면 아래를 가린 높이(px). 메뉴를 그만큼 올린다. */
+  /** 키보드가 화면 아래를 가린 높이(px). */
   keyboardInset: number;
   onSelect: (action: ChatMessageAction) => void;
   onClose: () => void;
@@ -31,18 +32,20 @@ export function ChatMessageActionSheet({
   useBodyScrollLock(true);
 
   return (
-    <Overlay $keyboardInset={keyboardInset} onClick={onClose}>
+    <Overlay onClick={onClose}>
       <Sheet role="menu" data-cy="message-action-sheet" onClick={(event) => event.stopPropagation()}>
         <Navigation>
           <Handle />
         </Navigation>
-        <Contents $keyboardOpen={keyboardInset > 0}>
+        <Contents $keyboardInset={keyboardInset}>
           {actions.map((action) => (
             <MenuItem
               key={action}
               type="button"
               role="menuitem"
               data-cy={`message-action-${action}`}
+              // 답장은 이어서 글을 쓰므로 입력창 포커스를 지켜 키보드가 닫히지 않게 한다.
+              onMouseDown={action === "reply" ? (event) => event.preventDefault() : undefined}
               onClick={() => onSelect(action)}
             >
               <MenuText>{ACTION_LABEL[action]}</MenuText>
@@ -64,14 +67,13 @@ const slideUp = keyframes`
   to { transform: translateY(0); }
 `;
 
-const Overlay = styled.div<{ $keyboardInset: number }>`
+const Overlay = styled.div`
   position: fixed;
   inset: 0;
   z-index: 2000;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding-bottom: ${({ $keyboardInset }) => $keyboardInset}px;
   background-color: var(--color-semantic-material-dimmer);
   animation: ${fadeIn} 0.2s ease-out forwards;
 `;
@@ -101,15 +103,16 @@ const Handle = styled.div`
   background-color: var(--color-semantic-fill-strong);
 `;
 
-const Contents = styled.div<{ $keyboardOpen: boolean }>`
+/* iOS 키보드는 위 모서리가 둥글고 반투명이라 시트 배경을 키보드 뒤까지 채운다. */
+const Contents = styled.div<{ $keyboardInset: number }>`
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-5) calc(var(--space-5) + env(safe-area-inset-right, 0px))
-    ${({ $keyboardOpen }) =>
-      $keyboardOpen ? "var(--space-5)" : "calc(var(--space-5) + env(safe-area-inset-bottom, 0px))"}
+    calc(var(--space-5) + max(${({ $keyboardInset }) => $keyboardInset}px, env(safe-area-inset-bottom, 0px)))
     calc(var(--space-5) + env(safe-area-inset-left, 0px));
   box-sizing: border-box;
+  transition: padding-bottom ${CHAT_KEYBOARD_ANIMATION_MS}ms ease-out;
 `;
 
 const MenuItem = styled.button`
