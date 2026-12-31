@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useRouter, useParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import styled from "styled-components";
 
 import {
@@ -31,7 +31,7 @@ import { RoomQuizAttachmentPreview } from "@/features/records/ui/RoomQuizAttachm
 import { useToast } from "@/context/ToastContext";
 import { getMyMemberId } from "@/shared/lib/auth";
 import { parseServerDateTime } from "@/shared/lib/serverDateTime";
-import { resolveStaticRouteParam } from "@/shared/lib/staticRouteParam";
+import { useStaticRouteParam } from "@/shared/lib/staticRouteParam";
 import { ChatRoomSkeleton } from "@/app/chat/_components/ChatRoomSkeleton";
 import { ChatImageViewer } from "@/app/chat/_components/ChatImageViewer";
 import { ChatMessageActionSheet } from "@/app/chat/_components/ChatMessageActionSheet";
@@ -49,12 +49,13 @@ const URGENT_NOTICE_MESSAGE =
   "대화가 1시간 후 종료돼요. 아직 하고 싶은 말이 있다면 지금 전해보세요!";
 
 export function ChatRoomPageClient() {
-  const params = useParams();
+  const roomId = Number(useStaticRouteParam("one-on-one", "roomId"));
+  return <ChatRoomScreen key={roomId} roomId={roomId} />;
+}
+
+function ChatRoomScreen({ roomId }: { roomId: number }) {
   const router = useRouter();
 
-  const [roomId] = useState(() =>
-    Number(resolveStaticRouteParam("one-on-one", String(params.roomId))),
-  );
   const [myUserId, setMyUserId] = useState<number | null>(null);
   const [isLeaveModalOpen, setIsLeaveModalOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);

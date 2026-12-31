@@ -1,17 +1,16 @@
 "use client";
 
-import { Suspense, useState } from "react";
-import { useRouter, useParams, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { IntroNoteContainer } from "@/features/profile/containers/IntroNoteContainer";
 import type { IntroNoteState } from "@/features/profile";
-import { resolveStaticRouteParam } from "@/shared/lib/staticRouteParam";
+import { useStaticRouteParam } from "@/shared/lib/staticRouteParam";
 
 function ProfileContent() {
     const router = useRouter();
-    const params = useParams();
     const searchParams = useSearchParams();
 
-    const [userId] = useState(() => resolveStaticRouteParam("profile", String(params.id)));
+    const userId = useStaticRouteParam("profile", "id");
     const quizSetId = searchParams.get("quizSetId") ?? undefined;
     const matchRequestId = searchParams.get("matchRequestId") ?? undefined;
     const rawState = searchParams.get("state");
@@ -25,6 +24,7 @@ function ProfileContent() {
 
     return (
         <IntroNoteContainer
+            key={userId}
             userId={userId}
             quizSetId={quizSetId}
             matchRequestId={matchRequestId}

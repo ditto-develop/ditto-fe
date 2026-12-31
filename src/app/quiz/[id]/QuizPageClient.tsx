@@ -5,7 +5,7 @@ import styled, { css, keyframes } from "styled-components";
 import { Label1Normal, Label2, Title2, Title3 } from "@/shared/ui";
 import { Nav } from "@/shared/ui";
 import { ActionButton } from "@/components/input/Action";
-import { useRouter, useParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { QuizModal } from "@/components/quiz/QuizModal";
 import type { QuizWithAnswerDto } from "@/shared/lib/api/generated";
 import {
@@ -19,12 +19,16 @@ import { useToast } from "@/context/ToastContext";
 import { trackEvent } from "@/shared/lib/analytics";
 import { useBackClose } from "@/shared/hooks/useBackClose";
 import { goBackOr } from "@/shared/lib/navigation";
+import { useStaticRouteParam } from "@/shared/lib/staticRouteParam";
 
 export function QuizPageClient() {
+  const quizSetId = useStaticRouteParam("quiz", "id");
+  return <QuizScreen key={quizSetId} quizSetId={quizSetId} />;
+}
+
+function QuizScreen({ quizSetId }: { quizSetId: string }) {
   const router = useRouter();
-  const params = useParams();
   const { showToast } = useToast();
-  const quizSetId = String(params.id);
 
   // --- State ---
   const [quizzes, setQuizzes] = useState<QuizWithAnswerDto[]>([]);
