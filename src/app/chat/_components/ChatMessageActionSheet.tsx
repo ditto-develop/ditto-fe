@@ -2,6 +2,7 @@
 
 import styled, { keyframes } from "styled-components";
 
+import { CHAT_KEYBOARD_ANIMATION_MS } from "@/features/chat/hooks/useChatKeyboardInset";
 import type { ChatMessageAction } from "@/features/chat/lib/chatReply";
 import { useBackClose } from "@/shared/hooks/useBackClose";
 import { useBodyScrollLock } from "@/shared/hooks/useBodyScrollLock";
@@ -13,12 +14,19 @@ const ACTION_LABEL: Record<ChatMessageAction, string> = {
 
 type ChatMessageActionSheetProps = {
   actions: ChatMessageAction[];
+  /** 키보드가 화면 아래를 가린 높이(px). */
+  keyboardInset: number;
   onSelect: (action: ChatMessageAction) => void;
   onClose: () => void;
 };
 
 /** 말풍선을 길게 누르면 뜨는 메뉴. 배치는 ChatMenuBottomSheet 를 따른다. */
-export function ChatMessageActionSheet({ actions, onSelect, onClose }: ChatMessageActionSheetProps) {
+export function ChatMessageActionSheet({
+  actions,
+  keyboardInset,
+  onSelect,
+  onClose,
+}: ChatMessageActionSheetProps) {
   // 열려 있는 동안만 마운트된다. OS 뒤로가기로도 닫히게 한다.
   useBackClose(true, onClose);
   useBodyScrollLock(true);
@@ -29,13 +37,15 @@ export function ChatMessageActionSheet({ actions, onSelect, onClose }: ChatMessa
         <Navigation>
           <Handle />
         </Navigation>
-        <Contents>
+        <Contents $keyboardInset={keyboardInset}>
           {actions.map((action) => (
             <MenuItem
               key={action}
               type="button"
               role="menuitem"
               data-cy={`message-action-${action}`}
+              // 답장은 이어서 글을 쓰므로 입력창 포커스를 지켜 키보드가 닫히지 않게 한다.
+              onMouseDown={action === "reply" ? (event) => event.preventDefault() : undefined}
               onClick={() => onSelect(action)}
             >
               <MenuText>{ACTION_LABEL[action]}</MenuText>
@@ -93,14 +103,16 @@ const Handle = styled.div`
   background-color: var(--color-semantic-fill-strong);
 `;
 
-const Contents = styled.div`
+/* iOS 키보드는 위 모서리가 둥글고 반투명이라 시트 배경을 키보드 뒤까지 채운다. */
+const Contents = styled.div<{ $keyboardInset: number }>`
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-5) calc(var(--space-5) + env(safe-area-inset-right, 0px))
-    calc(var(--space-5) + env(safe-area-inset-bottom, 0px))
+    calc(var(--space-5) + max(${({ $keyboardInset }) => $keyboardInset}px, env(safe-area-inset-bottom, 0px)))
     calc(var(--space-5) + env(safe-area-inset-left, 0px));
   box-sizing: border-box;
+  transition: padding-bottom ${CHAT_KEYBOARD_ANIMATION_MS}ms ease-out;
 `;
 
 const MenuItem = styled.button`

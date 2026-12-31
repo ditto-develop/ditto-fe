@@ -7,6 +7,8 @@
 /** getMyMemberId 가 1 을 읽는 토큰. 픽스처의 "나"(memberId 1)다. */
 const MEMBER_1_TOKEN = `e30.${btoa(JSON.stringify({ sub: "1", exp: 4102444800 }))}.test`;
 
+const KEYBOARD_HEIGHT = 300;
+
 type FixtureMessage = {
   id: number;
   senderId: number | null;
@@ -146,6 +148,25 @@ function swipe(selector: string, dx: number, dy = 0) {
   cy.get(selector).trigger("pointerup", at(1));
 }
 
+/** iOS 앱에서 키보드가 뜰 때 오는 네이티브 이벤트를 흉내 낸다. */
+function showNativeKeyboard() {
+  cy.window().then((win) => {
+    const showEvent = new win.Event("keyboardWillShow");
+    Object.defineProperty(showEvent, "keyboardHeight", { value: KEYBOARD_HEIGHT });
+    win.dispatchEvent(showEvent);
+  });
+}
+
+function expectMenuAboveKeyboard() {
+  cy.window().then((win) => {
+    cy.get('[data-cy="message-action-sheet"] [role="menuitem"]')
+      .last()
+      .should(($lastItem) => {
+        expect($lastItem[0].getBoundingClientRect().bottom).to.be.at.most(win.innerHeight - KEYBOARD_HEIGHT);
+      });
+  });
+}
+
 function rowOf(messageId: number) {
   return `[data-chat-message-id="${messageId}"]`;
 }
@@ -259,6 +280,25 @@ describe("chat reply", () => {
 
       cy.get("@clipboardWrite").should("have.been.calledWith", "토요일 오후 괜찮아요!");
       cy.contains("복사했어요.").should("be.visible");
+    });
+
+    it("키보드가 떠 있으면 메뉴가 키보드 바로 위에 뜬다", () => {
+      visitOneOnOne();
+
+      showNativeKeyboard();
+      longPress(bubbleOf(31));
+      expectMenuAboveKeyboard();
+    });
+
+    it("이미 답장하려던 메시지에 다시 답장을 눌러도 입력창 포커스가 유지된다", () => {
+      visitOneOnOne();
+
+      for (let count = 0; count < 2; count += 1) {
+        longPress(bubbleOf(30));
+        cy.get('[data-cy="message-action-reply"]').click();
+        cy.get('[data-cy="message-action-sheet"]').should("not.exist");
+        cy.get("textarea[data-chat-composer]").should("have.focus");
+      }
     });
 
     it("이미 불러온 원문은 다시 조회하지 않고 옮겨 강조한다", () => {
@@ -399,6 +439,14 @@ describe("chat reply", () => {
         expect(frames.at(-1)).to.deep.equal({ content: "반가워요!", messageType: "TEXT", parentMessageId: 42 });
       });
       cy.get('[data-cy="chat-reply-bar"]').should("not.exist");
+    });
+
+    it("키보드가 떠 있으면 메뉴가 키보드 바로 위에 뜬다", () => {
+      visitGroup();
+
+      showNativeKeyboard();
+      longPress(bubbleOf(42));
+      expectMenuAboveKeyboard();
     });
 
     it("밀어서 답장하고, SYSTEM 메시지는 밀어도 아무 일이 없다", () => {
