@@ -13,23 +13,30 @@ const ACTION_LABEL: Record<ChatMessageAction, string> = {
 
 type ChatMessageActionSheetProps = {
   actions: ChatMessageAction[];
+  /** 키보드가 화면 아래를 가린 높이(px). 메뉴를 그만큼 올린다. */
+  keyboardInset: number;
   onSelect: (action: ChatMessageAction) => void;
   onClose: () => void;
 };
 
 /** 말풍선을 길게 누르면 뜨는 메뉴. 배치는 ChatMenuBottomSheet 를 따른다. */
-export function ChatMessageActionSheet({ actions, onSelect, onClose }: ChatMessageActionSheetProps) {
+export function ChatMessageActionSheet({
+  actions,
+  keyboardInset,
+  onSelect,
+  onClose,
+}: ChatMessageActionSheetProps) {
   // 열려 있는 동안만 마운트된다. OS 뒤로가기로도 닫히게 한다.
   useBackClose(true, onClose);
   useBodyScrollLock(true);
 
   return (
-    <Overlay onClick={onClose}>
+    <Overlay $keyboardInset={keyboardInset} onClick={onClose}>
       <Sheet role="menu" data-cy="message-action-sheet" onClick={(event) => event.stopPropagation()}>
         <Navigation>
           <Handle />
         </Navigation>
-        <Contents>
+        <Contents $keyboardOpen={keyboardInset > 0}>
           {actions.map((action) => (
             <MenuItem
               key={action}
@@ -57,13 +64,14 @@ const slideUp = keyframes`
   to { transform: translateY(0); }
 `;
 
-const Overlay = styled.div`
+const Overlay = styled.div<{ $keyboardInset: number }>`
   position: fixed;
   inset: 0;
   z-index: 2000;
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  padding-bottom: ${({ $keyboardInset }) => $keyboardInset}px;
   background-color: var(--color-semantic-material-dimmer);
   animation: ${fadeIn} 0.2s ease-out forwards;
 `;
@@ -93,12 +101,13 @@ const Handle = styled.div`
   background-color: var(--color-semantic-fill-strong);
 `;
 
-const Contents = styled.div`
+const Contents = styled.div<{ $keyboardOpen: boolean }>`
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-5) calc(var(--space-5) + env(safe-area-inset-right, 0px))
-    calc(var(--space-5) + env(safe-area-inset-bottom, 0px))
+    ${({ $keyboardOpen }) =>
+      $keyboardOpen ? "var(--space-5)" : "calc(var(--space-5) + env(safe-area-inset-bottom, 0px))"}
     calc(var(--space-5) + env(safe-area-inset-left, 0px));
   box-sizing: border-box;
 `;

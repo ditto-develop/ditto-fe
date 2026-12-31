@@ -146,6 +146,23 @@ function swipe(selector: string, dx: number, dy = 0) {
   cy.get(selector).trigger("pointerup", at(1));
 }
 
+/** iOS 앱에서 키보드가 뜰 때 오는 네이티브 이벤트를 흉내 낸다. */
+function showNativeKeyboard(keyboardHeight: number) {
+  cy.window().then((win) => {
+    const showEvent = new win.Event("keyboardWillShow");
+    Object.defineProperty(showEvent, "keyboardHeight", { value: keyboardHeight });
+    win.dispatchEvent(showEvent);
+  });
+}
+
+function expectMenuAboveKeyboard(keyboardHeight: number) {
+  cy.window().then((win) => {
+    cy.get('[data-cy="message-action-sheet"]').should(($sheet) => {
+      expect($sheet[0].getBoundingClientRect().bottom).to.be.closeTo(win.innerHeight - keyboardHeight, 1);
+    });
+  });
+}
+
 function rowOf(messageId: number) {
   return `[data-chat-message-id="${messageId}"]`;
 }
@@ -350,6 +367,14 @@ describe("chat reply", () => {
       cy.get('[data-cy="message-action-sheet"]').should("be.visible");
     });
 
+    it("키보드가 떠 있으면 메뉴가 키보드 바로 위에 뜬다", () => {
+      visitOneOnOne();
+
+      showNativeKeyboard(300);
+      longPress(bubbleOf(31));
+      expectMenuAboveKeyboard(300);
+    });
+
     it("짧게 밀거나 세로로 끌면 답장하지 않는다", () => {
       visitOneOnOne();
 
@@ -399,6 +424,14 @@ describe("chat reply", () => {
         expect(frames.at(-1)).to.deep.equal({ content: "반가워요!", messageType: "TEXT", parentMessageId: 42 });
       });
       cy.get('[data-cy="chat-reply-bar"]').should("not.exist");
+    });
+
+    it("키보드가 떠 있으면 메뉴가 키보드 바로 위에 뜬다", () => {
+      visitGroup();
+
+      showNativeKeyboard(300);
+      longPress(bubbleOf(42));
+      expectMenuAboveKeyboard(300);
     });
 
     it("밀어서 답장하고, SYSTEM 메시지는 밀어도 아무 일이 없다", () => {

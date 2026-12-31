@@ -329,6 +329,7 @@ export function ChatRoomPageClient() {
       {messageActions.isMenuOpen && (
         <ChatMessageActionSheet
           actions={messageActions.menuActions}
+          keyboardInset={keyboardInset}
           onSelect={messageActions.selectAction}
           onClose={messageActions.closeMenu}
         />
