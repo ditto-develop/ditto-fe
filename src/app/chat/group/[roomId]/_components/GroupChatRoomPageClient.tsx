@@ -197,6 +197,7 @@ function GroupChatRoomScreen({ roomId }: { roomId: number }) {
   const {
     votes,
     openVote,
+    loaded: votesLoaded,
     getVoteById,
     create: createVote,
     cast: castVote,
@@ -314,6 +315,9 @@ function GroupChatRoomScreen({ roomId }: { roomId: number }) {
         : undefined;
 
   const answersSummary = quizAnswers ? formatGroupSummary(quizAnswers) : null;
+  // 툴팁은 투표 배너의 버튼을 덮는 자리라 투표가 끝난 뒤에 띄운다.
+  const showAnswersTooltip =
+    quizAnswers !== null && votesLoaded && !openVote && answersTooltip.visible;
   const quizShare = {
     canSend: (quizAnswers?.canSendCard ?? false) && roomState === "OPEN" && !hasLeft,
     // 열린 방인데 못 보내면 서버가 막았거나 내가 나간 방이다.
@@ -333,7 +337,7 @@ function GroupChatRoomScreen({ roomId }: { roomId: number }) {
         onMenuClick={() => setIsMenuOpen(true)}
         onAnswersClick={quizAnswers ? openAnswers : undefined}
         answersTooltip={
-          quizAnswers && answersTooltip.visible ? (
+          showAnswersTooltip ? (
             <RoomAnswersTooltip onClose={answersTooltip.dismiss} />
           ) : null
         }

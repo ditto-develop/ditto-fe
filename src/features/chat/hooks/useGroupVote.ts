@@ -42,7 +42,8 @@ type UseGroupVoteResult = {
   votes: GroupVote[];
   /** 진행 중인 투표. 방당 하나뿐이라 배너·생성 진입점 판정은 이 값 하나로 끝난다. */
   openVote: GroupVote | null;
-  loading: boolean;
+  /** 첫 조회가 끝났는지(실패 포함). 그 전에는 openVote 가 null 이어도 투표가 없다는 뜻이 아니다. */
+  loaded: boolean;
   error: string | null;
   getVoteById: (voteId: number) => GroupVote | null;
   refresh: () => Promise<void>;
@@ -83,7 +84,7 @@ export function useGroupVote(
   { messages, enabled }: UseGroupVoteOptions,
 ): UseGroupVoteResult {
   const [votes, setVotes] = useState<GroupVote[]>([]);
-  const [loading, setLoading] = useState(enabled);
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const activeRef = useRef(true);
   /** 이미 반영한 투표 SYSTEM 메시지 id. 같은 프레임으로 재조회가 반복되지 않게 막는다. */
@@ -134,16 +135,13 @@ export function useGroupVote(
       if (!activeRef.current) return;
       setError("투표를 불러오지 못했어요.");
     } finally {
-      if (activeRef.current) setLoading(false);
+      if (activeRef.current) setLoaded(true);
     }
   }, [autoCloseIfEveryoneVoted, enabled, roomId]);
 
   // 진입 시 1회. 이후 갱신은 SYSTEM 메시지가 끈다.
   useEffect(() => {
-    if (!enabled) {
-      setLoading(false);
-      return;
-    }
+    if (!enabled) return;
     void refresh();
   }, [enabled, refresh]);
 
@@ -226,5 +224,5 @@ export function useGroupVote(
     [votes],
   );
 
-  return { votes, openVote, loading, error, getVoteById, refresh, create, cast, addOption, close };
+  return { votes, openVote, loaded, error, getVoteById, refresh, create, cast, addOption, close };
 }

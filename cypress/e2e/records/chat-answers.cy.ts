@@ -56,6 +56,10 @@ function mockQuizMessages(roomId: 1 | 3) {
   });
 }
 
+function mockNoVotes() {
+  cy.intercept("GET", "**/api/**/chat/rooms/*/votes", ok([])).as("getNoVotes");
+}
+
 describe("8.1 대화방 우리의 답변", () => {
   beforeEach(() => {
     cy.clockPeriod("CHATTING");
@@ -118,21 +122,21 @@ describe("8.1 대화방 우리의 답변", () => {
   });
 
   it("그룹 방: 첫 진입 툴팁은 한 번만, 우리 그룹의 답변은 반반·다 같이·나머지로 나뉜다", () => {
+    mockNoVotes();
     cy.visit("/chat/group/3");
     cy.wait("@getQuizDistribution");
+    cy.wait("@getNoVotes");
 
     cy.get('[data-cy="room-answers-tooltip"]', { timeout: 8000 })
       .should("be.visible")
       .and("contain", "우리 그룹의 답변")
       .and("contain", "질문에 고른 답변을 볼 수 있어요");
-    // 진행 중 투표가 있으면 요약 바 대신 투표 배너가 뜬다.
-    cy.contains("만남 투표 진행 중").should("be.visible");
-    cy.get('[data-cy="room-answers-summary"]').should("not.exist");
 
     cy.get('button[aria-label="안내 닫기"]').click();
     cy.get('[data-cy="room-answers-tooltip"]').should("not.exist");
     cy.reload();
     cy.wait("@getQuizDistribution");
+    cy.wait("@getNoVotes");
     cy.get('[data-cy="room-answers-button"]', { timeout: 8000 }).should("be.visible");
     cy.get('[data-cy="room-answers-tooltip"]').should("not.exist");
 
@@ -150,11 +154,33 @@ describe("8.1 대화방 우리의 답변", () => {
     });
   });
 
+  it("그룹 방: 투표가 진행 중이면 툴팁이 투표하기를 가리지 않게 미루고, 끝난 뒤에 띄운다", () => {
+    // 투표 목록이 답변 분포보다 늦게 와도 그 사이에 툴팁이 뜨면 안 된다.
+    cy.intercept({ method: "GET", url: "**/api/**/chat/rooms/*/votes", middleware: true }, (req) => {
+      req.on("response", (res) => { res.setDelay(1000); });
+    });
+    cy.visit("/chat/group/3");
+    cy.get('[data-cy="room-answers-button"]', { timeout: 8000 }).should("be.visible").then(() => {
+      // 떴다 사라지는 것도 잡도록 기다리지 않고 바로 센다.
+      expect(Cypress.$('[data-cy="room-answers-tooltip"]')).to.have.length(0);
+    });
+
+    // 진행 중 투표가 있으면 요약 바 대신 투표 배너가 뜬다.
+    cy.contains("만남 투표 진행 중").should("be.visible");
+    cy.get('[data-cy="room-answers-summary"]').should("not.exist");
+    cy.get('[data-cy="room-answers-tooltip"]').should("not.exist");
+    cy.contains("button", "투표하기").click();
+    cy.contains("만남 장소 투표").should("be.visible");
+
+    cy.fixture("group-votes.json").then((votes: Array<{ status: string }>) => {
+      cy.intercept("GET", "**/api/**/chat/rooms/*/votes", ok(votes.filter((vote) => vote.status === "CLOSED")));
+    });
+    cy.visit("/chat/group/3");
+    cy.get('[data-cy="room-answers-tooltip"]', { timeout: 8000 }).should("be.visible");
+  });
+
   it("그룹 방: 진행 중 투표가 없으면 그 자리에 검은 요약 바가 뜬다 — 반반은 만장일치가 아닌 문항 수", () => {
-    cy.intercept("GET", "**/api/**/chat/rooms/*/votes", {
-      statusCode: 200,
-      body: { success: true, data: [] },
-    }).as("getNoVotes");
+    mockNoVotes();
 
     cy.visit("/chat/group/3");
     cy.wait("@getQuizDistribution");
