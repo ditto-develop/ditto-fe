@@ -405,6 +405,25 @@ describe("chat reply", () => {
   describe("그룹", () => {
     const visitGroup = () => visitRoom("/chat/group/3", 3, group);
 
+    it("참여자를 태그해 답장하고 이메일에는 추천을 띄우지 않는다", () => {
+      const socket = visitGroup();
+      longPress(bubbleOf(42));
+      cy.get('[data-cy="message-action-reply"]').click();
+      cy.get("textarea").type("test@수");
+      cy.get('[aria-label="태그할 참여자"]').should("not.exist");
+      cy.get("textarea").clear().type("안녕 @수");
+      cy.contains("button", "@수민").click();
+      cy.get("textarea").should("have.value", "안녕 @수민 ").type("반가워요");
+      cy.get('img[alt="전송"]').click();
+      cy.wrap(socket.sent).should((frames) => {
+        expect(frames.at(-1)).to.deep.equal({
+          content: "안녕 @수민 반가워요", messageType: "TEXT", parentMessageId: 42,
+        });
+      });
+      cy.get(bubbleOf(101)).should("contain.text", "안녕 @수민 반가워요");
+      cy.get(bubbleOf(101)).find("strong").should("have.text", "@수민");
+    });
+
     it("인용에 원문 보낸 사람의 닉네임과 사진 썸네일을 그린다", () => {
       visitGroup();
 

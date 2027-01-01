@@ -11,6 +11,46 @@ describe("chat read receipts", () => {
     { route: "one-on-one", roomId: 1, count: 1 },
     { route: "group", roomId: 3, count: 3 },
   ].forEach(({ route, roomId, count }) => {
+    it(`${route}: 재입장 시 읽은 위치를 표시하고 최신 메시지로 이동한다`, () => {
+      const latestButton = '[aria-label="최신 메시지로 이동"]';
+      const list = '[data-cy="message-list"]';
+      cy.fixture("chat-messages.json").then((page) => {
+        const messages = Array.from({ length: 24 }, (_, index) => ({
+          ...page.messages[0],
+          id: 50 - index,
+          roomId,
+          senderId: 2,
+          content: `대화 ${50 - index}`,
+          messageType: "TEXT",
+          imageUrl: null,
+        }));
+        const showPage = (start: number) => {
+          cy.intercept("GET", `**/api/**/chat/rooms/${roomId}/messages*`, {
+            success: true,
+            data: { messages: messages.slice(start), nextCursor: null },
+          });
+        };
+        showPage(3);
+        cy.visit(`/chat/${route}/${roomId}`);
+        cy.wait("@markChatAsRead").its("request.body.lastReadMessageId").should("eq", 47);
+        cy.contains("여기까지 읽었어요").should("not.exist");
+        showPage(0);
+        cy.reload();
+      });
+      cy.wait("@markChatAsRead").its("request.body.lastReadMessageId").should("eq", 50);
+      cy.contains("여기까지 읽었어요").should("be.visible")
+        .prev().should("have.attr", "data-chat-message-id", "47");
+      cy.get(latestButton).should("not.exist");
+      cy.get(list).scrollTo("top");
+      cy.get(latestButton).should("be.visible").click();
+      cy.get(latestButton).should("not.exist");
+      cy.contains("대화 50").should("be.visible");
+      cy.window().its("scrollY").should("eq", 0);
+      cy.reload();
+      cy.contains("대화 50").should("be.visible");
+      cy.contains("여기까지 읽었어요").should("not.exist");
+    });
+
     it(`${route}: updates only the READ interval without adding chat bubbles`, () => {
       let deliver: (payload: object) => void = () => { throw new Error("socket not subscribed"); };
       let subscribed = false;

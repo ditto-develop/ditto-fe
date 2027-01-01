@@ -86,7 +86,7 @@ export function GroupMessageBubble({
         )}
       </ImageButton>
     ) : (
-      <BubbleText><ChatMessageText content={message.content} /></BubbleText>
+      <BubbleText><ChatMessageText content={message.content} highlightMentions /></BubbleText>
     );
   const body = (
     <>

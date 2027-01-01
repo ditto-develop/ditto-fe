@@ -48,6 +48,21 @@ describe("3.1 매칭 결과 - 1:1 매칭 (WF-06)", () => {
   });
 
   describe("요청하기 탭", () => {
+    it("신청 이력이 없어도 다음 목록 조회에서 빠진 후보는 사라진다", () => {
+      cy.mockApi({ matchesFixture: "matches-1on1-received.json" });
+      cy.visit("/matching");
+      cy.contains("수민", { timeout: 6000 }).should("be.visible");
+      cy.fixture("matches-1on1-received.json").then((result) => {
+        cy.intercept("GET", "**/api/v1/matches/1on1*", {
+          success: true,
+          data: { ...result, candidates: [] },
+        }).as("refreshedCandidates");
+      });
+      cy.wait("@refreshedCandidates", { timeout: 8000 });
+      cy.contains("요청할 수 있는 후보가 없어요").should("be.visible");
+      cy.contains("수민").should("not.exist");
+    });
+
     it("받은 요청이 없는 후보가 요청하기 탭에 노출된다", () => {
       cy.mockApi({ matchesFixture: "matches-1on1-populated.json" });
       cy.visit("/matching");
@@ -232,13 +247,14 @@ describe("3.1 매칭 결과 - 1:1 매칭 (WF-06)", () => {
         cy.contains("이번 주 매칭 결과", { timeout: 6000 }).should("be.visible");
       };
 
-      it("상대가 다른 분과 성사되면 거절이 아니라 상대가 대화를 시작했다고 표시된다", () => {
+      it("상대가 다른 분과 성사되면 보낸 신청의 후보가 사라진다", () => {
         visitWithCancelled("matching-status-sent-rejected.json", {
           hasAcceptedMatch: false,
           acceptedMatchUserId: null,
         });
 
-        cy.contains("상대가 다른 분과 대화를 시작했어요").should("be.visible");
+        cy.contains("요청할 수 있는 후보가 없어요").should("be.visible");
+        cy.contains("수민").should("not.exist");
         cy.contains("상대방이 신청을 거절했어요").should("not.exist");
         cy.contains("내가 대화를 신청했어요").should("not.exist");
       });
@@ -254,17 +270,15 @@ describe("3.1 매칭 결과 - 1:1 매칭 (WF-06)", () => {
         cy.contains("상대가 대화를 신청했어요").should("not.exist");
       });
 
-      // 거절과 마찬가지로 같은 주에는 다시 신청할 수 없다(MATCH_REQUEST_ALREADY_EXISTS).
-      it("취소된 후보의 소개노트에서도 대화를 다시 신청할 수 없다", () => {
-        visitWithCancelled("matching-status-sent-rejected.json", {
+      it("상대가 다른 분과 성사되면 받은 신청의 후보도 사라진다", () => {
+        visitWithCancelled("matching-status-rejected.json", {
           hasAcceptedMatch: false,
           acceptedMatchUserId: null,
         });
-
-        cy.contains("상대가 다른 분과 대화를 시작했어요").click();
-        cy.location("pathname", { timeout: 6000 }).should("match", /^\/profile\/501\/?$/);
-        cy.contains("이번 주에는 연결되지 않았어요").should("be.visible");
-        cy.contains("대화 신청하기").should("not.exist");
+        cy.contains("요청할 수 있는 후보가 없어요").should("be.visible");
+        cy.contains("수민").should("not.exist");
+        cy.contains("수락하기").click();
+        cy.contains("아직 받은 요청이 없어요").should("be.visible");
       });
     });
 

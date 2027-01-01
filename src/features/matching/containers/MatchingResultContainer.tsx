@@ -140,7 +140,7 @@ export function MatchingResultContainer({
                 {loading && <StateText>매칭 결과를 불러오는 중...</StateText>}
                 {error && <StateText>매칭 결과를 불러오지 못했어요.</StateText>}
                 {!loading && !error && displayCandidates.length === 0 && (
-                    <EmptyState tab={activeTab} />
+                    <EmptyState tab={activeTab} noCandidates={candidates.length === 0} />
                 )}
 
                 {displayCandidates.map((match) => {
@@ -198,11 +198,7 @@ export function MatchingResultContainer({
                                 {match.wasCancelled && (
                                     <StatusRow>
                                         <StatusBlockIcon src="/icons/status/circle-block.svg" alt="" />
-                                        <StatusText>
-                                            {hasAcceptedMatch
-                                                ? "다른 분과 대화를 시작해서 연결되지 않았어요"
-                                                : "상대가 다른 분과 대화를 시작했어요"}
-                                        </StatusText>
+                                        <StatusText>다른 분과 대화를 시작해서 연결되지 않았어요</StatusText>
                                     </StatusRow>
                                 )}
                                 {match.hasReceivedRequest && (
@@ -238,7 +234,7 @@ const EMPTY_STATE_CONFIG: Record<MatchTab, { title: string; description: string 
     },
 };
 
-function EmptyState({ tab }: { tab: MatchTab }) {
+function EmptyState({ tab, noCandidates }: { tab: MatchTab; noCandidates: boolean }) {
     const { title, description } = EMPTY_STATE_CONFIG[tab];
     return (
         <EmptyStateWrapper>
@@ -249,7 +245,9 @@ function EmptyState({ tab }: { tab: MatchTab }) {
                 </EmptyIconSection>
                 <EmptyContent>
                     <EmptyTitle>{title}</EmptyTitle>
-                    <EmptyDescription>{description}</EmptyDescription>
+                    <EmptyDescription>
+                        {noCandidates ? "현재 대화를 신청할 수 있는 매칭 후보가 없어요." : description}
+                    </EmptyDescription>
                 </EmptyContent>
             </EmptyContents>
         </EmptyStateWrapper>

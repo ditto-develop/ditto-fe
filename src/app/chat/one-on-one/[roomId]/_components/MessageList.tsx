@@ -5,11 +5,12 @@ import styled from "styled-components";
 
 import { isRoomEndedSystemMessage } from "@/features/chat";
 import type { ChatMessage, ChatOptimisticMessage } from "@/features/chat";
+import { ChatMessageViewport, ReadDivider } from "@/app/chat/_components/ChatMessageViewport";
 import { renderChatSafetyWarnings } from "@/app/chat/_components/ChatSafetyWarning";
 import {
   isPinnedToBottom,
   scrollListToBottom,
-  useStayAtBottom,
+  scrollListOnEntry,
 } from "@/features/chat/hooks/useStayAtBottom";
 import { useJumpToMessage } from "@/features/chat/hooks/useJumpToMessage";
 import { useKeepScrollOnPrepend } from "@/features/chat/hooks/useKeepScrollOnPrepend";
@@ -30,6 +31,7 @@ interface MessageListProps {
   loadingOlder: boolean;
   onLoadOlder: () => void;
   onVisibleMessage: (messageId: number) => void;
+  readOnEntry: number | null;
   /** 연결이 끊겼을 때 상단에 띄우는 안내. */
   notice?: string | null;
   onImageClick?: (imageUrl: string) => void;
@@ -98,6 +100,7 @@ export function MessageList({
   loadingOlder,
   onLoadOlder,
   onVisibleMessage,
+  readOnEntry,
   notice,
   onImageClick,
   onPartnerClick,
@@ -109,8 +112,6 @@ export function MessageList({
   const listRef = useRef<HTMLDivElement>(null);
   const isInitialLoad = useRef(true);
   const wasPinnedToBottom = useRef(true);
-  // 키보드가 열리고 닫혀 목록 높이가 바뀌어도 바닥에 붙어 있게 한다(위로 읽는 중이면 건드리지 않는다).
-  useStayAtBottom(listRef);
 
   const renderedLatestKey = useRef<string | null>(null);
   // 위로 스크롤로 과거를 붙이면 스크롤 위치를 보정해야 하므로 자동 스크롤을 한 번 건너뛴다.
@@ -176,13 +177,15 @@ export function MessageList({
       (myUserId !== null && latest.senderId === myUserId);
     if (!isInitialLoad.current && !wasPinnedToBottom.current && !sentByMe) return;
 
-    const behavior: ScrollBehavior = isInitialLoad.current ? "instant" : "smooth";
+    const initial = isInitialLoad.current;
     isInitialLoad.current = false;
 
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         const list = listRef.current;
-        if (list) scrollListToBottom(list, behavior);
+        if (!list) return;
+        if (initial) scrollListOnEntry(list);
+        else scrollListToBottom(list, "smooth");
       });
     });
   }, [messages, myUserId, optimisticMessages]);
@@ -240,6 +243,9 @@ export function MessageList({
 
     displayMessages.forEach((message, index) => {
       const messageDate = toDate(message.createdAt);
+      const startsUnread =
+        !isOptimisticMessage(message) && readOnEntry !== null && messages[index - 1]?.id === readOnEntry;
+      if (startsUnread) items.push(<ReadDivider key="read-divider" />);
       const key = messageKey(message);
 
       if (!prevDate || !isSameDay(prevDate, messageDate)) {
@@ -256,6 +262,7 @@ export function MessageList({
       const isSystem = isCenteredMessage(message);
 
       const isFirstInGroup =
+        startsUnread ||
         isSystem ||
         !previous ||
         senderKey(previous) !== senderKey(message) ||
@@ -263,6 +270,7 @@ export function MessageList({
         !isSameDay(toDate(previous.createdAt), messageDate);
 
       const isLastInGroup =
+        (!isOptimisticMessage(message) && message.id === readOnEntry) ||
         isSystem ||
         !next ||
         senderKey(next) !== senderKey(message) ||
@@ -307,7 +315,7 @@ export function MessageList({
   const hasRoomEndedSystemMessage = messages.some(isRoomEndedSystemMessage);
 
   return (
-    <ListContainer ref={listRef} data-cy="message-list">
+    <ChatMessageViewport listRef={listRef}>
       <WarningText>
         안전한 만남을 위해 가급적 ditto 에서 대화를 나눠주세요.{"\n"}
         불건전한 행위 발견 시 신고해 주세요.
@@ -316,19 +324,9 @@ export function MessageList({
       {renderMessages()}
       {notice && !hasRoomEndedSystemMessage && <RoomNoticeCard>{notice}</RoomNoticeCard>}
       <div />
-    </ListContainer>
+    </ChatMessageViewport>
   );
 }
-
-const ListContainer = styled.div`
-  flex: 1;
-  overflow-y: auto;
-  padding: 16px 16px 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  background-color: var(--color-semantic-background-normal-normal);
-`;
 
 const WarningText = styled.p`
   font-family: "Pretendard JP", sans-serif;

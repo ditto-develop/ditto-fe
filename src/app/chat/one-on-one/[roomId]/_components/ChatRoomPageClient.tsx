@@ -76,6 +76,7 @@ function ChatRoomScreen({ roomId }: { roomId: number }) {
     loadOlder,
     loadUntilMessage,
     markReadThrough,
+    readOnEntry,
     status,
     sendText,
     sendImages,
@@ -263,6 +264,7 @@ function ChatRoomScreen({ roomId }: { roomId: number }) {
         loadingOlder={loadingOlder}
         onLoadOlder={loadOlder}
         onVisibleMessage={markReadThrough}
+        readOnEntry={readOnEntry}
         notice={notice}
         onRetrySend={retrySend}
         onImageClick={setViewerImageUrl}

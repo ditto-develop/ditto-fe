@@ -9,6 +9,7 @@ import { AlertModal } from "@/shared/ui";
 import { formatAgeRange } from "@/shared/lib/formatAge";
 import type { IntroNoteState } from "@/features/profile";
 import { useUserProfile } from "@/features/profile/hooks/useUserProfile";
+import { rememberMatchedCounterpart } from "@/features/matching/model/availableCandidates";
 import {
     sendMatchRequest,
     acceptMatchRequest,
@@ -121,6 +122,9 @@ export function IntroNoteContainer({
             }
             const alreadyMatchedText = toAlreadyMatchedText(err);
             if (alreadyMatchedText) {
+                if (hasApiErrorCode(err, API_ERROR_CODE.COUNTERPART_ALREADY_MATCHED)) {
+                    rememberMatchedCounterpart(quizSetId, userId);
+                }
                 showToast(alreadyMatchedText, "error");
                 router.replace("/home");
                 return;
@@ -148,6 +152,9 @@ export function IntroNoteContainer({
             }
             const alreadyMatchedText = toAlreadyMatchedText(err);
             if (alreadyMatchedText) {
+                if (quizSetId && hasApiErrorCode(err, API_ERROR_CODE.COUNTERPART_ALREADY_MATCHED)) {
+                    rememberMatchedCounterpart(quizSetId, userId);
+                }
                 showToast(alreadyMatchedText, "error");
                 router.replace("/home");
                 return;

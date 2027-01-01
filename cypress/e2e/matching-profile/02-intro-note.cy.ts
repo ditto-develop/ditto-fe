@@ -11,7 +11,7 @@ describe("3.2 소개노트", () => {
   beforeEach(() => {
     cy.clockPeriod("MATCHING");
     cy.mockApi();
-    cy.login();
+    cy.login({ accessToken: `e30.${btoa(JSON.stringify({ sub: "1", exp: 4102444800 }))}.test` });
   });
 
   const PROFILE = "/profile/501?quizSetId=101";
@@ -92,9 +92,23 @@ describe("3.2 소개노트", () => {
 
       cy.contains("받은 평가", { timeout: 6000 }).should("be.visible");
       cy.contains("4.5").should("be.visible");
+      cy.get('[data-fill-percent="100"]').should("have.length", 4);
+      cy.get('[data-fill-percent="50"]').should("have.length", 1);
       cy.contains("(12)").should("be.visible");
       cy.contains("대화가 편하고 좋았어요").should("be.visible");
       cy.contains("약속 시간 잘 지켜요").should("be.visible");
+    });
+
+    it("평균이 5점이면 별 다섯 개를 모두 채운다", () => {
+      cy.fixture("user-ratings.json").then((ratings) => {
+        cy.intercept("GET", "**/api/v1/users/*/ratings", {
+          success: true,
+          data: { ...ratings, averageScore: 5 },
+        });
+      });
+      cy.visit(`${PROFILE}&state=before_request`);
+      cy.contains("5.0").should("be.visible");
+      cy.get('[data-fill-percent="100"]').should("have.length", 5);
     });
 
     it("공개 기준(3건) 미만이면 섹션 자체가 뜨지 않는다", () => {
@@ -136,6 +150,9 @@ describe("3.2 소개노트", () => {
 
     // 상대가 이미 다른 사람과 성사됐으면 서버가 막는다(BE #235). 다시 시도하라고 하지 않는다.
     it("상대가 이미 매칭됐으면(5010) 이유를 알리고 홈으로 돌아간다", () => {
+      cy.fixture("matches-1on1-received.json").then((data) => {
+        cy.intercept("GET", "**/api/v1/matches/1on1*", { success: true, data });
+      });
       cy.intercept("POST", "**/api/v1/matches/request*", {
         statusCode: 409,
         body: {
@@ -151,6 +168,7 @@ describe("3.2 소개노트", () => {
       cy.contains("상대가 이미 다른 분과 대화가 성사됐어요.").should("be.visible");
       cy.contains("잠시 후 다시 시도해주세요").should("not.exist");
       cy.location("pathname", { timeout: 6000 }).should("match", /^\/home\/?$/);
+      cy.contains("진행 중인 매칭이 없어요.", { timeout: 8000 }).should("be.visible");
     });
 
     it("신청 모달에서 취소하면 모달만 닫힌다", () => {

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   getChatMessages,
+  getChatMessagesFrom,
   getChatRooms,
   markChatRoomRead,
   uploadChatImages,
@@ -26,6 +27,7 @@ import type {
   ChatOptimisticMessage,
 } from "@/features/chat/model/types";
 import { getMyMemberId } from "@/shared/lib/auth";
+import { getReadPosition, saveReadPosition } from "@/features/chat/lib/readPosition";
 
 /** 리줌 시 과거로 되짚을 최대 페이지 수. 공백이 이보다 크면 사용자가 위로 스크롤해 채운다. */
 const MAX_RESUME_PAGES = 5;
@@ -72,6 +74,8 @@ type UseChatRoomResult = {
   loadUntilMessage: (messageId: number) => Promise<LoadUntilResult>;
   /** 화면에 실제로 노출된 마지막 메시지까지만 서버 읽음 커서를 올린다. */
   markReadThrough: (messageId: number) => void;
+  /** 입장 직전에 읽은 지점. 방 안에서 새로 읽어도 구분선은 옮기지 않는다. */
+  readOnEntry: number | null;
   status: ChatConnectionStatus;
   sending: boolean;
   /** parentMessage 가 있으면 답장으로 보낸다. */
@@ -151,6 +155,7 @@ export function useChatRoom(
   { optimisticSending = false, roomType }: UseChatRoomOptions = {},
 ): UseChatRoomResult {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [readOnEntry, setReadOnEntry] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<ChatConnectionStatus>("idle");
@@ -424,13 +429,25 @@ export function useChatRoom(
     setError(null);
 
     getChatMessages(roomId)
-      .then((page) => {
+      .then(async (page) => {
         if (!active) return;
-        // 응답은 최신 먼저라 역순으로 뒤집어 오름차순으로 만든다.
+        const previousRead = getReadPosition(myMemberIdRef.current, roomId);
+        // 첫 페이지 밖의 읽음 위치까지는 답장 원문 조회와 같은 구간 조회로 한 번만 보충한다.
+        const oldest = page.messages.at(-1);
+        if (previousRead !== null && oldest && previousRead < oldest.id && page.nextCursor !== null) {
+          const earlier = await getChatMessagesFrom(roomId, oldest.id, previousRead).catch(() => null);
+          if (!active) return;
+          if (earlier) {
+            page.messages.push(...earlier.messages);
+            page.nextCursor = earlier.nextCursor;
+          }
+        }
         const ascending = [...page.messages].reverse();
+        const latest = ascending.at(-1);
+        setReadOnEntry(previousRead !== null && latest && latest.id > previousRead ? previousRead : null);
         setMessages(ascending);
         resetOlderCursor(page.nextCursor);
-        latestIdRef.current = ascending.length > 0 ? ascending[ascending.length - 1].id : 0;
+        latestIdRef.current = latest?.id ?? 0;
       })
       .catch(() => {
         if (active) setError("메시지를 불러오지 못했어요.");
@@ -484,7 +501,10 @@ export function useChatRoom(
       if (!Number.isInteger(messageId) || messageId <= lastReadSentRef.current) return;
 
       lastReadSentRef.current = messageId;
-      void markChatRoomRead(roomId, messageId).catch(() => {
+      const memberId = myMemberIdRef.current;
+      void markChatRoomRead(roomId, messageId).then(() => {
+        saveReadPosition(memberId, roomId, messageId);
+      }).catch(() => {
         // 최신 요청 자체가 실패했을 때만 다음 가시성 검사에서 재시도할 수 있게 되돌린다.
         if (lastReadSentRef.current === messageId) lastReadSentRef.current = messageId - 1;
       });
@@ -651,6 +671,7 @@ export function useChatRoom(
     loadOlder,
     loadUntilMessage,
     markReadThrough,
+    readOnEntry,
     status,
     sending,
     sendText,
