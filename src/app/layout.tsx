@@ -74,6 +74,26 @@ export default function RootLayout({
   return (
     <html lang="ko" className={pretendardJP.variable}>
       <head>
+        {process.env.NODE_ENV === "production" && (
+          <script
+            dangerouslySetInnerHTML={{
+              __html: `
+                (() => {
+                  if (window.Capacitor?.isNativePlatform?.()) return;
+
+                  window.dataLayer = window.dataLayer || [];
+                  window.gtag = function gtag() { window.dataLayer.push(arguments); };
+                  window.gtag('js', new Date());
+
+                  const script = document.createElement('script');
+                  script.async = true;
+                  script.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-5H9FFLPD';
+                  document.head.appendChild(script);
+                })();
+              `,
+            }}
+          />
+        )}
         <link rel="preload" as="image" href="/assets/logo/ditto.svg" />
         <link rel="preload" as="image" href="/assets/logo/beta-badge.svg" />
       </head>
