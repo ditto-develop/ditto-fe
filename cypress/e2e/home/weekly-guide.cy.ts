@@ -6,13 +6,6 @@
  */
 const GUIDE_URL = "https://absorbed-platypus-f50.notion.site/ditto-3e86d9645e8b8071be49c47791bfed55?pvs=143";
 
-function eventNames(win: Window): string[] {
-  const dataLayer = (win as unknown as { dataLayer?: unknown[][] }).dataLayer ?? [];
-  return dataLayer
-    .filter((entry) => Array.isArray(entry) && entry[0] === "event")
-    .map((entry) => String(entry[1]));
-}
-
 function openGuide() {
   cy.contains("타임라인", { timeout: 10000 }).should("be.visible");
   cy.get('[data-cy="home-card-skeleton"]', { timeout: 10000 }).should("not.exist");
@@ -35,8 +28,8 @@ describe("home weekly guide", () => {
     cy.contains("목 · 매칭").should("be.visible");
     cy.contains("금~일 · 대화").should("be.visible");
     cy.contains("시크릿 매칭에서 한 번 더").should("be.visible");
-    cy.window().should((win) => {
-      expect(eventNames(win)).to.include("guide_open");
+    cy.trackedEvents().should((events) => {
+      expect(events.map((event) => event.name)).to.include("guide_open");
     });
 
     cy.get('button[aria-label="닫기"]').click();
@@ -53,8 +46,8 @@ describe("home weekly guide", () => {
 
     cy.contains("button", "자세한 가이드 보기").click();
     cy.get("@windowOpen").should("have.been.calledWith", GUIDE_URL, "_blank", "noopener,noreferrer");
-    cy.window().should((win) => {
-      expect(eventNames(win)).to.include("guide_detail_open");
+    cy.trackedEvents().should((events) => {
+      expect(events.map((event) => event.name)).to.include("guide_detail_open");
     });
   });
 

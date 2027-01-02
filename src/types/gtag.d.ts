@@ -11,10 +11,10 @@ declare global {
   /**
    * gtag.js 가 큐로 쓰는 배열.
    *
-   * 공식 스니펫은 `arguments` 객체를 밀어 넣지만 태그는 배열 유사 객체면 되므로
-   * 진짜 배열을 넣어도 동작한다. 배열을 쓰면 `arguments` 를 피할 수 있어 타입이 깔끔하다.
+   * 원소는 `arguments` 객체여야 한다. 진짜 배열을 넣으면 gtag.js 가 명령으로 보지 않고
+   * 무시한다(`gtag.ts` 의 `createGtag` 참고).
    */
-  type GtagDataLayer = unknown[][];
+  type GtagDataLayer = ArrayLike<unknown>[];
 
   /**
    * gtag 호출 시그니처. 실제로는 가변 인자지만 우리가 쓰는 형태만 좁혀 둔다.

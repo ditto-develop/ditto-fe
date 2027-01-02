@@ -2,7 +2,15 @@ export {};
 
 declare global {
   namespace Cypress {
+    /** gtag 큐에 쌓인 계측 이벤트. */
+    interface TrackedEvent {
+      name: string;
+      params: Record<string, unknown>;
+    }
+
     interface Chainable {
+      /** 지금까지 나간 계측 이벤트. gtag.js 가 처리하지 못하는 형식이 섞여 있으면 실패한다. */
+      trackedEvents(): Chainable<TrackedEvent[]>;
       clockPeriod(period: "QUIZ" | "MATCHING" | "CHATTING"): Chainable<void>;
       login(options?: {
         accessToken?: string;

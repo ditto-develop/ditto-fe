@@ -6,7 +6,7 @@
  * 발견된다. 그때는 그 기간의 데이터를 되살릴 수 없다. 그래서 이 흐름만은 E2E 로 묶는다.
  *
  * 측정 ID 가 없어도 `initGtagQueue()` 가 `window.dataLayer` 배열은 만들어 두기 때문에,
- * 외부 요청 없이 여기서 이벤트를 그대로 읽을 수 있다(shared/lib/analytics/gtag.ts 참고).
+ * 외부 요청 없이 여기서 이벤트를 그대로 읽을 수 있다(`cy.trackedEvents`, cypress/support/analytics.ts).
  */
 
 const OAUTH_ENTRY = "/oauth/kakao?accessToken=e2e-token&refreshToken=e2e-refresh&signupRequired=true";
@@ -14,43 +14,21 @@ const OAUTH_ENTRY = "/oauth/kakao?accessToken=e2e-token&refreshToken=e2e-refresh
 const ADULT_BIRTH_DATE = "1998-03-15";
 const EMAIL = "e2e@example.com";
 
-interface TrackedEvent {
-  name: string;
-  params: Record<string, unknown>;
-}
-
-/** dataLayer 에 쌓인 gtag 호출 중 `event` 호출만 뽑아 읽기 쉬운 모양으로 바꾼다. */
-function readEvents(): Cypress.Chainable<TrackedEvent[]> {
-  return cy.window().then((win) => {
-    const dataLayer = (win as unknown as { dataLayer?: unknown[][] }).dataLayer ?? [];
-    return dataLayer
-      .filter((entry) => Array.isArray(entry) && entry[0] === "event")
-      .map((entry) => ({
-        name: String(entry[1]),
-        params: (entry[2] ?? {}) as Record<string, unknown>,
-      }));
-  });
-}
-
 /**
  * 이름이 `name` 인 이벤트가 나올 때까지 기다린다.
  *
- * `readEvents().then(...)` 은 재시도하지 않는다. 화면 진입 이벤트에는 300ms 디바운스가
+ * `cy.trackedEvents().then(...)` 은 재시도하지 않는다. 화면 진입 이벤트에는 300ms 디바운스가
  * 걸려 있어(가드 리다이렉트로 스쳐 가는 경로를 세지 않기 위한 것) 곧바로 읽으면 아직
  * 없다. 재시도되는 `should` 로 기다린 뒤에 읽는다.
  */
 function waitForEvent(name: string) {
-  return cy.window().should((win) => {
-    const dataLayer = (win as unknown as { dataLayer?: unknown[][] }).dataLayer ?? [];
-    const found = dataLayer.some(
-      (entry) => Array.isArray(entry) && entry[0] === "event" && entry[1] === name,
-    );
-    expect(found, `${name} 이벤트가 기록돼야 한다`).to.equal(true);
+  return cy.trackedEvents().should((events) => {
+    expect(events.map((event) => event.name), `${name} 이벤트가 기록돼야 한다`).to.include(name);
   });
 }
 
 /** 이름이 `name` 인 이벤트만 고른다. */
-function eventsNamed(events: TrackedEvent[], name: string): TrackedEvent[] {
+function eventsNamed(events: Cypress.TrackedEvent[], name: string): Cypress.TrackedEvent[] {
   return events.filter((event) => event.name === name);
 }
 
@@ -99,7 +77,7 @@ describe("signup funnel analytics", () => {
     cy.visit(OAUTH_ENTRY);
     cy.contains("프로필 작성하기", { timeout: 6000 }).should("be.visible");
 
-    readEvents().then((events) => {
+    cy.trackedEvents().then((events) => {
       const success = eventsNamed(events, "login_success");
       expect(success, "login_success 가 정확히 한 번").to.have.length(1);
       expect(success[0].params).to.deep.include({
@@ -112,12 +90,35 @@ describe("signup funnel analytics", () => {
     });
   });
 
+  it("앱을 켜 로그인 화면을 본 사람을 가입 퍼널의 첫 단계로 센다", () => {
+    // 이 이벤트는 GA 초기화보다 먼저 난다. 순서가 어긋나면 gtag.js 가 버려 퍼널의 첫 칸이 빈다.
+    cy.visit("/");
+    waitForEvent("signup_step_view");
+
+    cy.trackedEvents().then((events) => {
+      const views = eventsNamed(events, "signup_step_view");
+      expect(views).to.have.length(1);
+      expect(views[0].params).to.deep.include({ step_index: 0, step_name: "login" });
+    });
+  });
+
+  it("로그인한 회원이 앱을 켤 때는 가입 단계로 세지 않는다", () => {
+    cy.login();
+    cy.visit("/");
+    cy.location("pathname", { timeout: 10000 }).should("include", "/home");
+    waitForEvent("screen_view");
+
+    cy.trackedEvents().then((events) => {
+      expect(eventsNamed(events, "signup_step_view")).to.have.length(0);
+    });
+  });
+
   it("각 가입 단계의 진입과 완료를 순서대로 기록한다", () => {
     cy.visit(OAUTH_ENTRY);
     cy.contains("프로필 작성하기", { timeout: 6000 }).should("be.visible");
 
     // 1단계(프로필) 진입.
-    readEvents().then((events) => {
+    cy.trackedEvents().then((events) => {
       const views = eventsNamed(events, "signup_step_view");
       expect(views).to.have.length(1);
       expect(views[0].params).to.deep.include({ step_index: 1, step_name: "profile" });
@@ -128,7 +129,7 @@ describe("signup funnel analytics", () => {
     cy.contains("소개 노트 작성하기", { timeout: 6000 }).should("be.visible");
 
     // 1단계 완료 → 2단계(소개 노트) 진입.
-    readEvents().then((events) => {
+    cy.trackedEvents().then((events) => {
       const completes = eventsNamed(events, "signup_step_complete");
       expect(completes, "1단계 완료가 기록돼야 한다").to.have.length(1);
       expect(completes[0].params).to.deep.include({ step_index: 1, step_name: "profile" });
@@ -147,7 +148,7 @@ describe("signup funnel analytics", () => {
     cy.contains("button", "다음").click();
     cy.contains("프로필 작성하기").should("be.visible");
 
-    readEvents().then((events) => {
+    cy.trackedEvents().then((events) => {
       expect(eventsNamed(events, "signup_step_complete")).to.have.length(0);
     });
   });
@@ -159,7 +160,7 @@ describe("signup funnel analytics", () => {
     cy.get('img[alt="back"]').click();
     cy.location("pathname", { timeout: 6000 }).should("match", /^\/$/);
 
-    readEvents().then((events) => {
+    cy.trackedEvents().then((events) => {
       const abandons = eventsNamed(events, "signup_abandon");
       expect(abandons).to.have.length(1);
       expect(abandons[0].params).to.deep.include({ step_index: 1, step_name: "profile" });
@@ -172,7 +173,7 @@ describe("signup funnel analytics", () => {
     cy.contains("프로필 작성하기", { timeout: 6000 }).should("be.visible");
     waitForEvent("screen_view");
 
-    readEvents().then((events) => {
+    cy.trackedEvents().then((events) => {
       const views = eventsNamed(events, "screen_view");
       expect(views.length, "screen_view 가 최소 한 번").to.be.greaterThan(0);
       views.forEach((view) => {

@@ -10,34 +10,13 @@
  * GA4 쪽 설정이고, 여기서는 카드 상태와 짝만 검증한다.
  */
 
-interface TrackedEvent {
-  name: string;
-  params: Record<string, unknown>;
-}
-
-function readEvents(): Cypress.Chainable<TrackedEvent[]> {
-  return cy.window().then((win) => {
-    const dataLayer = (win as unknown as { dataLayer?: unknown[][] }).dataLayer ?? [];
-    return dataLayer
-      .filter((entry) => Array.isArray(entry) && entry[0] === "event")
-      .map((entry) => ({
-        name: String(entry[1]),
-        params: (entry[2] ?? {}) as Record<string, unknown>,
-      }));
-  });
-}
-
 function waitForEvent(name: string) {
-  return cy.window().should((win) => {
-    const dataLayer = (win as unknown as { dataLayer?: unknown[][] }).dataLayer ?? [];
-    const found = dataLayer.some(
-      (entry) => Array.isArray(entry) && entry[0] === "event" && entry[1] === name,
-    );
-    expect(found, `${name} 이벤트가 기록돼야 한다`).to.equal(true);
+  return cy.trackedEvents().should((events) => {
+    expect(events.map((event) => event.name), `${name} 이벤트가 기록돼야 한다`).to.include(name);
   });
 }
 
-function eventsNamed(events: TrackedEvent[], name: string): TrackedEvent[] {
+function eventsNamed(events: Cypress.TrackedEvent[], name: string): Cypress.TrackedEvent[] {
   return events.filter((event) => event.name === name);
 }
 
@@ -51,7 +30,7 @@ describe("home card CTR analytics", () => {
     cy.contains("이번주 퀴즈", { timeout: 6000 }).should("be.visible");
     waitForEvent("card_impression");
 
-    readEvents().then((events) => {
+    cy.trackedEvents().then((events) => {
       const impressions = eventsNamed(events, "card_impression");
       // 분모가 부풀면 클릭률이 실제보다 낮게 보인다. 리렌더가 몇 번 일어나든 한 번이다.
       expect(impressions, "노출은 정확히 한 번").to.have.length(1);
@@ -70,7 +49,7 @@ describe("home card CTR analytics", () => {
     cy.contains("button", "시작하기").click();
     waitForEvent("card_click");
 
-    readEvents().then((events) => {
+    cy.trackedEvents().then((events) => {
       const impression = eventsNamed(events, "card_impression")[0];
       const click = eventsNamed(events, "card_click")[0];
 
@@ -98,7 +77,7 @@ describe("home card CTR analytics", () => {
     cy.contains("button", "대화 신청하기").click();
     waitForEvent("card_click");
 
-    readEvents().then((events) => {
+    cy.trackedEvents().then((events) => {
       const impression = eventsNamed(events, "card_impression")[0];
       const click = eventsNamed(events, "card_click")[0];
 
@@ -120,7 +99,7 @@ describe("home card CTR analytics", () => {
     cy.contains("이번 주 매칭 결과", { timeout: 6000 }).should("be.visible");
     waitForEvent("matching_result_view");
 
-    readEvents().then((events) => {
+    cy.trackedEvents().then((events) => {
       const views = eventsNamed(events, "matching_result_view");
       // 탭 전환이나 리렌더로 분모가 부풀면 안 된다.
       expect(views).to.have.length(1);
