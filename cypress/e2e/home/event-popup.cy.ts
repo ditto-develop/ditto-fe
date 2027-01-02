@@ -9,13 +9,6 @@ const FORM_URL = "https://forms.gle/pRrR8PLXEvHiBEzE9";
 /** 이벤트 기간 안의 수요일 정오(KST). */
 const IN_EVENT = Date.parse("2026-12-23T03:00:00Z");
 
-function eventNames(win: Window): string[] {
-  const dataLayer = (win as unknown as { dataLayer?: unknown[][] }).dataLayer ?? [];
-  return dataLayer
-    .filter((entry) => Array.isArray(entry) && entry[0] === "event")
-    .map((entry) => String(entry[1]));
-}
-
 function clockInEvent(at = IN_EVENT) {
   Cypress.env("systemPeriod", "QUIZ");
   cy.clock(at, ["Date"]);
@@ -59,8 +52,8 @@ describe("home event popup", () => {
       cy.contains("12.22(화) – 1.3(일)").should("be.visible");
       cy.contains("1만원 음료 기프티콘 (10명 추첨)").should("be.visible");
     });
-    cy.window().should((win) => {
-      expect(eventNames(win)).to.include("event_popup_view");
+    cy.trackedEvents().should((events) => {
+      expect(events.map((event) => event.name)).to.include("event_popup_view");
     });
 
     cy.contains("button", "닫기").click();
@@ -89,8 +82,8 @@ describe("home event popup", () => {
     cy.contains("button", "이벤트 참여하기").click();
     cy.get("@windowOpen").should("have.been.calledWith", FORM_URL, "_blank", "noopener,noreferrer");
     popup().should("not.exist");
-    cy.window().should((win) => {
-      expect(eventNames(win)).to.include("event_popup_click");
+    cy.trackedEvents().should((events) => {
+      expect(events.map((event) => event.name)).to.include("event_popup_click");
     });
 
     expectHiddenAfterRelaunch(Date.parse("2027-01-03T14:00:00Z")); // 1.3(일) 23:00 KST — 마지막 날

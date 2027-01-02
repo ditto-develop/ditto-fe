@@ -57,6 +57,23 @@ function getGtag(): Window["gtag"] {
 
 let initialized = false;
 
+/** 초기화 전에 난 이벤트. `flushPendingEvents()` 가 한 번 비우고, 그 뒤로는 null 이다. */
+let pendingEvents: Array<() => void> | null = [];
+
+/**
+ * 공식 스니펫과 같은 gtag 함수를 만든다.
+ *
+ * ⚠️ **반드시 `arguments` 를 그대로 넣는다.** gtag.js 는 `arguments` 객체만 명령으로 처리하고
+ * 진짜 배열은 조용히 무시한다. 나머지 인자(`...args`)로 바꾸면 타입도 통과하고 큐에도 쌓이는데
+ * 전송은 0건이다 — 2026-09-10 부터 2027-01-02 까지 앱 이벤트가 이렇게 전부 빠졌다.
+ */
+function createGtag(dataLayer: GtagDataLayer): Gtag {
+  return function gtag() {
+    // eslint-disable-next-line prefer-rest-params
+    dataLayer.push(arguments);
+  };
+}
+
 /**
  * gtag.js 스니펫이 기대하는 큐를 미리 만들어 둔다.
  *
@@ -75,10 +92,7 @@ export function initGtagQueue(): void {
 
   if (!window.gtag) {
     window.dataLayer = window.dataLayer ?? [];
-    const dataLayer = window.dataLayer;
-    window.gtag = (...args: unknown[]) => {
-      dataLayer.push(args);
-    };
+    window.gtag = createGtag(window.dataLayer);
     if (isAnalyticsEnabled()) window.gtag("js", new Date());
   }
 
@@ -105,12 +119,33 @@ export function initGtagQueue(): void {
   });
 }
 
-/** 이벤트 전송. 스크립트가 없으면 no-op. */
+/**
+ * 이벤트 전송. 스크립트가 없으면 no-op.
+ *
+ * 자식 화면의 effect 는 `ClientLayout` 의 초기화 effect 보다 먼저 돈다. 그때 난 이벤트를 바로
+ * 넣으면 `config` 보다 앞서 쌓여 gtag.js 가 보낼 곳을 몰라 버린다(로그인 단계의
+ * `signup_step_view` 가 그랬다). 그래서 초기화가 끝날 때까지 모아 둔다.
+ */
 export function trackEvent<K extends AnalyticsEventName>(
   name: K,
   params: AnalyticsEventMap[K],
 ): void {
-  getGtag()?.("event", name, params);
+  if (typeof window === "undefined") return;
+  const send = () => getGtag()?.("event", name, params);
+  if (pendingEvents) pendingEvents.push(send);
+  else send();
+}
+
+/**
+ * 초기화 전에 모아 둔 이벤트를 내보낸다. `useAnalytics` 가 설정·사용자 값을 넣은 뒤 한 번 부른다.
+ *
+ * @param discard 모아 둔 것을 버린다. 브라우저에서 다운로드 안내로 덮일 주소는 첫 렌더에만
+ *   원래 화면이 잠깐 마운트된다 — 사용자가 보지 못한 화면의 이벤트라 세지 않는다.
+ */
+export function flushPendingEvents({ discard }: { discard: boolean }): void {
+  const events = pendingEvents;
+  pendingEvents = null;
+  if (!discard) events?.forEach((send) => send());
 }
 
 /**
@@ -140,10 +175,10 @@ export function setUserId(memberId: number | null): void {
  * 사용자 범위 속성. 로그인 여부와 무관하게 세팅한다 —
  * 비로그인 방문자의 웹/앱 구성도 알아야 하기 때문이다.
  */
-export function setUserProperties(params: { platform: string; appVersion: string }): void {
+export function setUserProperties(params: { platform: string; appVersion?: string }): void {
   getGtag()?.("set", "user_properties", {
     platform: params.platform,
-    app_version: params.appVersion,
+    ...(params.appVersion === undefined ? {} : { app_version: params.appVersion }),
   });
 }
 

@@ -1,13 +1,5 @@
 const WEB_QUIZ_PATH = "**/api/v1/web-quiz/current";
 
-/** gtag 큐에 쌓인 웹 퀴즈 이벤트([이름, 파라미터]). */
-function webQuizEvents(win: Window): [string, Record<string, unknown>][] {
-  const dataLayer = (win as unknown as { dataLayer?: unknown[][] }).dataLayer ?? [];
-  return dataLayer
-    .filter((entry) => Array.isArray(entry) && entry[0] === "event" && String(entry[1]).startsWith("web_quiz"))
-    .map((entry) => [String(entry[1]), (entry[2] ?? {}) as Record<string, unknown>]);
-}
-
 function solveWithReducedMotion() {
   cy.contains("button", "시작하기").click();
   Array.from({ length: 12 }, (_, index) => index + 1).forEach((questionNumber) => {
@@ -222,8 +214,10 @@ describe("로그인 없는 웹 퀴즈", () => {
     cy.contains("단순한 우연일까요, 가치관의 일치일까요?").should("have.css", "animation-name", "none");
     cy.contains("button", /^네$/).should("be.visible").closest("[inert]").should("not.exist");
     // GA: 퍼널 단계와 채널은 남기되, 고른 답과 확률은 싣지 않는다.
-    cy.window().then((win) => {
-      const events = webQuizEvents(win);
+    cy.trackedEvents().then((tracked) => {
+      const events = tracked
+        .filter(({ name }) => name.startsWith("web_quiz"))
+        .map(({ name, params }): [string, Record<string, unknown>] => [name, params]);
       expect(events.map(([name]) => name)).to.include.members([
         "web_quiz_entry_click",
         "web_quiz_start",

@@ -10,7 +10,7 @@ import {
 
 import { SIGNUP_STEP_NAMES, trackEvent } from "@/shared/lib/analytics";
 import { createExternalUser, saveExternalIntroNote } from "@/shared/lib/api/externalApi";
-import { clearTokens } from "@/shared/lib/auth";
+import { clearTokens, hasValidSession } from "@/shared/lib/auth";
 import { API_ERROR_CODE, describeError, hasApiErrorCode } from "@/shared/lib/api/apiError";
 import { useBackClose } from "@/shared/hooks/useBackClose";
 import { useHistoryBackGuard } from "@/shared/hooks/useHistoryBackGuard";
@@ -195,6 +195,8 @@ export function Tutorial({ initialData }: TutorialProps) {
   const reportedStep = useRef<number | null>(null);
   useEffect(() => {
     if (initialData?.isRegistered) return;
+    // 로그인한 회원이 앱을 켤 때도 "/" 가 스플래시 아래 잠깐 마운트됐다가 /home 으로 넘어간다.
+    if (step === 0 && hasValidSession()) return;
     /*
      * 같은 단계를 두 번 세지 않는다. 마운트가 한 번 더 일어나도(개발 모드의 StrictMode
      * 이중 호출, 부모 리렌더로 인한 재마운트) 퍼널의 분모가 부풀지 않아야 한다.

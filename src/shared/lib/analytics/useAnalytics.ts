@@ -5,6 +5,7 @@ import { useEffect } from "react";
 
 import { buildAnalyticsContext } from "@/shared/lib/analytics/context";
 import {
+  flushPendingEvents,
   initGtagQueue,
   resetIdentity,
   setAnalyticsContext,
@@ -16,15 +17,18 @@ import { getSystemState } from "@/features/system/api/systemStateApi";
 import { getMyMemberId } from "@/shared/lib/auth";
 import { getAppVersion } from "@/shared/lib/native/appVersion";
 import { getNativePlatform } from "@/shared/lib/native/platform";
+import { normalizePathname } from "@/shared/lib/routePath";
+import { shouldShowWebDownload } from "@/shared/lib/webGate";
 
 /**
  * 계측 배선의 단일 진입점. `ClientLayout` 에서 **한 번만** 부른다.
  *
- * 하는 일 네 가지:
+ * 하는 일 다섯 가지:
  *   1. gtag 큐 준비 — 스크립트 로드 전에 난 이벤트도 잃지 않는다
  *   2. 사용자 속성(platform/app_version)과 user_id 세팅
- *   3. 기간·주차 컨텍스트를 모든 이벤트에 붙인다
- *   4. 화면 진입·체류 시간 추적
+ *   3. 초기화 전에 난 이벤트 내보내기 — **1·2 effect 보다 아래에 있어야 한다**
+ *   4. 기간·주차 컨텍스트를 모든 이벤트에 붙인다
+ *   5. 화면 진입·체류 시간 추적
  */
 export function useAnalytics({
   enabled,
@@ -43,6 +47,8 @@ export function useAnalytics({
   // 플랫폼·버전은 로그인과 무관하다. 앱 버전은 네이티브 브리지 왕복이라 비동기다.
   useEffect(() => {
     let cancelled = false;
+    // 버전을 기다리는 동안 나가는 첫 이벤트에도 웹/앱 구분은 붙어야 한다.
+    setUserProperties({ platform: getNativePlatform() });
     void getAppVersion()
       .then((appVersion) => {
         if (cancelled) return;
@@ -61,6 +67,11 @@ export function useAnalytics({
     if (isLoggedIn) setUserId(getMyMemberId());
     else resetIdentity();
   }, [isLoggedIn]);
+
+  // 첫 마운트에 한 번만. 그때의 주소로 판정해야 하므로 경로가 바뀌어도 다시 돌지 않는다.
+  useEffect(() => {
+    flushPendingEvents({ discard: shouldShowWebDownload(normalizePathname(window.location.pathname)) });
+  }, []);
 
   /**
    * 기간·주차. 화면이 바뀔 때마다 다시 읽는다.
