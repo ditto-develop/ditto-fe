@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useToast } from "@/context/ToastContext";
 import { getMessageActions, toParentMessage, toReplyPreview } from "@/features/chat/lib/chatReply";
 import type { ChatMessageAction, ReplyBarState } from "@/features/chat/lib/chatReply";
-import type { ChatMessage, ChatParentMessage } from "@/features/chat/model/types";
+import type { ChatMention, ChatMessage, ChatParentMessage } from "@/features/chat/model/types";
 import { copyText } from "@/shared/lib/copyText";
 
 /** 말풍선 하나에 거는 동작. 해당 동작을 할 수 없으면 그 키가 undefined 다. */
@@ -19,14 +19,18 @@ type UseMessageActionsOptions = {
   canSendMessage: boolean;
   myUserId: number | null;
   nicknameOf: (senderId: number) => string;
-  sendText: (content: string, parentMessage: ChatParentMessage | null) => Promise<void>;
+  sendText: (
+    content: string,
+    parentMessage: ChatParentMessage | null,
+    mentions: ChatMention[],
+  ) => Promise<void>;
   sendImages: (files: File[], parentMessage: ChatParentMessage | null) => Promise<void>;
 };
 
 type UseMessageActionsResult = {
   replyBar: ReplyBarState | null;
   /** 답장 대상이 있으면 그 원문을 실어 보낸다. 보낸 뒤 대상이 그대로면 뗀다. */
-  sendText: (content: string) => Promise<void>;
+  sendText: (content: string, mentions: ChatMention[]) => Promise<void>;
   sendImages: (files: File[]) => Promise<void>;
   isMenuOpen: boolean;
   menuActions: ChatMessageAction[];
@@ -68,8 +72,8 @@ export function useMessageActions({
   }, []);
 
   const sendTextWithReply = useCallback(
-    async (content: string) => {
-      await sendText(content, replyTarget);
+    async (content: string, mentions: ChatMention[]) => {
+      await sendText(content, replyTarget, mentions);
       clearReplyIfSame(replyTarget);
     },
     [clearReplyIfSame, replyTarget, sendText],

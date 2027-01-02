@@ -87,6 +87,16 @@ export type ChatParentMessage = {
   imageUrl: string | null;
 };
 
+/**
+ * 그룹 방에서 회원을 언급한 자리. 전송과 수신이 같은 모양이다.
+ * 위치는 content 기준 UTF-16 단위다. start 는 `@`, end 는 닉네임 바로 다음(포함하지 않음).
+ */
+export type ChatMention = {
+  memberId: number;
+  start: number;
+  end: number;
+};
+
 /** GET /api/v1/chat/rooms/{roomId}/messages, STOMP 수신 payload 공통 형태. */
 export type ChatMessage = {
   id: number;
@@ -104,6 +114,8 @@ export type ChatMessage = {
   createdAt: string;
   /** 답장이면 인용한 원문. 방 목록의 lastMessage 에서는 늘 null 이다. */
   parentMessage: ChatParentMessage | null;
+  /** 서버가 확인한 언급. 나간 사람처럼 쓸 수 없는 언급은 서버가 뺀다. 없으면 빈 배열. */
+  mentions: ChatMention[];
 };
 
 export type QuizHintKind = "SAME" | "DIFFERENT" | "UNANIMOUS" | "SPLIT";
@@ -168,6 +180,8 @@ export type ChatMessagesPage = {
   messages: ChatMessage[];
   /** 더 없으면 null. 위로 스크롤 시 cursor로 전달. */
   nextCursor: number | null;
+  /** 조회한 시점의 내 읽음 위치. 읽은 적이 없으면 null. 다른 기기에서 읽은 것도 들어 있다. */
+  myLastReadMessageId: number | null;
 };
 
 /**
@@ -243,6 +257,8 @@ export type ChatOutgoingMessage =
       messageType: Extract<ChatSendableMessageType, "TEXT" | "IMAGE">;
       /** 답장이면 인용할 원문 id. 질문 카드에는 붙이지 않는다(서버가 0001 로 버린다). */
       parentMessageId?: number;
+      /** 그룹 방 TEXT 에서 목록으로 고른 언급. 없으면 싣지 않는다. */
+      mentions?: ChatMention[];
     }
   | {
       /** 덧붙인 한마디. 빈 문자열이면 카드만 올라간다. */
@@ -263,6 +279,7 @@ export type ChatOptimisticMessage = {
   status: "sending" | "failed";
   /** 답장으로 보낸 경우의 원문. 재전송할 때도 같은 원문으로 다시 보낸다. */
   parentMessage: ChatParentMessage | null;
+  mentions: ChatMention[];
 };
 
 export type ChatRoomNotice = {

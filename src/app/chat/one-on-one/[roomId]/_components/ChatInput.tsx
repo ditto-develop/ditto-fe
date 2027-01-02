@@ -1,7 +1,9 @@
 "use client";
 
 import type { ChangeEvent, ReactNode } from "react";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useLayoutEffect, useState, useRef } from "react";
+import type { CounterpartProfile } from "@/features/chat/api/counterpartApi";
+import { CHAT_UNKNOWN_SENDER_NICKNAME } from "@/features/chat/model/constants";
 import styled from "styled-components";
 
 import {
@@ -14,7 +16,10 @@ import { CHAT_KEYBOARD_ANIMATION_MS } from "@/features/chat/hooks/useChatKeyboar
 import { useToast } from "@/context/ToastContext";
 import { AlertModal, Icon } from "@/shared/ui";
 import { ChatReplyBar } from "@/app/chat/_components/ChatReplyBar";
+import { moveMentions, trimDraft } from "@/features/chat/lib/chatMention";
+import type { MentionDraft } from "@/features/chat/lib/chatMention";
 import type { ReplyBarState } from "@/features/chat/lib/chatReply";
+import type { ChatMention } from "@/features/chat/model/types";
 
 /**
  * 8.1 "질문 보내기" 로 입력창 위에 붙인 문항(Figma 3279:35005). 붙어 있는 동안은
@@ -28,7 +33,9 @@ export type ChatInputQuizAttachment = {
 };
 
 interface ChatInputProps {
-  onSend: (content: string) => Promise<void>;
+  /** 그룹 방에서만 넘긴다. `@`로 골라 부를 수 있는 참여자다. */
+  mentionMembers?: CounterpartProfile[];
+  onSend: (content: string, mentions: ChatMention[]) => Promise<void>;
   /** 이미지 첨부. 미지정 시 첨부 버튼을 숨긴다. */
   onSendImages?: (files: File[]) => Promise<void>;
   disabled?: boolean;
@@ -42,6 +49,7 @@ const MAX_MESSAGE_LENGTH = CHAT_TEXT_MAX_LENGTH;
 const TEXTAREA_MAX_HEIGHT = 190;
 
 export function ChatInput({
+  mentionMembers,
   onSend,
   onSendImages,
   disabled,
@@ -49,9 +57,13 @@ export function ChatInput({
   reply,
 }: ChatInputProps) {
   const [value, setValue] = useState("");
+  /** 목록에서 고른 언급. 직접 친 `@닉네임`은 들어가지 않는다. */
+  const [mentions, setMentions] = useState<ChatMention[]>([]);
+  const [caret, setCaret] = useState<number | null>(null);
+  const restoreCaret = useRef<number | null>(null);
   const [sending, setSending] = useState(false);
   /** 금칙어 확인 대기 중인 문장. null 이면 확인 모달이 닫혀 있다. */
-  const [pendingForbidden, setPendingForbidden] = useState<string | null>(null);
+  const [pendingForbidden, setPendingForbidden] = useState<MentionDraft | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -63,8 +75,8 @@ export function ChatInput({
   }, [replyMessageId]);
 
   const handleSend = () => {
-    const trimmed = value.trim();
-    if ((!trimmed && !quizAttachment) || sending || disabled) return;
+    const draft = trimDraft({ content: value, mentions });
+    if ((!draft.content && !quizAttachment) || sending || disabled) return;
 
     /**
      * 금칙어가 있으면 한 번 더 묻는다.
@@ -73,19 +85,23 @@ export function ChatInput({
      * 메시지가 그대로 남았다(2026-09-15 QA). 그렇다고 바로 막지는 않는다: 매칭은 부분 일치라
      * `불알친구` 같은 정상 문장을 오탐하고, 그때 보낼 길이 아예 없으면 대화가 끊긴다.
      */
-    if (containsForbiddenWord(trimmed)) {
-      setPendingForbidden(trimmed);
+    if (containsForbiddenWord(draft.content)) {
+      setPendingForbidden(draft);
       return;
     }
 
-    void sendText(trimmed);
+    void sendDraft(draft);
   };
 
-  const sendText = async (trimmed: string) => {
+  const sendDraft = async (draft: MentionDraft) => {
     setSending(true);
     try {
-      await (quizAttachment ? quizAttachment.onSend(trimmed) : onSend(trimmed));
+      // 질문 카드에 덧붙인 한마디에는 언급을 붙일 수 없다(서버가 TEXT 전송에서만 받는다).
+      await (quizAttachment
+        ? quizAttachment.onSend(draft.content)
+        : onSend(draft.content, draft.mentions));
       setValue("");
+      setMentions([]);
       if (textareaRef.current) {
         textareaRef.current.style.height = "auto";
         textareaRef.current.style.overflowY = "hidden";
@@ -99,9 +115,9 @@ export function ChatInput({
   };
 
   const confirmForbidden = () => {
-    const trimmed = pendingForbidden;
+    const draft = pendingForbidden;
     setPendingForbidden(null);
-    if (trimmed) void sendText(trimmed);
+    if (draft) void sendDraft(draft);
   };
 
   /** 고쳐 쓰겠다는 뜻이니 입력창으로 돌려보낸다 — 키보드가 닫혀 있으면 다시 올라온다. */
@@ -142,16 +158,74 @@ export function ChatInput({
     el.style.overflowY = el.scrollHeight > TEXTAREA_MAX_HEIGHT ? "auto" : "hidden";
   };
 
+  // 이메일이나 URL 중간의 @는 건드리지 않는다. 한글 조합 중인 자모도 검색할 수 있다.
+  const query = !disabled && !quizAttachment && mentionMembers && caret !== null
+    ? value.slice(0, caret).match(/(?:^|\s)@([a-zA-Z0-9가-힣ㄱ-ㅎㅏ-ㅣ]*)$/)?.[1]
+    : undefined;
+  const suggestions = query === undefined || !mentionMembers ? [] : mentionMembers.filter(
+    ({ nickname }) => nickname && nickname !== CHAT_UNKNOWN_SENDER_NICKNAME &&
+      nickname.toLowerCase().startsWith(query.toLowerCase()),
+  );
+
+  const changeValue = (next: string, picked: ChatMention[] = []) => {
+    setMentions([...moveMentions(value, next, mentions), ...picked]);
+    setValue(next);
+  };
+
+  const insertMention = ({ userId, nickname }: CounterpartProfile) => {
+    if (caret === null || query === undefined) return;
+    const start = caret - query.length - 1;
+    const end = start + 1 + nickname.length;
+    const suffix = value.slice(caret).replace(/^[a-zA-Z0-9가-힣ㄱ-ㅎㅏ-ㅣ]*/, "");
+    const next = `${value.slice(0, start)}@${nickname}${suffix.startsWith(" ") ? "" : " "}${suffix}`;
+    if (next.length > MAX_MESSAGE_LENGTH) {
+      showToast("메시지 길이 제한을 초과했어요.", "error");
+      return;
+    }
+    restoreCaret.current = end + 1;
+    changeValue(next, [{ memberId: userId, start, end }]);
+    setCaret(null);
+  };
+
+  useLayoutEffect(() => {
+    const el = textareaRef.current;
+    if (!el || restoreCaret.current === null) return;
+    const position = restoreCaret.current;
+    restoreCaret.current = null;
+    el.focus();
+    el.setSelectionRange(position, position);
+    handleInput();
+  }, [value]);
+
   const canSend = (value.trim().length > 0 || !!quizAttachment) && !sending && !disabled;
   const hasForbiddenWord = containsForbiddenWord(value);
 
   return (
-    <Outer $hasAttachment={!!quizAttachment || !!reply}>
+    <Outer
+      $hasAttachment={!!quizAttachment || !!reply}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setCaret(null);
+      }}
+    >
       {hasForbiddenWord && (
         <InputWarning role="status">채팅 내 금칙어가 있습니다.</InputWarning>
       )}
       {reply && <ChatReplyBar {...reply} />}
       {quizAttachment?.preview}
+      {suggestions.length > 0 && (
+        <Suggestions role="group" aria-label="태그할 참여자">
+          {suggestions.map((member) => (
+            <MentionOption
+              key={member.userId}
+              type="button"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => insertMention(member)}
+            >
+              @{member.nickname}
+            </MentionOption>
+          ))}
+        </Suggestions>
+      )}
       <FieldWrapper>
         {onSendImages && !quizAttachment && (
           <>
@@ -182,7 +256,14 @@ export function ChatInput({
           ref={textareaRef}
           data-chat-composer=""
           value={value}
-          onChange={(e) => setValue(e.target.value)}
+          onChange={(event) => {
+            changeValue(event.target.value);
+            setCaret(event.target.selectionStart);
+          }}
+          onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") setCaret(null);
+          }}
           onInput={handleInput}
           placeholder={quizAttachment ? "한마디 덧붙여 보세요 (선택)" : "텍스트를 입력해 주세요."}
           rows={1}
@@ -234,6 +315,34 @@ const Outer = styled.div<{ $hasAttachment: boolean }>`
     padding-top: var(--spacing-10px);
     border-top: 1px solid var(--color-semantic-background-normal-alternative);
   `}
+`;
+
+const Suggestions = styled.div`
+  position: absolute;
+  bottom: 100%;
+  left: var(--space-4);
+  right: var(--space-4);
+  z-index: 1;
+  max-height: var(--space-36);
+  overflow-y: auto;
+  background: var(--color-semantic-background-elevated-alternative);
+  border-radius: var(--radius-radi-4);
+  box-shadow: var(--style-semantic-shadow-emphasize);
+`;
+
+const MentionOption = styled.button`
+  display: block;
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: none;
+  background: transparent;
+  color: var(--color-semantic-label-normal);
+  text-align: left;
+  font-size: var(--typography-body-2-normal-font-size);
+  font-weight: var(--typography-body-2-normal-font-weight);
+  line-height: var(--typography-body-2-normal-line-height);
+  letter-spacing: var(--typography-body-2-normal-letter-spacing);
+  cursor: pointer;
 `;
 
 const InputWarning = styled.div`

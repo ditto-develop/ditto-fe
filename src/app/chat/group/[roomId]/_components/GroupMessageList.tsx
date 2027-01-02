@@ -10,11 +10,12 @@ import {
   summarizeVoteOutcome,
 } from "@/features/chat";
 import type { ChatMessage, CounterpartProfile, GroupVote } from "@/features/chat";
+import { ChatMessageViewport, ReadDivider } from "@/app/chat/_components/ChatMessageViewport";
 import { renderChatSafetyWarnings } from "@/app/chat/_components/ChatSafetyWarning";
 import {
   isPinnedToBottom,
   scrollListToBottom,
-  useStayAtBottom,
+  scrollListOnEntry,
 } from "@/features/chat/hooks/useStayAtBottom";
 import { useJumpToMessage } from "@/features/chat/hooks/useJumpToMessage";
 import { useKeepScrollOnPrepend } from "@/features/chat/hooks/useKeepScrollOnPrepend";
@@ -39,6 +40,7 @@ interface GroupMessageListProps {
   loadingOlder: boolean;
   onLoadOlder: () => void;
   onVisibleMessage: (messageId: number) => void;
+  readOnEntry: number | null;
   /** 종료·개방 전·연결 끊김 안내. 없으면 카드를 그리지 않는다. */
   notice?: string;
   onImageClick?: (imageUrl: string) => void;
@@ -89,6 +91,7 @@ export function GroupMessageList({
   loadingOlder,
   onLoadOlder,
   onVisibleMessage,
+  readOnEntry,
   notice,
   onImageClick,
   getVoteById,
@@ -101,8 +104,6 @@ export function GroupMessageList({
   const listRef = useRef<HTMLDivElement>(null);
   const isInitialLoad = useRef(true);
   const wasPinnedToBottom = useRef(true);
-  // 키보드가 열리고 닫혀 목록 높이가 바뀌어도 바닥에 붙어 있게 한다(위로 읽는 중이면 건드리지 않는다).
-  useStayAtBottom(listRef);
 
   const renderedLatestMessageId = useRef<number | null>(null);
   const skipNextAutoScroll = useRef(false);
@@ -153,13 +154,15 @@ export function GroupMessageList({
     const sentByMe = myUserId !== null && latest.senderId === myUserId;
     if (!isInitialLoad.current && !wasPinnedToBottom.current && !sentByMe) return;
 
-    const behavior: ScrollBehavior = isInitialLoad.current ? "instant" : "smooth";
+    const initial = isInitialLoad.current;
     isInitialLoad.current = false;
 
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         const list = listRef.current;
-        if (list) scrollListToBottom(list, behavior);
+        if (!list) return;
+        if (initial) scrollListOnEntry(list);
+        else scrollListToBottom(list, "smooth");
       });
     });
   }, [messages, myUserId]);
@@ -214,6 +217,8 @@ export function GroupMessageList({
 
     messages.forEach((message, index) => {
       const messageDate = toDate(message.createdAt);
+      const startsUnread = readOnEntry !== null && messages[index - 1]?.id === readOnEntry;
+      if (startsUnread) items.push(<ReadDivider key="read-divider" />);
 
       if (!prevDate || !isSameDay(prevDate, messageDate)) {
         items.push(
@@ -332,12 +337,14 @@ export function GroupMessageList({
       const next = messages[index + 1] ?? null;
 
       const isFirstInGroup =
+        startsUnread ||
         !previous ||
         isServerGeneratedMessage(previous) ||
         previous.senderId !== message.senderId ||
         !isSameDay(toDate(previous.createdAt), messageDate);
 
       const isLastInGroup =
+        message.id === readOnEntry ||
         !next ||
         isServerGeneratedMessage(next) ||
         next.senderId !== message.senderId ||
@@ -395,7 +402,7 @@ export function GroupMessageList({
   };
 
   return (
-    <ListContainer ref={listRef} data-cy="message-list">
+    <ChatMessageViewport listRef={listRef}>
       {loadingOlder && <LoadingOlder>이전 메시지를 불러오는 중...</LoadingOlder>}
       {renderMessages()}
       {notice && (
@@ -407,7 +414,7 @@ export function GroupMessageList({
         </EndedNoticeCard>
       )}
       <div />
-    </ListContainer>
+    </ChatMessageViewport>
   );
 }
 
@@ -425,16 +432,6 @@ const LoadingOlder = styled.div`
   font-size: var(--typography-label-2-font-size);
   color: var(--color-semantic-label-alternative);
 `;
-const ListContainer = styled.div`
-  flex: 1;
-  overflow-y: auto;
-  padding: 16px 16px 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  background-color: var(--color-semantic-background-normal-normal);
-`;
-
 const DateSeparator = styled.div`
   display: flex;
   justify-content: center;

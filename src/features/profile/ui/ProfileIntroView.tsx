@@ -6,6 +6,7 @@ import styled from "styled-components";
 import { INTRO_NOTE_FIELDS } from "@/features/profile/model/introNotes";
 import type { RatingSummary } from "@/features/profile/model/types";
 import { StarIcon } from "@/shared/ui";
+import { RatingStars } from "@/features/profile/ui/RatingStars";
 
 type IntroNotePreviewItem = {
     questionCode?: string;
@@ -121,11 +122,7 @@ export function ProfileIntroView({
                 <RatingSummaryCard>
                     <RatingSummaryTitle>받은 평가</RatingSummaryTitle>
                     <RatingScoreRow>
-                        <RatingStars aria-hidden="true">
-                            {Array.from({ length: 5 }).map((_, index) => (
-                                <RatingStarIcon key={index} />
-                            ))}
-                        </RatingStars>
+                        <RatingStars score={publicRatingSummary.averageScore} />
                         <RatingScoreText>{publicRatingSummary.averageScore.toFixed(1)}</RatingScoreText>
                         <RatingCountText>({publicRatingSummary.totalCount})</RatingCountText>
                     </RatingScoreRow>
@@ -395,21 +392,6 @@ const RatingScoreRow = styled.div`
   display: flex;
   align-items: center;
   gap: var(--space-1);
-`;
-
-const RatingStars = styled.div`
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-2px);
-  margin-right: var(--space-2);
-`;
-
-/* Figma 별 Shape 24×24 */
-const RatingStarIcon = styled(StarIcon)`
-  flex-shrink: 0;
-  width: var(--space-6);
-  height: var(--space-6);
-  color: var(--color-semantic-status-positive);
 `;
 
 const RatingScoreText = styled.span`

@@ -69,12 +69,13 @@ describe("room frame dispatch", () => {
 
     const message = { id: 43, roomId: 3, messageType: "TEXT", content: "hello" };
     receive({ body: JSON.stringify(message) });
-    // 답장 필드가 없는 프레임도 parentMessage 를 null 로 맞춘다.
-    expect(onMessage).toHaveBeenCalledWith({ ...message, parentMessage: null });
+    // 답장·언급 필드가 없는 프레임도 null 과 빈 배열로 맞춘다.
+    expect(onMessage).toHaveBeenCalledWith({ ...message, parentMessage: null, mentions: [] });
 
     const parentMessage = { id: 40, senderId: 7, messageType: "TEXT", content: "원문", imageUrl: null };
-    receive({ body: JSON.stringify({ ...message, id: 44, parentMessage }) });
-    expect(onMessage).toHaveBeenLastCalledWith({ ...message, id: 44, parentMessage });
+    const mentions = [{ memberId: 7, start: 0, end: 3 }];
+    receive({ body: JSON.stringify({ ...message, id: 44, parentMessage, mentions }) });
+    expect(onMessage).toHaveBeenLastCalledWith({ ...message, id: 44, parentMessage, mentions });
   });
 
   it("routes QUIZ_CARD_REJECTED to its own handler, never as a message", () => {

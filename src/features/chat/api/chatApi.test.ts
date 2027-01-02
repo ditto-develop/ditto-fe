@@ -60,7 +60,7 @@ describe("getChatMessages", () => {
     expect(second.messages[0].parentMessage?.imageUrl).toBe(presigned("sig-1"));
   });
 
-  it("parentMessage 가 없는 응답은 null 로 맞춘다", async () => {
+  it("답장·언급·읽은 위치가 없는 응답은 null 과 빈 배열로 맞춘다", async () => {
     const withoutParent: Record<string, unknown> = { ...pageWithImageParent("sig").messages[0] };
     delete withoutParent.parentMessage;
     vi.mocked(externalApiFetch).mockResolvedValueOnce({ messages: [withoutParent], nextCursor: null });
@@ -68,5 +68,7 @@ describe("getChatMessages", () => {
     const page = await getChatMessages(1);
 
     expect(page.messages[0].parentMessage).toBeNull();
+    expect(page.messages[0].mentions).toEqual([]);
+    expect(page.myLastReadMessageId).toBeNull();
   });
 });

@@ -11,6 +11,74 @@ describe("chat read receipts", () => {
     { route: "one-on-one", roomId: 1, count: 1 },
     { route: "group", roomId: 3, count: 3 },
   ].forEach(({ route, roomId, count }) => {
+    it(`${route}: 재입장 시 읽은 위치를 표시하고 최신 메시지로 이동한다`, () => {
+      const latestButton = '[aria-label="최신 메시지로 이동"]';
+      const list = '[data-cy="message-list"]';
+      cy.fixture("chat-messages.json").then((page) => {
+        const messages = Array.from({ length: 24 }, (_, index) => ({
+          ...page.messages[0],
+          id: 50 - index,
+          roomId,
+          senderId: 2,
+          content: `대화 ${50 - index}`,
+          messageType: "TEXT",
+          imageUrl: null,
+        }));
+        const showPage = (start: number, myLastReadMessageId: number | null) => {
+          cy.intercept("GET", `**/api/**/chat/rooms/${roomId}/messages*`, {
+            success: true,
+            data: { messages: messages.slice(start), nextCursor: null, myLastReadMessageId },
+          });
+        };
+        showPage(3, null);
+        cy.visit(`/chat/${route}/${roomId}`);
+        cy.wait("@markChatAsRead").its("request.body.lastReadMessageId").should("eq", 47);
+        cy.contains("여기까지 읽었어요").should("not.exist");
+        // 다른 기기에서 읽었어도 서버 읽음 위치를 따른다.
+        showPage(0, 47);
+        cy.reload();
+        cy.wrap(showPage).as("showPage");
+      });
+      cy.wait("@markChatAsRead").its("request.body.lastReadMessageId").should("eq", 50);
+      cy.contains("여기까지 읽었어요").should("be.visible")
+        .prev().should("have.attr", "data-chat-message-id", "47");
+      cy.get(latestButton).should("not.exist");
+      cy.get(list).scrollTo("top");
+      cy.get(latestButton).should("be.visible").click();
+      cy.get(latestButton).should("not.exist");
+      cy.contains("대화 50").should("be.visible");
+      cy.window().its("scrollY").should("eq", 0);
+      cy.get<(start: number, lastRead: number | null) => void>("@showPage").then((showPage) => showPage(0, 50));
+      cy.reload();
+      cy.contains("대화 50").should("be.visible");
+      cy.contains("여기까지 읽었어요").should("not.exist");
+    });
+
+    it(`${route}: 읽은 위치가 첫 페이지 밖이면 그 자리까지 불러와 구분선을 긋는다`, () => {
+      cy.fixture("chat-messages.json").then((page) => {
+        const message = (id: number) => ({
+          ...page.messages[0], id, roomId, senderId: 2, content: `대화 ${id}`, messageType: "TEXT", imageUrl: null,
+        });
+        const range = (from: number, to: number) =>
+          Array.from({ length: to - from + 1 }, (_, index) => message(to - index));
+        cy.intercept("GET", `**/api/**/chat/rooms/${roomId}/messages*`, (req) => {
+          const fromMessageId = new URL(req.url).searchParams.get("fromMessageId");
+          if (fromMessageId) req.alias = "readRange";
+          req.reply({
+            success: true,
+            data: fromMessageId
+              ? { messages: range(20, 30), nextCursor: 20, myLastReadMessageId: 20 }
+              : { messages: range(31, 60), nextCursor: 31, myLastReadMessageId: 20 },
+          });
+        });
+      });
+      cy.visit(`/chat/${route}/${roomId}`);
+      cy.wait("@readRange").its("request.url").should("contain", "fromMessageId=20").and("contain", "cursor=31");
+      cy.contains("여기까지 읽었어요").should("be.visible")
+        .prev().should("have.attr", "data-chat-message-id", "20");
+      cy.get('[aria-label="최신 메시지로 이동"]').should("be.visible");
+    });
+
     it(`${route}: updates only the READ interval without adding chat bubbles`, () => {
       let deliver: (payload: object) => void = () => { throw new Error("socket not subscribed"); };
       let subscribed = false;

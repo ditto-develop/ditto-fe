@@ -20,6 +20,7 @@ function message(id: number, messageType: ChatMessageType = "TEXT", senderId: nu
     unreadCount: 0,
     createdAt: "2026-06-05 17:00:00",
     parentMessage: null,
+    mentions: [],
   };
 }
 
@@ -115,12 +116,24 @@ describe("buildOutgoingMessage", () => {
       messageType: "IMAGE",
     });
   });
+
+  it("언급이 있을 때만 mentions 를 싣는다", () => {
+    const mentions = [{ memberId: 7, start: 0, end: 3 }];
+    expect(buildOutgoingMessage("@수민 안녕", "TEXT", 28, mentions)).toEqual({
+      content: "@수민 안녕",
+      messageType: "TEXT",
+      parentMessageId: 28,
+      mentions,
+    });
+    expect(buildOutgoingMessage("안녕", "TEXT", null, [])).toEqual({ content: "안녕", messageType: "TEXT" });
+  });
 });
 
 describe("fetchMessagesUntil", () => {
   const page = (ids: number[], nextCursor: number | null): ChatMessagesPage => ({
     messages: ids.map((id) => message(id)),
     nextCursor,
+    myLastReadMessageId: null,
   });
 
   it("첫 응답에 원문이 있으면 한 번만 부른다", async () => {

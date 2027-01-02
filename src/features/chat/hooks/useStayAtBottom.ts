@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type RefObject } from "react";
+import { useEffect, useState, type RefObject } from "react";
 
 /**
  * 바닥에 붙어 있다고 볼 여유(px). 한 줄 높이보다 조금 크게 둔다 —
@@ -63,6 +63,15 @@ export function scrollListToBottom(
   el.scrollTop = el.scrollHeight;
 }
 
+/** 새 메시지가 한 화면을 넘으면 읽음 구분선부터 보여 준다. */
+export function scrollListOnEntry(list: HTMLElement) {
+  scrollListToBottom(list);
+  const divider = list.querySelector<HTMLElement>("[data-chat-read-divider]");
+  if (!divider) return;
+  const offset = divider.getBoundingClientRect().top - list.getBoundingClientRect().top;
+  if (offset < 0) list.scrollTop += offset;
+}
+
 /**
  * 키보드가 열리고 닫힐 때 대화 목록을 바닥에 붙여 둔다.
  *
@@ -80,19 +89,24 @@ export function scrollListToBottom(
  * 잃는다. 그래서 뷰포트가 바뀌거나 높이가 자라기 **전에** 바닥에 붙어 있었는지를 스크롤
  * 이벤트로 기억해 둔다.
  */
-export function useStayAtBottom(listRef: RefObject<HTMLElement | null>): void {
+export function useStayAtBottom(listRef: RefObject<HTMLElement | null>): boolean {
+  const [awayFromBottom, setAwayFromBottom] = useState(false);
   useEffect(() => {
     const el = listRef.current;
     if (!el) return;
 
     const pin = createPinTracker(el);
-    el.addEventListener("scroll", pin.remember, { passive: true });
+    const remember = () => {
+      pin.remember();
+      setAwayFromBottom(!isPinnedToBottom(el));
+    };
+    el.addEventListener("scroll", remember, { passive: true });
 
     let frame: number | null = null;
 
     const stick = () => {
       // 프로그램이 방금 옮긴 위치는 scroll 이벤트가 오기 전이라 아직 기억에 없다. 지금 위치로 다시 잰다.
-      pin.remember();
+      remember();
       if (!pin.isPinned()) return;
       const target = listRef.current;
       if (!target) return;
@@ -105,7 +119,7 @@ export function useStayAtBottom(listRef: RefObject<HTMLElement | null>): void {
     };
 
     const scheduleStick = () => {
-      if (frame !== null || !pin.isPinned()) return;
+      if (frame !== null) return;
       frame = window.requestAnimationFrame(runScheduledStick);
     };
 
@@ -142,7 +156,7 @@ export function useStayAtBottom(listRef: RefObject<HTMLElement | null>): void {
       .catch(() => undefined);
 
     return () => {
-      el.removeEventListener("scroll", pin.remember);
+      el.removeEventListener("scroll", remember);
       el.removeEventListener("load", stick, true);
       el.removeEventListener("error", stick, true);
       observer?.disconnect();
@@ -152,4 +166,5 @@ export function useStayAtBottom(listRef: RefObject<HTMLElement | null>): void {
       if (frame !== null) window.cancelAnimationFrame(frame);
     };
   }, [listRef]);
+  return awayFromBottom;
 }

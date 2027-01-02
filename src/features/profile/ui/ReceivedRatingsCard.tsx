@@ -2,7 +2,7 @@
 
 import styled from "styled-components";
 import type { RatingSummary } from "@/features/profile/model/types";
-import { StarIcon } from "@/shared/ui";
+import { RatingStars } from "@/features/profile/ui/RatingStars";
 
 interface ReceivedRatingsCardProps {
     ratingSummary: RatingSummary | null;
@@ -13,7 +13,6 @@ export function ReceivedRatingsCard({ ratingSummary }: ReceivedRatingsCardProps)
     const threshold = ratingSummary?.publicThreshold ?? 3;
     const isPublic = Boolean(ratingSummary && totalCount >= threshold);
     const publicRatingSummary = isPublic ? ratingSummary : null;
-    const filledCount = publicRatingSummary ? Math.round(publicRatingSummary.averageScore) : 0;
     const comments = publicRatingSummary
         ? [...(publicRatingSummary.ratings ?? [])]
             .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""))
@@ -29,7 +28,7 @@ export function ReceivedRatingsCard({ ratingSummary }: ReceivedRatingsCardProps)
             {publicRatingSummary ? (
                 <Content>
                     <ScoreRow>
-                        <StarRating filledCount={filledCount} />
+                        <RatingStars score={publicRatingSummary.averageScore} />
                         <ScoreText>{publicRatingSummary.averageScore.toFixed(1)}</ScoreText>
                         <CountText>({totalCount})</CountText>
                     </ScoreRow>
@@ -42,22 +41,12 @@ export function ReceivedRatingsCard({ ratingSummary }: ReceivedRatingsCardProps)
                 </Content>
             ) : (
                 <EmptyContent>
-                    <StarRating filledCount={0} />
+                    <RatingStars score={0} />
                     <EmptyTitle>평가가 충분하지 않아요</EmptyTitle>
                     <EmptyDescription>3개 이상의 평가가 등록되면 여기에 표시돼요.</EmptyDescription>
                 </EmptyContent>
             )}
         </Card>
-    );
-}
-
-function StarRating({ filledCount }: { filledCount: number }) {
-    return (
-        <Stars aria-label={`별점 ${filledCount}점`}>
-            {Array.from({ length: 5 }).map((_, index) => (
-                <Star key={index} $filled={index < filledCount} />
-            ))}
-        </Stars>
     );
 }
 
@@ -91,24 +80,6 @@ const ScoreRow = styled.div`
   display: flex;
   align-items: center;
   gap: var(--space-1);
-`;
-
-const Stars = styled.div`
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-2px);
-  margin-right: var(--space-2);
-`;
-
-/* Figma 별 Shape 24×24. 빈 별은 같은 모양을 바탕색으로 채운다(예전 글리프와 같은 규칙). */
-const Star = styled(StarIcon)<{ $filled: boolean }>`
-  flex-shrink: 0;
-  width: var(--space-6);
-  height: var(--space-6);
-  color: ${({ $filled }) =>
-    $filled
-      ? "var(--color-semantic-status-positive)"
-      : "var(--color-semantic-background-normal-normal)"};
 `;
 
 const ScoreText = styled.span`

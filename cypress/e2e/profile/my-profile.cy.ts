@@ -44,6 +44,8 @@ describe("my profile", () => {
     cy.contains("매칭 성사").should("be.visible");
     cy.contains("만남 횟수").should("be.visible");
     cy.contains("4.7").should("be.visible");
+    cy.get('[data-fill-percent="100"]').should("have.length", 4);
+    cy.get('[data-fill-percent="70"]').should("have.length", 1);
     cy.contains("(30)").should("be.visible");
     cy.contains("대화가 편하고 좋았어요").should("be.visible");
     cy.contains("+27").should("be.visible");
@@ -99,6 +101,7 @@ describe("my profile", () => {
     cy.wait("@getMyRatingsPrivate");
 
     cy.contains("평가가 충분하지 않아요").should("be.visible");
+    cy.get('[data-fill-percent="0"]').should("have.length", 5);
     cy.contains("대화가 편하고 좋았어요").should("not.exist");
   });
 });

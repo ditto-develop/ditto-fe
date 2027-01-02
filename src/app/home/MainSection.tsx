@@ -16,6 +16,7 @@ import { getChatRooms } from "@/features/chat";
 import type { ChatRoom } from "@/features/chat";
 import type { GroupCandidateGroupDto, MatchCandidateDto } from "@/features/matching/api/matchingApi";
 import { getGroupCandidates, getMatchCandidates, getMatchingStatus, isCurrentWeek } from "@/features/matching/api/matchingApi";
+import { availableCandidates } from "@/features/matching/model/availableCandidates";
 import {
   getExternalMyIntroNotes,
   getExternalQuizProgress,
@@ -211,7 +212,7 @@ export function MainSection() {
           if (candidateThisWeek) {
             setLateOneToOne({
               quizSetId: candidateThisWeek.quizSetId,
-              candidates: candidateThisWeek.candidates,
+              candidates: availableCandidates(candidateThisWeek.quizSetId, candidateThisWeek.candidates, lateStatus),
               hasAcceptedMatch: lateStatus?.hasAcceptedMatch ?? false,
               acceptedCandidate: lateStatus?.acceptedMatchUserId
                 ? candidateThisWeek.candidates.find((c) => c.userId === lateStatus.acceptedMatchUserId)
@@ -228,9 +229,8 @@ export function MainSection() {
         }
 
         try {
-          const { quizSetId: fetchedQuizSetId, candidates: fetchedCandidates } = candidateThisWeek;
+          const { quizSetId: fetchedQuizSetId } = candidateThisWeek;
           setQuizSetId(fetchedQuizSetId);
-          setCandidates(fetchedCandidates);
 
           // 매칭 상태와 최신 채팅방도 서로 독립이라 함께 기다린다. 1:1 방은 수락 즉시 열리므로
           // 매칭 기간(목)에도 방을 읽는다 — 성사 카드가 대화 카드로 그려진다.
@@ -242,6 +242,8 @@ export function MainSection() {
           ]);
 
           const { hasAcceptedMatch: accepted, acceptedMatchUserId } = status;
+          const fetchedCandidates = availableCandidates(fetchedQuizSetId, candidateThisWeek.candidates, status);
+          setCandidates(fetchedCandidates);
 
           setHasAcceptedMatch(accepted);
           if (accepted && acceptedMatchUserId) {
@@ -399,7 +401,7 @@ export function MainSection() {
     const oneToOne: LateOneToOne | null = isGroupWeek
       ? lateOneToOne
       : { quizSetId, candidates, hasAcceptedMatch, acceptedCandidate };
-    if (!oneToOne || oneToOne.hasAcceptedMatch) return null;
+    if (!oneToOne || oneToOne.hasAcceptedMatch || oneToOne.candidates.length === 0) return null;
     return (
       <MatchingDay
         isChatTime={false}

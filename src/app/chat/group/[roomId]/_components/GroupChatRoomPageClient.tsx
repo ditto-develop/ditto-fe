@@ -113,6 +113,7 @@ function GroupChatRoomScreen({ roomId }: { roomId: number }) {
     loadOlder,
     loadUntilMessage,
     markReadThrough,
+    readOnEntry,
     status,
     sendText,
     sendImages,
@@ -383,6 +384,7 @@ function GroupChatRoomScreen({ roomId }: { roomId: number }) {
         loadingOlder={loadingOlder}
         onLoadOlder={loadOlder}
         onVisibleMessage={markReadThrough}
+        readOnEntry={readOnEntry}
         notice={notice}
         onImageClick={setViewerImageUrl}
         getVoteById={getVoteById}
@@ -396,6 +398,7 @@ function GroupChatRoomScreen({ roomId }: { roomId: number }) {
       {/* 나간 방은 읽기 전용이다. 입력창도 평가 버튼도 띄우지 않는다. */}
       {!isEnded && !hasLeft && (
         <ChatInput
+          mentionMembers={members}
           onSend={messageActions.sendText}
           onSendImages={messageActions.sendImages}
           disabled={!canSendMessage}

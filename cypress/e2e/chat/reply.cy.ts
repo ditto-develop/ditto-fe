@@ -24,7 +24,12 @@ type ReplyFixture = {
   archive: FixtureMessage[];
 };
 
-type SentFrame = { content: string; messageType: string; parentMessageId?: number };
+type SentFrame = {
+  content: string;
+  messageType: string;
+  parentMessageId?: number;
+  mentions?: { memberId: number; start: number; end: number }[];
+};
 
 type EchoSocket = { sent: SentFrame[] };
 
@@ -89,6 +94,7 @@ function installEchoSocket(
               imageUrl: parent.imageUrl,
             }
           : null,
+        mentions: body.mentions ?? [],
       };
       setTimeout(() => this.push(echo), 0);
     }
@@ -404,6 +410,45 @@ describe("chat reply", () => {
 
   describe("그룹", () => {
     const visitGroup = () => visitRoom("/chat/group/3", 3, group);
+
+    it("참여자를 태그해 답장하고 이메일에는 추천을 띄우지 않는다", () => {
+      const socket = visitGroup();
+      longPress(bubbleOf(42));
+      cy.get('[data-cy="message-action-reply"]').click();
+      cy.get("textarea").type("test@수");
+      cy.get('[aria-label="태그할 참여자"]').should("not.exist");
+      cy.get("textarea").clear().type("안녕 @수");
+      cy.contains("button", "@수민").click();
+      cy.get("textarea").should("have.value", "안녕 @수민 ").type("반가워요");
+      cy.get('img[alt="전송"]').click();
+      cy.wrap(socket.sent).should((frames) => {
+        expect(frames.at(-1)).to.deep.equal({
+          content: "안녕 @수민 반가워요", messageType: "TEXT", parentMessageId: 42,
+          mentions: [{ memberId: 2, start: 3, end: 6 }],
+        });
+      });
+      cy.get(bubbleOf(101)).should("contain.text", "안녕 @수민 반가워요");
+      cy.get(bubbleOf(101)).find("strong").should("have.text", "@수민");
+    });
+
+    it("고른 태그는 앞 글을 고치면 따라 옮기고, 직접 친 @닉네임은 태그로 보내지 않는다", () => {
+      const socket = visitGroup();
+      cy.get("textarea").type("@수");
+      cy.contains("button", "@수민").click();
+      cy.get("textarea").type("봐요{moveToStart}  저기 ");
+      cy.get('img[alt="전송"]').click();
+      cy.wrap(socket.sent).should((frames) => {
+        expect(frames.at(-1)).to.deep.equal({
+          content: "저기 @수민 봐요", messageType: "TEXT", mentions: [{ memberId: 2, start: 3, end: 6 }],
+        });
+      });
+      cy.get("textarea").should("have.value", "").type("@수민 안녕");
+      cy.get('img[alt="전송"]').click();
+      cy.wrap(socket.sent).should((frames) => {
+        expect(frames.at(-1)).to.deep.equal({ content: "@수민 안녕", messageType: "TEXT" });
+      });
+      cy.get(bubbleOf(102)).should("contain.text", "@수민 안녕").find("strong").should("not.exist");
+    });
 
     it("인용에 원문 보낸 사람의 닉네임과 사진 썸네일을 그린다", () => {
       visitGroup();

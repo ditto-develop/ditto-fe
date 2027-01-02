@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
+import { usePolling } from "@/shared/lib/hooks/usePolling";
+import { availableCandidates } from "@/features/matching/model/availableCandidates";
 import {
     getMatchCandidates,
     getMatchingStatus,
@@ -117,44 +119,33 @@ export function useMatchCandidates() {
     const [acceptedMatchUserId, setAcceptedMatchUserId] = useState<string | undefined>(undefined);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<Error | null>(null);
-    const rawCandidatesRef = useRef<MatchCandidateDto[]>([]);
 
-    useEffect(() => {
-        async function load() {
-            try {
-                const { quizSetId: qid, candidates: raw } = await getMatchCandidates();
-                const { sentRequests, receivedRequests, hasAcceptedMatch: accepted, acceptedMatchUserId: acceptedId } = await getMatchingStatus(qid);
-                rawCandidatesRef.current = raw;
-                setQuizSetId(qid);
-                setHasAcceptedMatch(accepted);
-                setAcceptedMatchUserId(acceptedId);
-                setCandidates(mergeWithStatus(raw, sentRequests, receivedRequests));
-            } catch (e) {
-                setError(e as Error);
-            } finally {
-                setLoading(false);
-            }
-        }
-        load();
+    const load = useCallback(async (isActive: () => boolean) => {
+        const result = await getMatchCandidates();
+        const status = await getMatchingStatus(result.quizSetId);
+        if (!isActive()) return;
+        setQuizSetId(result.quizSetId);
+        setHasAcceptedMatch(status.hasAcceptedMatch);
+        setAcceptedMatchUserId(status.acceptedMatchUserId);
+        const visible = availableCandidates(result.quizSetId, result.candidates, status);
+        setCandidates(mergeWithStatus(visible, status.sentRequests, status.receivedRequests));
+        setError(null);
     }, []);
 
     useEffect(() => {
-        if (!quizSetId) return;
+        let active = true;
+        void load(() => active)
+            .catch((err: unknown) => {
+                if (active) setError(err instanceof Error ? err : new Error("매칭 결과 조회 실패"));
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => { active = false; };
+    }, [load]);
 
-        const poll = async () => {
-            try {
-                const { sentRequests, receivedRequests, hasAcceptedMatch: accepted, acceptedMatchUserId: acceptedId } = await getMatchingStatus(quizSetId);
-                setHasAcceptedMatch(accepted);
-                setAcceptedMatchUserId(acceptedId);
-                setCandidates(mergeWithStatus(rawCandidatesRef.current, sentRequests, receivedRequests));
-            } catch {
-                // 폴링 실패는 무시
-            }
-        };
-
-        const id = setInterval(poll, POLLING_INTERVAL);
-        return () => clearInterval(id);
-    }, [quizSetId]);
+    // 신청 이력이 없는 후보도 사라질 수 있어 목록과 상태를 함께 갱신한다.
+    usePolling(() => load(() => true), POLLING_INTERVAL, { enabled: !loading });
 
     return { quizSetId, candidates, hasAcceptedMatch, acceptedMatchUserId, loading, error };
 }
