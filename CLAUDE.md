@@ -80,8 +80,7 @@ When asked to review, Claude must inspect the diff and identify:
 | Page-specific components | `src/components/<domain>/` | home/onboarding/quiz-specific components. Promote only truly reusable components to `shared/ui`. |
 | Feature hooks/types/containers | `src/features/<domain>/` | matching/profile/conversation feature logic. Do not cross domain boundaries casually. |
 | Global state | `src/context/` | HomeReady and Toast. Check existing context before adding new context. |
-| Design tokens | `src/styles/token/{atomic,semantic,components}.css` | The only CSS token source. |
-| Runtime token references | `src/shared/styles/tokens.ts` | TS runtime references only. Must stay synchronized with CSS tokens. |
+| Design tokens | `src/styles/token/{atomic,semantic}.css` | The only CSS token source. |
 | Global types | `src/types/` | Feature-specific types belong in `features/<domain>/model/types.ts`. Reuse generated DTOs where possible. |
 
 ---

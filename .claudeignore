@@ -1,8 +1,6 @@
 node_modules/
 .next/
 out/
-storybook-static/
-amplify/
 .figma_cache/
 public/assets/
 src/shared/lib/api/generated/

@@ -166,8 +166,3 @@ export const Caption2 = styled(BaseText)`
   line-height: var(--typography-caption-2-line-height);
   letter-spacing: var(--typography-caption-2-letter-spacing);
 `;
-
-export const UnderlineBoldSpan = styled.span`
-  font-weight: ${weightMap.bold};
-  text-decoration-line: underline;
-`;

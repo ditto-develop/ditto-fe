@@ -16,8 +16,6 @@
 | Animation | Framer Motion, Lottie |
 | UI Icons | Lucide React |
 | Testing | Vitest, Playwright, Cypress |
-| Component Explorer | Storybook 8 |
-| Containerization | Docker, Docker Compose |
 | Deployment | AWS EC2 (via GitHub Actions) |
 
 ---
@@ -72,9 +70,6 @@ npm run dev
 | `npm run cypress:run` | 실행 중인 로컬 서버 대상으로 Cypress E2E 테스트 실행 |
 | `npm run test:e2e:cypress` | 개발 서버 실행 후 Cypress E2E 테스트 실행 |
 | `npm run verify` | lint + typecheck + test 통합 검증 |
-| `npm run storybook` | Storybook 개발 서버 실행 (port 6006) |
-| `npm run build-storybook` | Storybook 정적 빌드 |
-| `npm run generate-client` | OpenAPI 스펙으로 API 클라이언트 자동 생성 |
 
 ---
 
@@ -126,31 +121,6 @@ src/
 - **매칭**: 퀴즈 응답 기반 1:1 매칭 후보 추천 및 매칭 요청/수락/거절
 - **프로필**: 사용자 프로필 조회 (사진, 위치, 자기소개)
 - **홈 대시보드**: 이번 주 퀴즈 현황, 매칭 타임라인, 매칭 결과 모달
-
----
-
-## Docker로 실행
-
-### 개발/프로덕션 전체 실행
-
-```bash
-docker compose up --build
-```
-
-| 서비스 | 포트 | 설명 |
-|--------|------|------|
-| `web` | 3000 | Next.js 앱 |
-| `storybook` | 6006 | Storybook 정적 서버 |
-
-### 개별 빌드
-
-```bash
-# Next.js 앱만 빌드
-docker build --target runner -t ditto-web .
-
-# Storybook만 빌드
-docker build --target storybook-runner -t ditto-storybook .
-```
 
 ---
 

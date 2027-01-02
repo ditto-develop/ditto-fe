@@ -14,7 +14,7 @@ import { scrubTransportItem } from "@/shared/lib/observability/scrub";
  *
  * 계측은 **절대 앱을 깨뜨리면 안 된다**(gtag.ts 와 같은 원칙). 아래는 전부 실패해도 조용히 끝난다.
  * 꺼지는 경우:
- *   - 수집 주소(NEXT_PUBLIC_FARO_URL)가 비어 있다 — 로컬, Cypress verify 잡, Storybook
+ *   - 수집 주소(NEXT_PUBLIC_FARO_URL)가 비어 있다 — 로컬, Cypress verify 잡
  *   - 운영 빌드가 아니다 — `next dev`(Cypress 포함)에서는 켜지 않는다
  */
 
