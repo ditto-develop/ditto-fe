@@ -1,4 +1,4 @@
-import type { SanctionCallback, SanctionLevel } from "@/features/sanction/model/types";
+import type { SanctionCallback } from "@/features/sanction/model/types";
 import { parseServerDateTime } from "@/shared/lib/serverDateTime";
 
 const WEEKDAY_LABELS = ["일", "월", "화", "수", "목", "금", "토"] as const;
@@ -7,7 +7,7 @@ const WEEKDAY_LABELS = ["일", "월", "화", "수", "목", "금", "토"] as cons
  * 제재 날짜(일반 JSON 응답은 `yyyy-MM-dd HH:mm:ss`, OAuth 콜백의 suspendedUntil만 ISO-8601)를
  * Date로 변환한다. 파싱 규칙은 공용 헬퍼와 동일하다.
  */
-export function parseSanctionDate(value: string | null): Date | null {
+function parseSanctionDate(value: string | null): Date | null {
   return parseServerDateTime(value);
 }
 
@@ -25,12 +25,6 @@ export function formatSanctionDateTime(value: string | null): string {
 
   return `${year}.${month}.${day}(${weekday}) ${hour}:${minute}`;
 }
-
-export const SANCTION_LEVEL_LABEL: Record<SanctionLevel, string> = {
-  WARNING: "경고",
-  SUSPENSION: "기간 이용 정지",
-  PERMANENT_BAN: "영구 차단",
-};
 
 /**
  * OAuth 콜백 쿼리에서 제재 정보를 읽는다.

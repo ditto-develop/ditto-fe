@@ -49,14 +49,6 @@ export function rememberSubmittedReview(
   writeJson(SUBMITTED_KEY, map);
 }
 
-/** 성사를 놓쳤을 때 같은 값으로 다시 PUT 하려면 이 값을 쓴다. */
-export function getSubmittedReview(
-  reviewId: number,
-  memberId: number,
-): SubmitReviewBody | null {
-  return readJson<SubmittedMap>(SUBMITTED_KEY, {})[targetKey(reviewId, memberId)] ?? null;
-}
-
 /** 상대 memberId 기준. 같은 두 사람이 다른 주에 또 성사되면 matchedAt이 달라 다시 알린다. */
 function rematchKey(matchedMemberId: number, matchedAt: string): string {
   return `${matchedMemberId}@${matchedAt}`;

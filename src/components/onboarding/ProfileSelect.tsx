@@ -164,7 +164,7 @@ const CheckIcon = styled.img`
   filter: brightness(0) invert(1);
 `;
 
-export type AvatarGender = "male" | "female";
+type AvatarGender = "male" | "female";
 
 interface CaricatureSelectProps {
   profile: string | null;                       // 현재 선택된 아바타 id

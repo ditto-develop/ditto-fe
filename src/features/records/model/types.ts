@@ -189,6 +189,3 @@ export type QuizDistributionResponse = {
   chatOpensAt: string;
   items: QuizDistributionItem[];
 };
-
-/** 질문 카드로 담을 수 있는 문항 — 1:1·그룹 공통으로 쓰는 부분. */
-export type RoomQuizItem = QuizCompareItem | QuizDistributionItem;

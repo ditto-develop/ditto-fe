@@ -13,7 +13,7 @@ import { containsMoneyRequest, containsRiskyLink } from "@/features/chat";
  * **보내는 쪽을 막지 않는다.** 링크·금액은 정상 대화(가게 주소, 더치페이 정산)가 더 많아
  * 막으면 오탐 피해가 크다. 받는 쪽에 위험을 알리는 데까지만 한다.
  */
-export function ChatSafetyWarning({ message }: { message: string }) {
+function ChatSafetyWarning({ message }: { message: string }) {
   return (
     <WarningCard>
       <WarningCardContent>
@@ -27,10 +27,10 @@ export function ChatSafetyWarning({ message }: { message: string }) {
   );
 }
 
-export const LINK_WARNING_TEXT =
+const LINK_WARNING_TEXT =
   "출처 불명의 링크는 악성코드 또는 피싱 사이트로 연결될 수 있습니다. 클릭에 주의하세요!";
 
-export const MONEY_WARNING_TEXT = "금전 요구는 100% 사기입니다. 피해 위험이 있으니 주의하세요!";
+const MONEY_WARNING_TEXT = "금전 요구는 100% 사기입니다. 피해 위험이 있으니 주의하세요!";
 
 /**
  * 메시지 하나에 붙일 주의 카드들. 링크와 금전 요구가 한 문장에 같이 있으면 둘 다 붙는다

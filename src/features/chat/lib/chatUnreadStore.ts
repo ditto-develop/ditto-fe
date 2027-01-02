@@ -26,7 +26,7 @@ export function subscribeChatUnread(listener: () => void): () => void {
   };
 }
 
-export function setChatUnreadTotal(next: number): void {
+function setChatUnreadTotal(next: number): void {
   const normalized = Number.isFinite(next) && next > 0 ? Math.floor(next) : 0;
   if (normalized === total) return;
   total = normalized;

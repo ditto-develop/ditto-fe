@@ -4,8 +4,6 @@ import type { GroupVote } from "@/features/chat/model/types";
 import {
   findOpenVote,
   formatMeetAt,
-  formatVoteProgress,
-  hasVoted,
   isTied,
   tallyOptions,
   tallyPlaceOptions,
@@ -89,13 +87,6 @@ describe("isTied", () => {
   });
 });
 
-describe("hasVoted", () => {
-  it("myVote가 null이면 아직 안 던진 것이다", () => {
-    expect(hasVoted(null)).toBe(false);
-    expect(hasVoted({ placeIds: [], timeIds: [] })).toBe(true);
-  });
-});
-
 describe("meetAt", () => {
   it("날짜·시간 입력을 초 단위까지 붙여 조립한다", () => {
     expect(toMeetAt("2026-03-14", "19:00")).toBe("2026-03-14 19:00:00");
@@ -111,16 +102,12 @@ describe("meetAt", () => {
   });
 });
 
-describe("findOpenVote / formatVoteProgress", () => {
+describe("findOpenVote", () => {
   it("진행 중인 투표만 고른다", () => {
     const open = makeVote({ voteId: 42 });
     const closed = makeVote({ voteId: 41, status: "CLOSED" });
 
     expect(findOpenVote([closed, open])?.voteId).toBe(42);
     expect(findOpenVote([closed])).toBeNull();
-  });
-
-  it("진행 카운터를 만든다", () => {
-    expect(formatVoteProgress(makeVote())).toBe("2/4명 참여");
   });
 });

@@ -15,7 +15,7 @@
  */
 
 /** 레이아웃 뷰포트 기준, 키보드에 가리지 않은 영역. */
-export interface VisibleViewport {
+interface VisibleViewport {
   /** 가시 영역 상단(px). */
   top: number;
   /** 가시 영역 높이(px). */
@@ -23,7 +23,7 @@ export interface VisibleViewport {
 }
 
 /** `getBoundingClientRect()` 중 세로 위치만. */
-export interface ElementBounds {
+interface ElementBounds {
   top: number;
   bottom: number;
 }
@@ -36,7 +36,7 @@ export const DEFAULT_REVEAL_MARGIN = 16;
  * 위쪽은 스크롤 영역 안에 고정(sticky)된 머리글이 있을 때 그 높이만큼 더 준다 —
  * 그러지 않으면 끌어올린 요소가 머리글 뒤로 들어가 버린다.
  */
-export type RevealMargin = number | { top: number; bottom: number };
+type RevealMargin = number | { top: number; bottom: number };
 
 function resolveMargin(margin: RevealMargin): { top: number; bottom: number } {
   return typeof margin === "number" ? { top: margin, bottom: margin } : margin;
@@ -72,7 +72,7 @@ export function computeScrollDelta(
 }
 
 /** 지금 화면에서 키보드에 가리지 않은 영역. `visualViewport` 가 없으면 화면 전체. */
-export function getVisibleViewport(): VisibleViewport {
+function getVisibleViewport(): VisibleViewport {
   const viewport = window.visualViewport;
   if (!viewport) return { top: 0, height: window.innerHeight };
   return { top: viewport.offsetTop, height: viewport.height };
@@ -184,7 +184,7 @@ export function expectedVisibleViewport(
 }
 
 /** 요소를 실제로 스크롤하는 조상. 없으면 null(= 문서 자체가 스크롤된다). */
-export function getScrollParent(element: HTMLElement): HTMLElement | null {
+function getScrollParent(element: HTMLElement): HTMLElement | null {
   let node = element.parentElement;
   while (node && node !== document.body && node !== document.documentElement) {
     const { overflowY } = window.getComputedStyle(node);
@@ -270,7 +270,7 @@ function scrollTowards(scroller: HTMLElement | null, to: number): void {
   runningScroll = { scroller, to, frame: window.requestAnimationFrame(step) };
 }
 
-export interface RevealOptions {
+interface RevealOptions {
   /**
    * 목표를 계산할 가시 영역. 생략하면 **지금** 보이는 영역이다.
    * 아직 올라오지 않은 키보드까지 감안하려면 `expectedVisibleViewport()` 를 넘긴다.

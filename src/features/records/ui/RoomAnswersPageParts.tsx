@@ -106,7 +106,7 @@ export function RoomAnswersSection({ title, aside, children }: RoomAnswersSectio
  * - `sent`: 이 방에 이미 올린 문항 — 비활성.
  * - `locked`: 아직 보낼 수 없다(채팅 개방 전 등). 딤드 + 안내 문구.
  */
-export type RoomShareState =
+type RoomShareState =
   | { kind: "ready" }
   | { kind: "sent" }
   | { kind: "locked"; message: string };

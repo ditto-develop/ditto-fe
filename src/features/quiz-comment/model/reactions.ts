@@ -1,6 +1,6 @@
 import type { QuizCommentReactionType } from "@/features/quiz-comment/model/types";
 
-export type QuizCommentReactionOption = {
+type QuizCommentReactionOption = {
   type: QuizCommentReactionType;
   emoji: string;
   label: string;

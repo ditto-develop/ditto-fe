@@ -115,7 +115,7 @@ export function leaveChatRoom(roomId: number): Promise<null> {
 }
 
 /** 1단계: 방 멤버만 발급 가능. image/*만 허용, 장당 10MB, 한 번에 최대 10장. */
-export function issueChatImageUploadUrls(
+function issueChatImageUploadUrls(
   roomId: number,
   files: ChatImageUploadFileRequest[],
 ): Promise<ChatImageUploadUrlsResponse> {
@@ -129,7 +129,7 @@ export function issueChatImageUploadUrls(
  * 2단계: presigned URL에 이미지 바이트를 직접 PUT.
  * 이미지 바이트는 서버/WebSocket을 거치지 않는다(클라 ↔ S3 직접).
  */
-export async function uploadChatImage(uploadUrl: string, file: File): Promise<void> {
+async function uploadChatImage(uploadUrl: string, file: File): Promise<void> {
   const response = await fetch(uploadUrl, {
     method: "PUT",
     headers: { "Content-Type": file.type },

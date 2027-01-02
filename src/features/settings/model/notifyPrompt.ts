@@ -25,7 +25,7 @@ export type NotifyPrompt =
       caption: string | null;
     };
 
-export type NotifyPromptInput = {
+type NotifyPromptInput = {
   /** 서버 매칭 알림 설정. `null` = 아직 모르거나 읽지 못했다. */
   serverMatching: boolean | null;
   /** OS 알림 권한. `null` = 아직 읽는 중이다. 웹은 `unsupported` 다. */

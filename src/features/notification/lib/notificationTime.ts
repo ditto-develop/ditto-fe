@@ -5,7 +5,7 @@ const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 
 /** 오늘 / 지난 소식을 가르는 기준. Figma [2508:32056] — 24시간. */
-export const TODAY_THRESHOLD_MS = DAY_MS;
+const TODAY_THRESHOLD_MS = DAY_MS;
 
 const WEEKDAY_LABELS = ["일", "월", "화", "수", "목", "금", "토"] as const;
 

@@ -1,4 +1,4 @@
-export type LinkifyPart =
+type LinkifyPart =
   | { type: "text"; text: string }
   | { type: "link"; text: string; href: string };
 

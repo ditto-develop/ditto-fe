@@ -6,7 +6,7 @@ import { formatSanctionDateTime } from "@/features/sanction/lib/sanctionFormat";
 import type { SanctionLevel } from "@/features/sanction/model/types";
 import { Button, Icon, SectionMessage } from "@/shared/ui";
 
-export interface SanctionNoticeViewProps {
+interface SanctionNoticeViewProps {
   level: SanctionLevel;
   /** BE가 내려준 levelDescription. 없으면 level 기본 문구를 쓴다. */
   levelDescription: string;

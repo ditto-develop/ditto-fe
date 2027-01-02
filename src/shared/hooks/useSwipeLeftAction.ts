@@ -10,7 +10,7 @@ export const SWIPE_THRESHOLD_PX = 60;
 /** 아무리 밀어도 이 이상은 움직이지 않는다. 문턱을 넘은 뒤에는 절반만 따라온다. */
 export const SWIPE_MAX_PX = 80;
 
-export type SwipeDirection = "undecided" | "left" | "other";
+type SwipeDirection = "undecided" | "left" | "other";
 
 /** 왼쪽으로 더 많이 움직였을 때만 밀기로 본다. 오른쪽은 iOS 뒤로 가기 제스처와 겹쳐 쓰지 않는다. */
 export function decideSwipeDirection(dx: number, dy: number): SwipeDirection {

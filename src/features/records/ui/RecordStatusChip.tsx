@@ -9,7 +9,7 @@ import styled from "styled-components";
  * - `neutral`: "결과 공개 전" — 옅은 회색 바탕
  * - `positive`: "결과 공개" — 초록 바탕
  */
-export type RecordStatusChipTone = "primary" | "neutral" | "positive";
+type RecordStatusChipTone = "primary" | "neutral" | "positive";
 
 const BACKGROUND: Record<RecordStatusChipTone, string> = {
   primary: "var(--color-semantic-primary-normal)",

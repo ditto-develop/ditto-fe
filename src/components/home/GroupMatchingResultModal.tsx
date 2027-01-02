@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
 import { DEFAULT_GROUP_NAME } from "@/shared/lib/quizTopic";
 import styled from "styled-components";
 import { trackEvent } from "@/shared/lib/analytics";

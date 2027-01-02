@@ -1,6 +1,5 @@
 "use client"; // Next.js App Router에서 클라이언트 훅(usePathname)을 쓰기 위해 필수
 
-import React from 'react';
 import styled from 'styled-components';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';

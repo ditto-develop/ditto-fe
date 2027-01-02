@@ -65,7 +65,7 @@ function upsertVote(votes: GroupVote[], updated: GroupVote): GroupVote[] {
 }
 
 /** 이탈하지 않은 멤버가 전원 표를 던졌는데 아직 열려 있는 투표인가. 자동 마감 대상이다. */
-export function shouldAutoClose(vote: GroupVote): boolean {
+function shouldAutoClose(vote: GroupVote): boolean {
   return vote.status === "OPEN" && vote.totalMembers > 0 && vote.votedCount >= vote.totalMembers;
 }
 

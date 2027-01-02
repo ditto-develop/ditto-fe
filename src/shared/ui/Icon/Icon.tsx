@@ -32,7 +32,6 @@ export const ICON_PATHS = {
   "notification.heart": "/icons/notification/heart.svg",
   "notification.message": "/icons/notification/message.svg",
   "notification.people": "/icons/notification/people.svg",
-  "notification.pin": "/icons/notification/pin.svg",
   "notification.rematch": "/icons/notification/rematch.svg",
   "notification.star": "/icons/notification/star.svg",
   "status.check": "/icons/status/check.svg",
@@ -43,7 +42,6 @@ export const ICON_PATHS = {
   "status.clockYellow": "/icons/status/clock-yellow.svg",
   "status.error": "/icons/status/error.svg",
   "status.profileCheck": "/icons/status/profile-check.svg",
-  "status.sendFill": "/icons/status/send-fill.svg",
   "status.success": "/icons/status/success.svg",
   "status.textfieldError": "/icons/status/textfield-error.svg",
   "status.textfieldSuccess": "/icons/status/textfield-success.svg",
@@ -51,7 +49,6 @@ export const ICON_PATHS = {
   "status.warning": "/icons/status/warning.svg",
   "tab.home": "/icons/home-on.svg",
   "tab.profile": "/icons/profile-off.svg",
-  "tab.result": "/icons/result-off.svg",
   "tab.talk": "/icons/talk-off.svg",
 } as const;
 

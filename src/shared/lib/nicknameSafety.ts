@@ -10,7 +10,7 @@
  *
  * 목록이 확정 운영 정책이 되면 서버 관리 목록으로 교체한다 ([[chatSafety.ts]]와 동일 방침).
  */
-export const FORBIDDEN_NICKNAME_WORDS = [
+const FORBIDDEN_NICKNAME_WORDS = [
   // 1. 운영진 사칭
   "admin", "administrator", "관리자", "운영자", "운영진", "스태프", "staff",
   "매니저", "manager", "moderator", "mod", "info", "help", "test", "testing",

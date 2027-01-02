@@ -6,7 +6,7 @@ import styled from "styled-components";
 import { containsBlockedCommentContent } from "@/features/quiz-comment/lib/commentFilter";
 
 /** 서버 `QuizComment` 내용 한도와 같다(기획 1~100자). */
-export const QUIZ_COMMENT_MAX_LENGTH = 100;
+const QUIZ_COMMENT_MAX_LENGTH = 100;
 
 const DEFAULT_HINT = "닉네임과 프로필, 내 답이 함께 보여요";
 const BLOCKED_WARNING = "연락처나 링크, 부적절한 표현은 남길 수 없어요";

@@ -22,7 +22,7 @@ export type WebQuizQuestionDto = {
   choices: WebQuizChoiceDto[];
 };
 
-export type WebQuizChoiceDto = {
+type WebQuizChoiceDto = {
   id: number;
   content: string;
   /** 0~1, 소수 넷째 자리 반올림. 문항 안 합을 1로 맞추지 않는다. */

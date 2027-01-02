@@ -122,7 +122,6 @@ jobs:
         env:
           NEXT_PUBLIC_API_BASE: ${{ secrets.NEXT_PUBLIC_API_BASE }}
           NEXT_PUBLIC_KAKAO_JS_KEY: ${{ secrets.NEXT_PUBLIC_KAKAO_JS_KEY }}
-          NEXT_PUBLIC_REDIRECT_URI: ${{ secrets.NEXT_PUBLIC_REDIRECT_URI }}
           NEXT_PUBLIC_DITTO_API_KEY: ${{ secrets.NEXT_PUBLIC_DITTO_API_KEY }}
           # 원격 푸시(FCM) 킬 스위치. BE 디바이스 토큰 API 가 라이브라 켜 둔다
           # (POST/DELETE /api/v1/notifications/devices). 진입점이 전부

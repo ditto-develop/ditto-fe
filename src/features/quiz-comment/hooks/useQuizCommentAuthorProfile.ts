@@ -7,7 +7,7 @@ import { QUIZ_COMMENT_ERROR_CODE } from "@/features/quiz-comment/model/errorCode
 import type { QuizCommentAuthorProfile } from "@/features/quiz-comment/model/types";
 import { describeError, getApiErrorCode } from "@/shared/lib/api/apiError";
 
-export type QuizCommentAuthorProfileState =
+type QuizCommentAuthorProfileState =
   | { status: "loading" }
   | { status: "loaded"; data: QuizCommentAuthorProfile }
   | { status: "error"; message: string };
