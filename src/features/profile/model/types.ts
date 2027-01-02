@@ -61,13 +61,6 @@ export interface AnswerMatchSummary {
     matchRate: number;
 }
 
-/** 퀴즈 Q&A 항목 */
-export interface QuizAnswer {
-    questionNumber: number;
-    question: string;
-    answer: string;
-}
-
 /** 소개노트 뷰 상태 */
 export type IntroNoteState =
     | "before_request"   // 대화 신청 전 (신청자 화면)

@@ -430,7 +430,7 @@ const CircleIconWrapper = styled.div`
   margin-left: 8px;
 `;
 
-export const RandomImg = styled.img`
+const RandomImg = styled.img`
   width: 280px;
   height: 280px;
   aspect-ratio: 1/1;

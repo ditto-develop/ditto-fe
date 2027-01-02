@@ -12,9 +12,6 @@ import { APP_STORE_URL, PLAY_STORE_URL } from "@/shared/lib/appStore";
 import { Body1Normal, Button, Caption1, Headline1, Label1Normal, Title2, Title3 } from "@/shared/ui";
 
 interface WebDownloadViewProps {
-  /** Play 스토어 공개 출시 후에는 출시 알림 신청 대신 Google Play 버튼을 보여 준다(`isPlayStoreReleased`). */
-  playStoreReleased: boolean;
-  onAndroidNotify: () => void;
   onOpenDocument: (path: "/settings/terms" | "/settings/privacy" | "/support") => void;
 }
 
@@ -25,15 +22,7 @@ interface WebDownloadViewProps {
  *
  * App Store 버튼은 https 링크다 — iPhone 에서 누르면 App Store 앱의 디토 페이지로 바로 넘어간다.
  */
-export function WebDownloadView({
-  playStoreReleased,
-  onAndroidNotify,
-  onOpenDocument,
-}: WebDownloadViewProps) {
-  const storeActions = (
-    <StoreActions playStoreReleased={playStoreReleased} onAndroidNotify={onAndroidNotify} />
-  );
-
+export function WebDownloadView({ onOpenDocument }: WebDownloadViewProps) {
   return (
     <Page>
       <HeroSection>
@@ -49,7 +38,7 @@ export function WebDownloadView({
                 매주 12개의 질문에 답하면, 나와 같은 답을 고른 사람과 대화가 시작돼요.
               </Body1Normal>
               <HeroActions>
-                {storeActions}
+                <StoreActions />
                 <WebQuizCard href="/play/" onClick={() => trackEvent("web_quiz_entry_click", {})}>
                   <WebQuizCardCopy>
                     <Caption1 as="span" $color="inherit">앱 설치 없이</Caption1>
@@ -122,7 +111,9 @@ export function WebDownloadView({
             <Body1Normal $weight="medium" $align="center" $color="var(--color-semantic-label-neutral)">
               디토는 앱에서 이용할 수 있어요
             </Body1Normal>
-            <FinalActions>{storeActions}</FinalActions>
+            <FinalActions>
+              <StoreActions />
+            </FinalActions>
           </FinalCard>
         </Inner>
       </FinalSection>
@@ -146,10 +137,7 @@ export function WebDownloadView({
   );
 }
 
-function StoreActions({
-  playStoreReleased,
-  onAndroidNotify,
-}: Pick<WebDownloadViewProps, "playStoreReleased" | "onAndroidNotify">) {
+function StoreActions() {
   return (
     <Actions>
       <StoreButton
@@ -163,28 +151,17 @@ function StoreActions({
         <StoreGlyph src="/assets/logo/apple.svg" alt="" aria-hidden="true" width={20} height={20} />
         App Store에서 다운로드
       </StoreButton>
-      {playStoreReleased ? (
-        <StoreButton
-          as="a"
-          href={PLAY_STORE_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          $variant="solid"
-          $size="large"
-        >
-          <StoreGlyph src="/assets/logo/google-play.svg" alt="" aria-hidden="true" width={20} height={20} />
-          Google Play에서 다운로드
-        </StoreButton>
-      ) : (
-        <>
-          <FullWidthButton type="button" $variant="outlined" $size="large" onClick={onAndroidNotify}>
-            Android 출시 알림 받기
-          </FullWidthButton>
-          <Caption1 $align="center" $color="var(--color-semantic-label-alternative)">
-            Android 앱은 준비 중이에요. 출시되면 메일로 알려 드릴게요.
-          </Caption1>
-        </>
-      )}
+      <StoreButton
+        as="a"
+        href={PLAY_STORE_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        $variant="solid"
+        $size="large"
+      >
+        <StoreGlyph src="/assets/logo/google-play.svg" alt="" aria-hidden="true" width={20} height={20} />
+        Google Play에서 다운로드
+      </StoreButton>
     </Actions>
   );
 }
@@ -450,10 +427,6 @@ const Actions = styled.div`
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-`;
-
-const FullWidthButton = styled(Button)`
-  width: 100%;
 `;
 
 /* 버튼 모양의 링크. 스토어로 가는 진짜 링크라 길게 눌러 주소를 복사할 수도 있다. */

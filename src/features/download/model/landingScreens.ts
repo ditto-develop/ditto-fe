@@ -1,12 +1,12 @@
 /** 웹 다운로드 안내(/download)에 들어가는 폰 그림 목록. */
 
 /** scripts/build-landing-shots.mjs 가 만드는 정면 폰 그림의 크기(px). 테두리 바깥 모서리는 투명하다. */
-export const PHONE_IMAGE_WIDTH = 600;
-export const PHONE_IMAGE_HEIGHT = 1260;
+const PHONE_IMAGE_WIDTH = 600;
+const PHONE_IMAGE_HEIGHT = 1260;
 
 /** 첫 화면의 비스듬한 폰 그림 크기(px). 폰이 그림 밖으로 넘치고, 폰 바깥은 투명하다. */
-export const HERO_IMAGE_WIDTH = 800;
-export const HERO_IMAGE_HEIGHT = 1176;
+const HERO_IMAGE_WIDTH = 800;
+const HERO_IMAGE_HEIGHT = 1176;
 
 export interface LandingScreen {
   src: string;

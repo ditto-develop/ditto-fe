@@ -2,7 +2,7 @@
 
 import styled from "styled-components";
 
-export interface FilterChipOption<T extends string> {
+interface FilterChipOption<T extends string> {
   value: T;
   label: string;
 }

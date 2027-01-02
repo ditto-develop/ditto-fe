@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import styled from 'styled-components';
 import { FullScreenModal } from "@/shared/ui";
 import { Nav } from "@/shared/ui";

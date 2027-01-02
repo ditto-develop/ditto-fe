@@ -10,7 +10,7 @@ import { getAccessToken } from "@/shared/lib/auth";
 import { getExternalApiBase } from "@/shared/lib/api/externalClient";
 
 /** wss://api.ditto.pics/ws — SockJS가 아니라 순수 STOMP over WebSocket. */
-export function getChatSocketUrl(): string {
+function getChatSocketUrl(): string {
   const explicit = process.env.NEXT_PUBLIC_CHAT_WS_URL;
   if (explicit) return explicit;
 
@@ -201,7 +201,7 @@ type ChatRoomsSocketHandlers = {
   onError?: (reason: string) => void;
 };
 
-export type ChatRoomsSocket = {
+type ChatRoomsSocket = {
   activate: () => void;
   deactivate: () => Promise<void>;
   /** 끊겨 있으면 백오프를 기다리지 않고 지금 다시 붙는다. */

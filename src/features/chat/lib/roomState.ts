@@ -139,7 +139,7 @@ export function getSystemMessageText(
 }
 
 /** 투표 SYSTEM 메시지에서 뽑아낸 사건. 그 외 메시지는 null이다. */
-export type VoteSystemEvent = {
+type VoteSystemEvent = {
   code: typeof CHAT_SYSTEM_EVENT_VOTE_CREATED | typeof CHAT_SYSTEM_EVENT_VOTE_CLOSED;
   voteId: number;
 };

@@ -3,9 +3,6 @@
  * Figma: 3.1 매칭 & 프로필
  */
 
-/** 매칭 결과 카드 타입 */
-export type MatchCardType = "one" | "many" | "failmatch" | "beforematch";
-
 /** 매칭 프로필 정보 */
 export interface MatchProfile {
     id: string;
@@ -19,25 +16,8 @@ export interface MatchProfile {
     matchRate?: number; // 일치율 (12개 중 N개)
 }
 
-/** 1:1 매칭 결과 */
-export interface OneOnOneMatch {
-    id: string;
-    profile: MatchProfile;
-    matchRate: number;
-    hasRequested: boolean; // 내가 대화를 신청했는지
-    hasReceivedRequest: boolean; // 상대가 대화를 신청했는지
-}
-
-/** 그룹 매칭 결과 */
-export interface GroupMatch {
-    id: string;
-    members: MatchProfile[];
-    groupName: string;
-    acceptStatus: "pending" | "accepted" | "rejected";
-}
-
 /** Match badge 정보 (ContentBadge에 사용) */
-export interface MatchBadgeInfo {
+interface MatchBadgeInfo {
     label: string;
     variant: "positive" | "cautionary" | "destructive" | "navy";
     matchDescription: string;

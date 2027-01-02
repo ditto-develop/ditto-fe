@@ -165,7 +165,7 @@ function waitAtMost<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T>
  *
  * 토큰을 지워도 되는 건 `rejected`뿐이다.
  */
-export type RefreshResult =
+type RefreshResult =
     | { kind: "ok"; accessToken: string }
     /** 서버가 세션 종료(`SESSION_ENDED_REFRESH_CODES`)나 제재로 거부했다. */
     | { kind: "rejected"; code: string }
@@ -298,7 +298,6 @@ export function whenRefreshSettled(): Promise<void> {
 }
 
 // 토큰 refresh 정본: 동시에 여러 401이 발생해도 refresh 요청은 1회만 발생(single-flight).
-// generated client(client.ts)의 tryRefreshToken도 이 함수로 위임된다.
 let refreshPromise: Promise<RefreshResult> | null = null;
 
 export function refreshSession(): Promise<RefreshResult> {
@@ -443,4 +442,3 @@ export async function externalApiFetch<T>(
         throw err;
     }
 }
-

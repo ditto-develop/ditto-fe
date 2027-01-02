@@ -9,7 +9,7 @@ import { normalizePathname } from "@/shared/lib/routePath";
  * 방별·사람별 분석이 필요하면 GA4 가 아니라 BigQuery 에서 한다.
  */
 
-export interface ScreenInfo {
+interface ScreenInfo {
   /** 리포트에서 보는 이름. snake_case. */
   screenName: string;
   /** 라우트 패턴. 어느 코드에서 온 화면인지 되짚을 때 쓴다. */
@@ -44,7 +44,6 @@ const STATIC_SCREENS: Record<string, string> = {
   "/settings/withdraw": "settings_withdraw",
   "/auth/callback": "auth_callback",
   "/oauth/kakao": "oauth_kakao",
-  "/localogin": "localogin",
   "/report": "report",
   // 퀴즈 결과 댓글(IMP-4). /records/[quizSetId] 와 형제인 정적 경로다.
   "/records/comments": "quiz_comments",
@@ -114,17 +113,12 @@ function fallbackScreen(path: string): ScreenInfo {
 }
 
 /**
- * 추적할 화면인지 판정하고 이름을 돌려준다.
- *
- * `null` 이면 **추적하지 않는다** — 지금은 관리자 화면이 여기 해당한다.
- * 운영자가 하루에도 수십 번 드나드는 화면이라 그대로 섞이면 실사용 지표가 오염된다.
+ * 경로를 화면 이름으로 바꾼다.
  */
-export function resolveScreen(pathname: string): ScreenInfo | null {
+export function resolveScreen(pathname: string): ScreenInfo {
   // trailingSlash: true 라 하드 로드는 "/home/", 클라이언트 내비게이션은 "/home" 이다.
   // 정규화하지 않으면 같은 화면이 리포트에서 둘로 쪼개진다.
   const path = normalizePathname(pathname);
-
-  if (path === "/admin" || path.startsWith("/admin/")) return null;
 
   const staticName = STATIC_SCREENS[path];
   if (staticName) return { screenName: staticName, screenPath: path };

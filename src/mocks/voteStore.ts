@@ -9,7 +9,7 @@ import type { CastVoteRequest, CreateGroupVoteRequest, GroupVote } from "@/featu
  */
 
 /** 목업 로그인 사용자. `my-profile.json`의 userId와 같다. */
-export const MOCK_MY_MEMBER_ID = 1;
+const MOCK_MY_MEMBER_ID = 1;
 
 /** 목업 그룹 방(roomId 3)의 활성 멤버 수 — 나 + counterpartMemberIds 3명. */
 const MOCK_TOTAL_MEMBERS = 4;

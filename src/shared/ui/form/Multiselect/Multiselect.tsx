@@ -5,18 +5,18 @@ import styled from "styled-components";
 
 type ChipSize = "xsmall" | "small" | "medium" | "large";
 
-export interface ChipOption {
+interface ChipOption {
   label: string;
   value: string;
 }
 
-export interface SizeConfig {
+interface SizeConfig {
   width?: number | string;
   height?: number | string;
   padding?: string
 }
 
-export interface MultiSelectChipProps {
+interface MultiSelectChipProps {
   option: ChipOption;              // label + value를 한 번만 전달
   size?: ChipSize;
   selectedValues: string[];        // 현재 선택된 값 리스트

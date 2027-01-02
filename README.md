@@ -16,8 +16,6 @@
 | Animation | Framer Motion, Lottie |
 | UI Icons | Lucide React |
 | Testing | Vitest, Playwright, Cypress |
-| Component Explorer | Storybook 8 |
-| Containerization | Docker, Docker Compose |
 | Deployment | AWS EC2 (via GitHub Actions) |
 
 ---
@@ -43,7 +41,6 @@ npm install
 
 ```env
 NEXT_PUBLIC_KAKAO_JS_KEY=your_kakao_js_key
-NEXT_PUBLIC_REDIRECT_URI=http://localhost:3000/auth/callback
 NEXT_PUBLIC_API_BASE=https://ditto.pics
 ```
 
@@ -72,9 +69,6 @@ npm run dev
 | `npm run cypress:run` | 실행 중인 로컬 서버 대상으로 Cypress E2E 테스트 실행 |
 | `npm run test:e2e:cypress` | 개발 서버 실행 후 Cypress E2E 테스트 실행 |
 | `npm run verify` | lint + typecheck + test 통합 검증 |
-| `npm run storybook` | Storybook 개발 서버 실행 (port 6006) |
-| `npm run build-storybook` | Storybook 정적 빌드 |
-| `npm run generate-client` | OpenAPI 스펙으로 API 클라이언트 자동 생성 |
 
 ---
 
@@ -129,31 +123,6 @@ src/
 
 ---
 
-## Docker로 실행
-
-### 개발/프로덕션 전체 실행
-
-```bash
-docker compose up --build
-```
-
-| 서비스 | 포트 | 설명 |
-|--------|------|------|
-| `web` | 3000 | Next.js 앱 |
-| `storybook` | 6006 | Storybook 정적 서버 |
-
-### 개별 빌드
-
-```bash
-# Next.js 앱만 빌드
-docker build --target runner -t ditto-web .
-
-# Storybook만 빌드
-docker build --target storybook-runner -t ditto-storybook .
-```
-
----
-
 ## API 클라이언트 재생성
 
 > ⚠️ **`npm run generate-client`는 더 이상 쓰지 않습니다.**
@@ -161,9 +130,8 @@ docker build --target storybook-runner -t ditto-storybook .
 > BE 스펙은 REST Docs로 만들어져 명명된 스키마가 없습니다. 라이브 스펙으로 재생성하면
 > `api_v1_chat_rooms_roomId_votes_696220761` 같은 해시 이름이 나와 타입으로 쓸 수 없습니다.
 >
-> `src/shared/lib/api/generated/`는 **동결 상태**입니다 — 남은 `models/`는 타입 참조용,
-> `core/`는 `client.ts`·`adminClient.ts`의 request 래퍼입니다.
-> 호출 코드를 만들던 `services/`는 실제 서버에 없는 경로를 가리켜 삭제했습니다(2026-09-17).
+> `src/shared/lib/api/generated/`는 **동결 상태**이고, 지금 쓰는 타입(`models/`)만 남아 있습니다.
+> 호출 코드를 만들던 `services/`(2026-09-17)와 `core/`(2027-01)는 삭제했습니다.
 >
 > **새 엔드포인트는 수기 레이어(`externalApiFetch`)로 붙입니다.** chat·vote·matching이 그 방식입니다.
 

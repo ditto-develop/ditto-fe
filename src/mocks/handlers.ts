@@ -52,17 +52,6 @@ import userAnswerMatch from "@/mocks/fixtures/user-answer-match.json";
 import userRatings from "@/mocks/fixtures/user-ratings.json";
 import memberReviews from "@/mocks/fixtures/member-reviews.json";
 import mySanction from "@/mocks/fixtures/my-sanction.json";
-import {
-  adminActiveQuizSets,
-  adminDummyMatchResult,
-  adminLoginResult,
-  adminMatchCandidateList,
-  adminMatchList,
-  adminQuizProgress,
-  adminSeedResult,
-  adminStats,
-  adminUsers,
-} from "@/mocks/adminData";
 
 type SuccessEnvelope = {
   success: true;
@@ -96,20 +85,6 @@ function roomIdFromUrl(url: string): number {
 function voteIdFromUrl(url: string): number {
   return Number(new URL(url).pathname.match(/\/votes\/([^/]+)/)?.[1]);
 }
-
-const emptyList = {
-  items: [],
-  total: 0,
-  page: 1,
-  limit: 20,
-};
-
-/**
- * 어드민 '시간 임시 조정'의 목업 상태. 라이브 BE는 Redis에 저장하지만 목업은 인메모리다
- * — 새로고침하면 초기화된다. 이 값이 /system/state의 period로 그대로 나가야
- * 오버라이드가 화면(홈·채팅 개방 판정)에 실제로 반영된다.
- */
-let systemPeriodOverride: string | null = null;
 
 let notificationSettings = { ...notificationSettingsFixture };
 let blockedUsers = [...blockedUsersFixture];
@@ -258,17 +233,10 @@ export const handlers = [
   ),
 
   http.get(apiPath("/system/state"), () =>
-    HttpResponse.json(
-      success({ ...systemState, period: systemPeriodOverride ?? systemState.period }),
-    ),
+    HttpResponse.json(success(systemState)),
   ),
-  http.post(apiPath("/users/local-login"), () => HttpResponse.json(success(localLogin))),
-  // admin 로그인: /admin/login → POST /api/users/login → data.accessToken 저장
-  http.post(apiPath("/users/login"), () => HttpResponse.json(success(adminLoginResult))),
   http.post(apiPath("/users/auth/refresh"), () => HttpResponse.json(success(localLogin))),
   http.post(apiPath("/users/auth/logout"), () => HttpResponse.json(success(null))),
-  // admin 사용자 목록(GET) — POST /users(가입)와 메서드로 구분
-  http.get(apiPath("/users"), () => HttpResponse.json(success(adminUsers))),
   http.post(apiPath("/users"), () => HttpResponse.json(success(user))),
   // 카카오 로그인 직후 회원가입 단계와 설정 화면에서 받아오는 현재 사용자 정보
   http.get(apiPath("/users/me"), () => HttpResponse.json(success(currentUser))),
@@ -364,8 +332,6 @@ export const handlers = [
   }),
   http.post(apiPath("/feedbacks"), () => HttpResponse.json(success({ id: 51 }))),
 
-  // Android 출시 알림 신청(BE 요청 명세 docs/be-request-launch-notifications.md). 같은 이메일이어도 성공이다.
-  http.post(apiPath("/launch-notification-requests"), () => HttpResponse.json(success(null))),
 
   // 비회원 웹 퀴즈(ditto-server ADR 0065). 지난주 1:1 문항과 선택 비율만 준다.
   http.get(apiPath("/web-quiz/current"), () => HttpResponse.json(success(webQuizCurrent()))),
@@ -373,8 +339,7 @@ export const handlers = [
   http.get(apiPath("/users/me/sanction"), () => HttpResponse.json(success(mySanction))),
 
   http.post(apiPath("/users/[^/]+/leave"), () => HttpResponse.json(success(user))),
-  http.get(apiPath("/users/nickname/[^/]+/availability"), () => HttpResponse.json(success({ available: true }))),
-  // v2 는 쿼리 파라미터 + 10분 예약(BE 위키 Frontend-QA-Fixes-Guide §1).
+  // 닉네임 중복 확인은 v2 다. 쿼리 파라미터 + 10분 예약(BE 위키 Frontend-QA-Fixes-Guide §1).
   http.get(/\/api\/v2\/users\/nickname\/availability(?:\?.*)?$/, () =>
     HttpResponse.json(
       success({ available: true, reservedUntil: new Date(Date.now() + 10 * 60 * 1000).toISOString() }),
@@ -397,7 +362,6 @@ export const handlers = [
   http.get(apiPath("/users/[^/]+/answers"), () => HttpResponse.json(success(userAnswerMatch))),
   http.get(apiPath("/users/[^/]+/ratings"), () => HttpResponse.json(success(userRatings))),
   http.post(apiPath("/users/[^/]+/ratings"), () => HttpResponse.json(success(null))),
-  http.post(apiPath("/auth/kakao/callback"), () => HttpResponse.json(success(localLogin))),
 
   // 채팅(PR #103/#105/#119/#128 계약). 1:1·그룹·재매칭이 모두 이 경로를 쓴다.
   // 메시지 전송은 REST가 아니라 STOMP라 여기엔 없다.
@@ -515,39 +479,6 @@ export const handlers = [
     if (!vote) return failure("8201", "존재하지 않는 투표입니다.", 404);
     return HttpResponse.json(success(closeMockVote(vote)));
   }),
-
-  http.get(apiPath("/admin/stats"), () => HttpResponse.json(success(adminStats))),
-  http.get(apiPath("/admin/matches"), () => HttpResponse.json(success(adminMatchList))),
-  http.get(apiPath("/admin/quiz-progress"), () => HttpResponse.json(success(adminQuizProgress))),
-  http.get(apiPath("/admin/users/[^/]+/match-candidates"), () => HttpResponse.json(success(adminMatchCandidateList))),
-  http.get(apiPath("/admin/quiz-sets/active"), () => HttpResponse.json(success(adminActiveQuizSets))),
-  http.post(apiPath("/admin/system/override"), async ({ request }) => {
-    const body = (await request.json().catch(() => null)) as { period?: string } | null;
-    if (body?.period) systemPeriodOverride = body.period;
-    return HttpResponse.json(success(null));
-  }),
-  http.delete(apiPath("/admin/system/override"), () => {
-    systemPeriodOverride = null;
-    return HttpResponse.json(success(null));
-  }),
-  http.post(apiPath("/admin/quiz-progress/reset"), () => HttpResponse.json(success(null))),
-  http.post(apiPath("/admin/seed-dummy"), () => HttpResponse.json(success(adminSeedResult))),
-  http.post(apiPath("/admin/match-requests/dummy-request"), () => HttpResponse.json(success(adminDummyMatchResult))),
-  http.get(apiPath("/quizzes"), () => HttpResponse.json(success(emptyList))),
-  http.post(apiPath("/quizzes"), () => HttpResponse.json(success(null))),
-  http.get(apiPath("/quizzes/[^/]+"), () => HttpResponse.json(success(null))),
-  http.patch(apiPath("/quizzes/[^/]+"), () => HttpResponse.json(success(null))),
-  http.delete(apiPath("/quizzes/[^/]+"), () => HttpResponse.json(success(null))),
-  http.get(apiPath("/quiz-sets"), () => HttpResponse.json(success(emptyList))),
-  http.post(apiPath("/quiz-sets"), () => HttpResponse.json(success(null))),
-  http.get(apiPath("/quiz-sets/[^/]+"), () => HttpResponse.json(success(quizSetWithProgress))),
-  http.patch(apiPath("/quiz-sets/[^/]+"), () => HttpResponse.json(success(null))),
-  http.delete(apiPath("/quiz-sets/[^/]+"), () => HttpResponse.json(success(null))),
-  http.post(apiPath("/quiz-sets/[^/]+/activate"), () => HttpResponse.json(success(null))),
-  http.post(apiPath("/quiz-sets/[^/]+/deactivate"), () => HttpResponse.json(success(null))),
-  http.patch(apiPath("/quiz-sets/[^/]+/reorder"), () => HttpResponse.json(success(null))),
-  http.get(apiPath("/roles"), () => HttpResponse.json(success([]))),
-  http.get(apiPath("/roles/[^/]+"), () => HttpResponse.json(success(null))),
 
   http.all(/\/api(?:\/v1)?\/.*(?:\?.*)?$/, ({ request }) => {
     console.warn(`[MSW] Add a fixture-backed handler for ${request.method} ${request.url}`);

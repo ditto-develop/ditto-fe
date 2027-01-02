@@ -13,7 +13,7 @@ import type {
  *
  * 계측은 **절대 앱을 깨뜨리면 안 된다.** 아래 모든 함수는 스크립트가 없으면
  * 조용히 아무 일도 하지 않는다. 실제로 안 붙는 경우가 흔하다:
- *   - 측정 ID 가 비어 있다(로컬 dev, Cypress, Storybook)
+ *   - 측정 ID 가 비어 있다(로컬 dev, Cypress)
  *   - 광고 차단기가 gtag.js 요청을 막았다(웹 방문자 일부)
  *   - 아직 `strategy="afterInteractive"` 로드가 끝나지 않았다
  */
@@ -34,7 +34,7 @@ function getMeasurementId(): string {
 }
 
 /** 측정 ID 가 있는지. `ClientLayout`이 스크립트를 붙일지 결정할 때도 쓴다. */
-export function isAnalyticsEnabled(): boolean {
+function isAnalyticsEnabled(): boolean {
   return getMeasurementId() !== "";
 }
 
@@ -55,6 +55,8 @@ function getGtag(): Window["gtag"] {
   return window.gtag;
 }
 
+let initialized = false;
+
 /**
  * gtag.js 스니펫이 기대하는 큐를 미리 만들어 둔다.
  *
@@ -65,26 +67,25 @@ function getGtag(): Window["gtag"] {
  * 그냥 메모리 위의 배열이라 어디로도 나가지 않는다. 대신 이렇게 해 두면 Cypress 가
  * 외부 요청 없이 `window.dataLayer` 를 읽어 "가입 퍼널 이벤트가 실제로 나갔는지"를
  * 검증할 수 있다. 계측은 화면에 아무것도 안 보이는 코드라, 회귀를 잡을 방법이
- * 이것뿐이다. `js`/`config` 설정은 ID 가 있을 때만 넣는다.
+ * 이것뿐이다. 운영 웹에서는 공통 head의 GTM 스크립트가 큐와 `js` 명령을 먼저 준비한다.
  */
 export function initGtagQueue(): void {
-  if (typeof window === "undefined") return;
-  if (window.gtag) return;
+  if (typeof window === "undefined" || initialized) return;
+  initialized = true;
 
-  window.dataLayer = window.dataLayer ?? [];
-  const dataLayer = window.dataLayer;
-  // 공식 스니펫의 `function gtag(){dataLayer.push(arguments)}` 와 같은 일을 한다.
-  // 태그는 배열 유사 객체를 읽으므로 진짜 배열이어도 동일하게 처리된다.
-  const gtag: Gtag = (...args: unknown[]) => {
-    dataLayer.push(args);
-  };
-  window.gtag = gtag;
+  if (!window.gtag) {
+    window.dataLayer = window.dataLayer ?? [];
+    const dataLayer = window.dataLayer;
+    window.gtag = (...args: unknown[]) => {
+      dataLayer.push(args);
+    };
+    if (isAnalyticsEnabled()) window.gtag("js", new Date());
+  }
 
   // 측정 ID 가 없으면 여기까지다 — 큐만 있고 아무 데도 보내지 않는다.
   if (!isAnalyticsEnabled()) return;
 
-  gtag("js", new Date());
-  gtag("config", getMeasurementId(), {
+  window.gtag("config", getMeasurementId(), {
     /**
      * 자동 페이지뷰를 끈다. `useScreenTracking` 이 수동으로 보낸다.
      * 켜 두면 `ClientLayout` 의 리다이렉트마다 유령 조회가 쌓인다.

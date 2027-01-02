@@ -7,7 +7,6 @@ import { trackEvent } from "@/shared/lib/analytics";
 import { useMyProfile } from "@/features/profile/hooks/useMyProfile";
 import { WITHDRAW_REASONS } from "@/features/settings/model/withdrawReasons";
 import { API_ERROR_CODE, hasApiErrorCode } from "@/shared/lib/api/apiError";
-import { clearToken } from "@/shared/lib/api/client";
 import { leaveExternalUser } from "@/shared/lib/api/externalApi";
 import { clearTokens } from "@/shared/lib/auth";
 import { registerDeviceToken, releasePushToken } from "@/shared/lib/native/pushNotifications";
@@ -103,7 +102,6 @@ export function WithdrawContainer() {
 
   // 탈퇴 후에는 보유 토큰이 모두 무효(6012)다. 세션을 지우고 첫 화면으로 보낸다.
   const handleSuccessClose = () => {
-    clearToken();
     clearTokens();
     router.replace("/");
   };

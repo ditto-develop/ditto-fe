@@ -152,7 +152,6 @@ export const BLOCKING_SANCTION_CODES: readonly string[] = [
  * 제재(6006/6007)는 특정 화면이 아니라 세션 전체에 걸린다.
  * api 레이어가 feature/라우터를 직접 알지 않도록 이벤트만 쏘고,
  * SanctionGate가 받아 제재 안내 화면으로 보낸다.
- * externalClient와 generated client 양쪽에서 모두 사용한다.
  */
 export const SANCTION_EVENT = "ditto:sanctioned";
 

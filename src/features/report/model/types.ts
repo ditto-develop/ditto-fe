@@ -1,6 +1,5 @@
 import type { ImageAttachment } from "@/shared/hooks/useImageAttachments";
 import type {
-  PresignedUpload,
   PresignedUploadFileRequest,
   PresignedUploadsResponse,
 } from "@/shared/lib/api/presignedUpload";
@@ -30,8 +29,6 @@ export type ReportEvidence = ImageAttachment;
 
 /** POST /api/v1/user-reports/image-upload-urls — 파일당 최대 5 MiB. */
 export type ImageUploadFileRequest = PresignedUploadFileRequest;
-
-export type ImageUploadUrl = PresignedUpload;
 
 export type ImageUploadUrlsResponse = PresignedUploadsResponse;
 

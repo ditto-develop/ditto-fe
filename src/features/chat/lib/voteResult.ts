@@ -92,11 +92,6 @@ export function summarizeVoteOutcome(vote: GroupVote): VoteOutcome | null {
   };
 }
 
-/** 내가 한 표라도 던졌는가. 제출 화면과 결과 화면을 가르는 기준이다. */
-export function hasVoted(myVote: MyVote | null): boolean {
-  return myVote !== null;
-}
-
 /**
  * 생성 화면의 날짜·시간 입력을 요청 본문의 `meetAt`으로 조립한다.
  * 서버는 분 단위로만 판정하므로 초는 항상 00이다.
@@ -123,11 +118,6 @@ export function formatMeetAt(meetAt: string): string {
   const minuteLabel = minutes > 0 ? ` ${minutes}분` : "";
 
   return `${month}월 ${day}일 ${weekday} ${period} ${hour}시${minuteLabel}`;
-}
-
-/** 배너·카드의 진행 문구. 예: `"3/4명 참여"`. */
-export function formatVoteProgress(vote: GroupVote): string {
-  return `${vote.votedCount}/${vote.totalMembers}명 참여`;
 }
 
 /**

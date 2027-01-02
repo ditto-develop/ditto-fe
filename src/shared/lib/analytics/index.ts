@@ -7,24 +7,13 @@
  */
 
 export type {
-  AnalyticsContext,
-  AnalyticsEventMap,
-  AnalyticsEventName,
-  AnalyticsPeriod,
-  CardName,
   ChatRoomType,
-  LoginMethod,
-  LoginProvider,
   NotificationLinkKind,
-  SignupStepName,
-  StoreName,
   WebQuizResultAction,
   WebQuizShareChannel,
-  WebQuizShareOutcome,
 } from "@/shared/lib/analytics/events";
 export { SIGNUP_STEP_NAMES } from "@/shared/lib/analytics/events";
 export { getGtagScriptSrc, trackEvent } from "@/shared/lib/analytics/gtag";
 export { rememberLoginAttempt, takeLoginAttempt } from "@/shared/lib/analytics/loginAttempt";
 export { trackCardClick, useCardImpression } from "@/shared/lib/analytics/useCardImpression";
-export type { LoginAttempt } from "@/shared/lib/analytics/loginAttempt";
 export { useAnalytics } from "@/shared/lib/analytics/useAnalytics";

@@ -119,7 +119,7 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
    * 보호 경로면 심사자가 링크를 눌렀을 때 로그인 화면으로 튕겨 내용 자체를 볼 수 없다.
    * 네 화면 모두 정적 텍스트라 API 호출이 없어 비로그인으로 열려도 문제가 없다.
    *
-   * 웹 다운로드 안내·Android 출시 알림 신청도 같다 — 로그인하지 않은 브라우저 방문자가 보는 화면이고,
+   * 웹 다운로드 안내도 같다(/download/android 는 그리로 넘기는 옛 주소) — 로그인하지 않은 브라우저 방문자가 보는 화면이고,
    * 로그인 상태여도 홈으로 되돌리지 않는다.
    */
   const isPublicDocPath =
@@ -138,10 +138,7 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
     isOAuthFlowPath ||
     isSanctionPath ||
     isPublicDocPath ||
-    isWebQuizPath ||
-    path === '/localogin';
-  // 관리자 경로: ClientLayout 리다이렉트/스플래시 완전 제외
-  const isAdminPath = path === '/admin' || path.startsWith('/admin/');
+    isWebQuizPath;
   /**
    * 로그인 상태면 홈으로 넘겨야 하는 경로(=사실상 루트 "/").
    * 리다이렉트 effect 와 Splash 계산이 같은 판정을 봐야 해서 여기서 한 번만 만든다.
@@ -151,8 +148,7 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
     !isOAuthFlowPath &&
     !isSanctionPath &&
     !isPublicDocPath &&
-    !isWebQuizPath &&
-    path !== '/localogin';
+    !isWebQuizPath;
 
   /**
    * 브라우저면 이 화면 대신 앱 다운로드 안내를 그린다(`shouldShowWebDownload`). 앱 웹뷰인지는
@@ -326,7 +322,7 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
   }, [isHydrated]);
 
   useEffect(() => {
-    if (!isHydrated || isAdminPath || webGated) return;
+    if (!isHydrated || webGated) return;
     // isLoggedIn state는 pathname 변경 시 별도 effect에서 동기화되어 이 렌더에서는
     // 아직 stale일 수 있다(예: 회원가입 중 토큰 세팅 후 보호 경로로 첫 진입).
     // stale 값으로 잘못 리다이렉트하지 않도록 세션을 즉시 재계산해서 사용한다.
@@ -377,8 +373,7 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
       return;
     }
     // 로그인 상태: 루트(/) → refresh 검증 성공 후 홈으로 리다이렉트.
-    // OAuth 콜백 경로는 KakaoCallback이 라우팅을 담당하므로 제외하고,
-    // /localogin도 제외한다(isHomeRedirectCandidate 참고).
+    // OAuth 콜백 경로는 KakaoCallback이 라우팅을 담당하므로 제외한다(isHomeRedirectCandidate 참고).
     // 제재 화면은 토큰이 살아 있는 403(6006/6007) 진입도 있으므로 /home으로 되돌리지 않는다.
     // 약관·고객 지원 화면은 로그인 상태에서도 그대로 머물러야 한다 — 설정에서
     // 들어오는 정상 경로라 /home 으로 되돌리면 로그인 사용자는 이 화면을 아예 못 본다.
@@ -458,7 +453,6 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
     isLoggedIn,
     isPublicPath,
     isHomeRedirectCandidate,
-    isAdminPath,
     webGated,
     path,
     router,
@@ -466,7 +460,6 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
 
   // showSplash를 state 없이 순수 파생값으로 계산
   const showSplash = (() => {
-    if (isAdminPath) return false;                  // 관리자 경로: 스플래시 없음
     if (webGated) return false;                     // 브라우저: 다운로드 안내가 바로 뜬다
     /**
      * 스플래시가 받는 화면은 **루트(브랜드)와 홈(첫 진입) 둘뿐이다**(`isBootSplashPath`).
@@ -537,7 +530,7 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
    * 최대 6초간 스플래시 아래 마운트돼 있다가 /home 으로 replace 되므로, 그대로 세면
    * 가입 퍼널 입구인 landing 화면의 지표가 통째로 망가진다.
    *
-   * 측정 ID 가 없으면(로컬 dev · Cypress · Storybook) 전부 no-op 이다.
+   * 측정 ID 가 없으면(로컬 dev · Cypress) 전부 no-op 이다.
    */
   useAnalytics({ enabled: !showSplash, isLoggedIn });
 

@@ -157,7 +157,7 @@ export function resolveFeatureVisibility(serverValue: boolean | null, testerMode
 }
 
 /** Cypress `cy.enableTesterMode()` 도 이 키를 쓴다(cypress/support/commands.ts). */
-export const TESTER_MODE_STORAGE_KEY = "ditto.testerMode";
+const TESTER_MODE_STORAGE_KEY = "ditto.testerMode";
 
 const TESTER_MODE_CHANGE_EVENT = "ditto:tester-mode-change";
 
@@ -198,7 +198,7 @@ export const SECRET_TAP_COUNT = 7;
 /** 직전 탭과 이보다 오래 떨어지면 처음부터 다시 센다. */
 export const SECRET_TAP_GAP_MS = 1000;
 
-export type TapState = { count: number; lastAt: number };
+type TapState = { count: number; lastAt: number };
 
 export const INITIAL_TAP_STATE: TapState = { count: 0, lastAt: 0 };
 

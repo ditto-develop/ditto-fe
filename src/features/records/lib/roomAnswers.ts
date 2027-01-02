@@ -30,7 +30,7 @@ function byOrder<T extends { order: number }>(items: T[]): T[] {
   return [...items].sort((a, b) => a.order - b.order);
 }
 
-export type PairAnswerGroups = {
+type PairAnswerGroups = {
   same: QuizCompareItem[];
   different: QuizCompareItem[];
 };
@@ -43,7 +43,7 @@ export function groupPairAnswers(data: QuizCompareResponse): PairAnswerGroups {
   };
 }
 
-export type GroupAnswerGroups = {
+type GroupAnswerGroups = {
   /** "반반 갈린 질문" — 서버 `splitQuizIds` 순서(인원 차가 작은 순, 최대 3개). */
   split: QuizDistributionItem[];
   /** "다 같이 고른 답" */

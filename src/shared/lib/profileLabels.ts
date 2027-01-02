@@ -38,7 +38,7 @@ export const OCCUPATION_LABELS: Record<string, string> = {
     etc: "기타",
 };
 
-export const INTEREST_LABELS: Record<string, string> = {
+const INTEREST_LABELS: Record<string, string> = {
     workout: "💪 운동",
     "movie-drama": "🍿 영화/드라마",
     exhibition: "🖼️ 전시",

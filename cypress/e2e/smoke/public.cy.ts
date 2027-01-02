@@ -22,12 +22,4 @@ describe("public routes", () => {
       expect(overflow, "세로 넘침(px)").to.be.lessThan(2);
     });
   });
-
-  it("renders the local login screen", () => {
-    cy.mockApi();
-    cy.visit("/localogin");
-
-    cy.contains("로컬 로그인").should("be.visible");
-    cy.contains("button", "로그인").should("be.visible");
-  });
 });

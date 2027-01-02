@@ -8,7 +8,7 @@ import { hasMovedBeyondSlop } from "@/shared/lib/gestureSlop";
 /** 이만큼 누르고 있으면 길게 누른 것으로 본다. */
 const LONG_PRESS_DELAY_MS = 500;
 
-export type LongPressHandlers = {
+type LongPressHandlers = {
   onPointerDown: (event: PointerEvent) => void;
   onPointerMove: (event: PointerEvent) => void;
   onPointerUp: () => void;

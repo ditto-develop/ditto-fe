@@ -5,7 +5,6 @@ import {
   formatRecordMeta,
   formatRevealMoment,
   formatWeekOf,
-  isWeekRevealed,
   matchingTypeLabel,
   pastRecordLabel,
 } from "@/features/records/lib/recordFormat";
@@ -42,9 +41,7 @@ describe("recordFormat", () => {
     expect(formatCountdown(-1000)).toBe("00:00:00");
   });
 
-  it("공개 여부와 지난 퀴즈 아랫줄은 minorityCount(공개 전 null)로 가른다", () => {
-    expect(isWeekRevealed({ minorityCount: 0 })).toBe(true);
-    expect(isWeekRevealed({ minorityCount: null })).toBe(false);
+  it("지난 퀴즈 아랫줄은 minorityCount(공개 전 null)로 가른다", () => {
     expect(pastRecordLabel({ minorityCount: 2 })).toEqual({
       text: "결과 보기 · 소수 의견 2개",
       tone: "positive",

@@ -41,12 +41,6 @@ describe("resolveScreen", () => {
     expect(resolveScreen("/quiz/42")?.screenName).toBe("quiz_detail");
   });
 
-  it("관리자 경로는 추적하지 않는다", () => {
-    // 운영자가 하루에도 수십 번 드나들어 실사용 지표를 오염시킨다.
-    expect(resolveScreen("/admin")).toBeNull();
-    expect(resolveScreen("/admin/matches/")).toBeNull();
-  });
-
   it("표에 없는 경로에서도 식별자로 보이는 세그먼트는 가린다", () => {
     // 라우트를 추가하고 표를 고치는 걸 잊는 일은 반드시 생긴다. 잊었을 때
     // 최소한 식별자만은 새어 나가지 않아야 한다.
