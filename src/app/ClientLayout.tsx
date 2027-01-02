@@ -119,7 +119,7 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
    * 보호 경로면 심사자가 링크를 눌렀을 때 로그인 화면으로 튕겨 내용 자체를 볼 수 없다.
    * 네 화면 모두 정적 텍스트라 API 호출이 없어 비로그인으로 열려도 문제가 없다.
    *
-   * 웹 다운로드 안내·Android 출시 알림 신청도 같다 — 로그인하지 않은 브라우저 방문자가 보는 화면이고,
+   * 웹 다운로드 안내도 같다(/download/android 는 그리로 넘기는 옛 주소) — 로그인하지 않은 브라우저 방문자가 보는 화면이고,
    * 로그인 상태여도 홈으로 되돌리지 않는다.
    */
   const isPublicDocPath =
