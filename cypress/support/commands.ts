@@ -207,7 +207,6 @@ Cypress.Commands.add("mockApi", (options: MockApiOptions = {}) => {
     week: 1,
     period: API_PERIOD_BY_NAME[systemPeriod],
   }, "getSystemState");
-  mockFixture("POST", ["**/api/users/local-login", "**/api/v1/users/local-login"], "local-login.json", "localLogin");
   // 토큰 refresh는 credentials:'include'로 요청되므로 응답에도
   // access-control-allow-credentials/origin echo 헤더가 필요하다(와일드카드 불가).
   cy.fixture("local-login.json").then((data: unknown) => {

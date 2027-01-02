@@ -8,7 +8,6 @@ import { useSettings } from "@/features/settings/hooks/useSettings";
 import { SETTINGS_EXTERNAL_LINKS } from "@/features/settings/model/externalLinks";
 import { POLICY_VISIBILITY } from "@/features/settings/model/policyVisibility";
 import type { NotificationSettingKey } from "@/features/settings/model/types";
-import { clearToken } from "@/shared/lib/api/client";
 import { useFeatureFlag } from "@/shared/lib/hooks/useFeatureFlag";
 import { clearTokens } from "@/shared/lib/auth";
 import { logoutExternal } from "@/shared/lib/api/externalApi";
@@ -130,7 +129,6 @@ export function SettingsContainer() {
       await releasePushToken();
       await logoutExternal().catch(() => null);
       clearTokens();
-      clearToken();
       router.replace("/");
     } finally {
       loggingOut.current = false;

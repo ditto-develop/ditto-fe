@@ -23,7 +23,6 @@ export function isWebGateEnabled(): boolean {
  * - 계정 삭제 안내: Google Play 에 계정 삭제 URL 로 제출한 주소다. 앱을 지운 사람이 브라우저로 연다.
  * - OAuth 콜백: 앱 웹뷰에서만 쓰지만, 로그인 도중 브리지가 늦게 붙는 경우가 있어도 로그인이
  *   끊기지 않게 열어 둔다. 브라우저에서 들어와도 로그인 뒤 가는 화면에서 다시 막힌다.
- * - 어드민: 운영자가 브라우저로 쓴다.
  * - 웹 퀴즈(/play): 앱 설치 전에 브라우저에서 지난주 질문을 풀어 보는 화면이다(IMP-3).
  */
 const WEB_OPEN_PATHS: readonly string[] = [
@@ -39,7 +38,7 @@ const WEB_OPEN_PATHS: readonly string[] = [
   "/auth/callback",
 ];
 
-const WEB_OPEN_PATH_PREFIXES: readonly string[] = ["/admin", "/oauth"];
+const WEB_OPEN_PATH_PREFIXES: readonly string[] = ["/oauth"];
 
 /** 브라우저에서도 열리는 경로인지. `path` 는 normalizePathname 을 거친 값이다. */
 export function isWebOpenPath(path: string): boolean {

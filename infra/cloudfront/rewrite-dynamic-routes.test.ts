@@ -74,7 +74,6 @@ describe("CloudFront 동적 라우트 rewrite", () => {
     "/chat/",
     "/home/",
     "/settings/blocks/",
-    "/admin/matches/",
     "/auth/callback/",
     "/profile/placeholder/",
   ])("형제 정적 라우트 %s 는 그대로 둔다", (uri) => {

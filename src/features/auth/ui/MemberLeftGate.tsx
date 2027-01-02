@@ -4,7 +4,6 @@ import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
 import { MEMBER_LEFT_EVENT } from "@/shared/lib/api/apiError";
-import { clearToken } from "@/shared/lib/api/client";
 import { clearTokens } from "@/shared/lib/auth";
 import { normalizePathname } from "@/shared/lib/routePath";
 
@@ -22,7 +21,6 @@ export function MemberLeftGate() {
       if (pathname?.startsWith("/settings/withdraw")) return;
       console.log("[session] 탈퇴한 계정(6012)이라 세션을 지운다");
       clearTokens();
-      clearToken();
       if (pathname && normalizePathname(pathname) === "/") return;
       router.replace("/");
     };
