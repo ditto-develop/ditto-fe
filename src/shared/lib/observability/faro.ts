@@ -34,13 +34,13 @@ function getAppVersion(): string {
 }
 
 /** 오프라인 화면이 HOME 으로 되돌아올 때 붙이는 표식. app-offline.html 의 FROM_OFFLINE_PARAM 과 같아야 한다. */
-export const FROM_OFFLINE_PARAM = "from";
-export const FROM_OFFLINE_VALUE = "offline-page";
+const FROM_OFFLINE_PARAM = "from";
+const FROM_OFFLINE_VALUE = "offline-page";
 /** iOS 오프라인 화면이 직접 못 보낸 기록을 실어 오는 쿼리. app-offline.html 의 DIAG_PARAM 과 같아야 한다. */
-export const OFFLINE_DIAG_PARAM = "offline_diag";
+const OFFLINE_DIAG_PARAM = "offline_diag";
 const OFFLINE_DIAG_MAX = 10;
 
-export type OfflineDiagEvent = {
+type OfflineDiagEvent = {
   name: string;
   attributes: Record<string, string>;
   timestamp?: string;
@@ -70,7 +70,7 @@ const LIFECYCLE_DOMAIN = "app_lifecycle";
 
 let started = false;
 
-export function isFaroEnabled(): boolean {
+function isFaroEnabled(): boolean {
   return process.env.NODE_ENV === "production" && getCollectorUrl() !== "";
 }
 
@@ -78,7 +78,7 @@ export function isFaroEnabled(): boolean {
  * 오프라인 화면에서 넘어왔는지 읽고 주소에서 표식을 지운다.
  * 지우지 않으면 새로고침·공유 때마다 "복귀"로 다시 집계된다.
  */
-export function consumeFromOfflineMark(): { fromOffline: boolean; diagnostics: OfflineDiagEvent[] } {
+function consumeFromOfflineMark(): { fromOffline: boolean; diagnostics: OfflineDiagEvent[] } {
   const none = { fromOffline: false, diagnostics: [] };
   if (typeof window === "undefined") return none;
   const url = new URL(window.location.href);

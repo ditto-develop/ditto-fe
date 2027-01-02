@@ -78,12 +78,6 @@ export async function getRoomVotes(roomId: number): Promise<GroupVote[]> {
   return (votes ?? []).map(normalizeVote);
 }
 
-/** SYSTEM 메시지의 voteId로 카드·배너를 그릴 때 쓴다. 조회는 항상 열려 있다. */
-export async function getVote(roomId: number, voteId: number): Promise<GroupVote> {
-  const vote = await externalApiFetch<GroupVote>(`/api/v1/chat/rooms/${roomId}/votes/${voteId}`);
-  return normalizeVote(vote);
-}
-
 /** 장소·시간 각 2~10개. 이미 진행 중인 투표가 있으면 8202로 거절된다. */
 export async function createVote(
   roomId: number,

@@ -15,7 +15,7 @@ import { uploadViaPresignedUrls } from "@/shared/lib/api/presignedUpload";
  */
 
 /** 스크린샷 업로드 URL 발급. image/*만, 1~3개, 장당 5MB. 응답 uploads는 요청 files와 같은 순서다. */
-export function issueFeedbackImageUploadUrls(
+function issueFeedbackImageUploadUrls(
   files: PresignedUploadFileRequest[],
 ): Promise<PresignedUploadsResponse> {
   return externalApiFetch<PresignedUploadsResponse>("/api/v1/feedbacks/image-upload-urls", {

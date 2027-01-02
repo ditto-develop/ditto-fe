@@ -1,7 +1,7 @@
 import { externalApiFetch } from "@/shared/lib/api/externalClient";
 
 /** 서버 기능 플래그 응답(`GET /api/v1/feature-flags?keys=…`). 물어본 키만 온다. 서버가 모르는 키는 false. */
-export type FeatureFlagsResponse = {
+type FeatureFlagsResponse = {
   flags: Record<string, boolean>;
 };
 

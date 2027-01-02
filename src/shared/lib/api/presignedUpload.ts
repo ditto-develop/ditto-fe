@@ -28,7 +28,7 @@ export type PresignedUploadsResponse = {
  * presigned URL에 원본 파일을 직접 PUT 한다.
  * Authorization / X-API-Key는 붙이지 않으며(붙이면 S3가 거부한다), Content-Type은 발급 요청과 같아야 한다.
  */
-export async function putToPresignedUrl(uploadUrl: string, file: File): Promise<void> {
+async function putToPresignedUrl(uploadUrl: string, file: File): Promise<void> {
   const response = await fetch(uploadUrl, {
     method: "PUT",
     headers: { "Content-Type": file.type },

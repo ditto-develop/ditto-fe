@@ -17,7 +17,7 @@ const DIGITS_WITH_FINAL = new Set(["0", "1", "3", "6", "7", "8"]);
  * 마지막 글자에 받침이 있는지. 한글 음절과 숫자만 판정하고, 그 밖(영문·기호)은 받침 없음으로 본다
  * — "를/는" 쪽이 틀려도 덜 어색하다.
  */
-export function hasFinalConsonant(word: string): boolean {
+function hasFinalConsonant(word: string): boolean {
   const last = Array.from(word.trim()).pop();
   if (!last) return false;
   const code = last.charCodeAt(0);
@@ -49,7 +49,7 @@ export function avatarLabel(member: RoomQuizMember): string {
 /** 문항에 대화 힌트 질문이 없을 때(IMP-1 FE-3). */
 export const DEFAULT_HINT_QUESTION = "왜 이 답을 골랐는지 서로 이야기해보세요.";
 
-export type HintSentence = {
+type HintSentence = {
   /** 답 앞부분("두 분 모두 "). 답이 없는 문장은 이것 하나가 전부다. */
   lead: string;
   /** 굵게 칠할 함께 고른 답. DIFFERENT·SPLIT 은 null. */

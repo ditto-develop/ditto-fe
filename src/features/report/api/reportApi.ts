@@ -9,7 +9,7 @@ import { getUserProfile } from "@/features/profile/api/profileApi";
 import { getQuizCommentAuthorProfile } from "@/features/quiz-comment/api/quizCommentApi";
 import { toAvatarImageUrl } from "@/shared/lib/avatar";
 import { externalApiFetch } from "@/shared/lib/api/externalClient";
-import { putToPresignedUrl, uploadViaPresignedUrls } from "@/shared/lib/api/presignedUpload";
+import { uploadViaPresignedUrls } from "@/shared/lib/api/presignedUpload";
 
 /**
  * 신고 대상의 표시용 정보(닉네임/프로필 이미지).
@@ -35,18 +35,13 @@ export async function getQuizCommentReportTarget(quizCommentId: number): Promise
 }
 
 /** 1단계: presigned 업로드 URL 발급. 응답 uploads는 요청 files와 같은 순서다. */
-export function issueReportImageUploadUrls(
+function issueReportImageUploadUrls(
   files: ImageUploadFileRequest[],
 ): Promise<ImageUploadUrlsResponse> {
   return externalApiFetch<ImageUploadUrlsResponse>("/api/v1/user-reports/image-upload-urls", {
     method: "POST",
     body: { files },
   });
-}
-
-/** 2단계: presigned URL에 원본 파일을 직접 PUT 한다(`putToPresignedUrl`). */
-export function uploadReportImage(uploadUrl: string, file: File): Promise<void> {
-  return putToPresignedUrl(uploadUrl, file);
 }
 
 /** 3단계: 신고 접수. imageKeys에는 업로드가 끝난 objectKey만 넣는다. */

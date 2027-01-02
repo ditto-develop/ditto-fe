@@ -14,7 +14,7 @@ import { externalApiFetch } from "@/shared/lib/api/externalClient";
 
 /* 퀴즈 결과 댓글 API(서버 IMP-4, ditto-server #432). 오류 코드는 `QUIZ_COMMENT_ERROR_CODE`. */
 
-export const QUIZ_COMMENT_PAGE_SIZE = 20;
+const QUIZ_COMMENT_PAGE_SIZE = 20;
 
 export function getQuizCommentSummaries(quizSetId: number): Promise<QuizCommentSummariesResponse> {
   return externalApiFetch<QuizCommentSummariesResponse>(
@@ -87,4 +87,3 @@ export function markAllQuizCommentsSeen(): Promise<null> {
 export function markQuizCommentSeen(commentId: number): Promise<null> {
   return externalApiFetch<null>(`/api/v1/quiz-comments/${commentId}/seen`, { method: "PUT" });
 }
-

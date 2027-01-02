@@ -54,7 +54,7 @@ export const ICON_PATHS = {
 
 export type IconName = keyof typeof ICON_PATHS;
 
-type IconProps = Omit<React.HTMLAttributes<HTMLSpanElement>, "color"> & {
+export type IconProps = Omit<React.HTMLAttributes<HTMLSpanElement>, "color"> & {
   name: IconName;
   size?: number;
   label?: string;

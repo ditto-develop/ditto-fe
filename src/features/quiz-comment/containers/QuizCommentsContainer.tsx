@@ -33,7 +33,7 @@ const NON_RETRYABLE_ERROR_MESSAGE: Record<string, string> = {
   [QUIZ_COMMENT_ERROR_CODE.NOT_PARTICIPANT]: "이 퀴즈를 끝까지 푼 사람만 댓글을 볼 수 있어요.",
 };
 
-export type QuizCommentsContainerProps = {
+type QuizCommentsContainerProps = {
   quizSetId: number;
   quizId: number;
   /** 알림·내 댓글에서 열었으면 그 댓글(답글이어도 된다). */

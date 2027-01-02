@@ -63,12 +63,7 @@ export function formatCountdown(remainingMs: number): string {
   return days > 0 ? `${days}일 ${clock}` : clock;
 }
 
-/** 결과가 공개된 주인지. 서버는 공개 전 주의 `minorityCount` 를 null 로 준다. */
-export function isWeekRevealed(week: Pick<QuizHistoryWeek, "minorityCount">): boolean {
-  return week.minorityCount !== null;
-}
-
-export type PastRecordLabel = {
+type PastRecordLabel = {
   text: string;
   /** `positive` = 결과 공개(초록, Figma 3254:37738). `neutral` = 공개 전. */
   tone: "positive" | "neutral";

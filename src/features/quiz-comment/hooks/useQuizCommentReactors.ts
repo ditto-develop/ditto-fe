@@ -8,7 +8,7 @@ import { QUIZ_COMMENT_PLACEHOLDER } from "@/features/quiz-comment/model/placehol
 import type { QuizCommentReactorGroup } from "@/features/quiz-comment/model/types";
 import { describeError, getApiErrorCode } from "@/shared/lib/api/apiError";
 
-export type QuizCommentReactorsState =
+type QuizCommentReactorsState =
   | { status: "loading" }
   | { status: "loaded"; data: QuizCommentReactorGroup[] }
   | { status: "error"; message: string };

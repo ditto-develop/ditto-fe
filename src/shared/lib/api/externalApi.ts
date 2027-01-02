@@ -107,7 +107,7 @@ type IntroNoteItem = {
     answer: string;
 };
 
-export type IntroNotesData = {
+type IntroNotesData = {
     answers: IntroNoteItem[];
     completedCount: number;
 };
@@ -231,7 +231,7 @@ export async function getExternalQuizSetWithProgress(id: string): Promise<GetQui
  * (BE `SystemStateResponse` 는 weekStartedOn 을 정본 주간 식별자로 내려준다).
  * 다음 `npm run generate-client` 때 DTO 가 따라오면 이 교집합은 지워도 된다.
  */
-export type ExternalSystemState = SystemStateDto & { weekStartedOn?: string | null };
+type ExternalSystemState = SystemStateDto & { weekStartedOn?: string | null };
 
 export function getExternalSystemState(): Promise<ExternalSystemState> {
     return externalApiFetch<ExternalSystemState>("/api/v1/system/state");
@@ -371,7 +371,7 @@ export function startExternalSocialLogin(provider: string): void {
  * 제재 회원도 HTTP 200 / success:true 로 내려오므로 `sanctioned` 로 분기해야 한다
  * (accessToken 이 null 이라는 사실로 판단하지 말 것).
  */
-export type NativeSocialLoginResult = {
+type NativeSocialLoginResult = {
     /** 우리 서비스 JWT. 제재 회원은 null. */
     accessToken?: string | null;
     signupRequired: boolean;

@@ -34,7 +34,7 @@ function getMeasurementId(): string {
 }
 
 /** 측정 ID 가 있는지. `ClientLayout`이 스크립트를 붙일지 결정할 때도 쓴다. */
-export function isAnalyticsEnabled(): boolean {
+function isAnalyticsEnabled(): boolean {
   return getMeasurementId() !== "";
 }
 

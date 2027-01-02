@@ -22,7 +22,7 @@
  */
 
 /** 새로고침 시각을 적어 두는 sessionStorage 키. 탭 단위라 다른 탭에 영향이 없다. */
-export const CHUNK_RELOAD_MARK_KEY = "ditto:chunk-reload-at";
+const CHUNK_RELOAD_MARK_KEY = "ditto:chunk-reload-at";
 
 /** 이 시간 안에 또 청크 실패가 나면 새로고침하지 않는다(루프 차단). */
 export const CHUNK_RELOAD_COOLDOWN_MS = 30_000;

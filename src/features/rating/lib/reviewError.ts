@@ -1,6 +1,6 @@
 import { API_ERROR_CODE, getApiErrorCode, isApiError } from "@/shared/lib/api/apiError";
 
-export type ReviewErrorKind =
+type ReviewErrorKind =
   /** 이미 확정된 답변 — 화면을 확정 상태로 되돌려야 한다 */
   | "already-answered"
   /** 값 검증 실패 — 서버 message를 그대로 노출해도 된다 */
@@ -11,7 +11,7 @@ export type ReviewErrorKind =
   | "inconsistent"
   | "unknown";
 
-export interface ReviewErrorInfo {
+interface ReviewErrorInfo {
   kind: ReviewErrorKind;
   message: string;
 }

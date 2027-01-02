@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import styled from 'styled-components';
 import { Body1Normal, Body2Normal, Heading1Bold } from "@/shared/ui";
 import { useBackClose } from "@/shared/hooks/useBackClose";

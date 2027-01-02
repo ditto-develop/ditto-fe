@@ -13,7 +13,7 @@
 /** `showToast` 가 `duration` 을 받지 않았을 때 쓰는 기본 노출 시간(ms). */
 export const DEFAULT_TOAST_DURATION = 3000;
 
-export interface ToastScopeInput {
+interface ToastScopeInput {
   /** ms. 0 이하이면 액션/닫기 전까지 계속 떠 있는다. */
   duration?: number;
   actionLabel?: unknown;

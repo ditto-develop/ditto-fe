@@ -13,7 +13,7 @@ import type { KakaoLoginResult } from "@/types/kakao";
  */
 
 /** 두 경로가 공통으로 만들어 내는 로그인 결과. */
-export type SocialLoginResult = {
+type SocialLoginResult = {
   accessToken?: string | null;
   signupRequired?: boolean;
   sanctioned?: boolean;
@@ -21,7 +21,7 @@ export type SocialLoginResult = {
   suspendedUntil?: string | null;
 };
 
-export type SocialLoginOutcome =
+type SocialLoginOutcome =
   /** 제재 회원. /sanction 으로 보낸다. */
   | { kind: "sanctioned"; query: string }
   /** 신규 회원. 회원가입(Tutorial) 으로 보낸다. */

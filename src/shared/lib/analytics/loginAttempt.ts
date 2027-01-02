@@ -15,7 +15,7 @@ import type { LoginMethod, LoginProvider } from "@/shared/lib/analytics/events";
 
 const STORAGE_KEY = "analytics:loginAttempt";
 
-export interface LoginAttempt {
+interface LoginAttempt {
   provider: LoginProvider;
   method: LoginMethod;
 }

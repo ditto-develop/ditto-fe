@@ -9,7 +9,7 @@ import { normalizePathname } from "@/shared/lib/routePath";
  * 방별·사람별 분석이 필요하면 GA4 가 아니라 BigQuery 에서 한다.
  */
 
-export interface ScreenInfo {
+interface ScreenInfo {
   /** 리포트에서 보는 이름. snake_case. */
   screenName: string;
   /** 라우트 패턴. 어느 코드에서 온 화면인지 되짚을 때 쓴다. */

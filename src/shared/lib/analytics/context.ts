@@ -9,7 +9,7 @@ import type { AnalyticsContext, AnalyticsPeriod } from "@/shared/lib/analytics/e
  */
 
 /** `getSystemState()` 응답 중 우리가 쓰는 부분. 생성된 DTO 에 결합하지 않기 위해 좁혀 둔다. */
-export interface SystemStateLike {
+interface SystemStateLike {
   year: number;
   month: number;
   week: number;

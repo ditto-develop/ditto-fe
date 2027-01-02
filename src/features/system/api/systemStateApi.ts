@@ -52,9 +52,3 @@ export function getSystemState(options?: { force?: boolean }): Promise<SystemSta
 export function getSystemPeriod(options?: { force?: boolean }): Promise<SystemPeriod | null> {
   return getSystemState(options).then((state) => state?.period ?? null);
 }
-
-/** 어드민이 오버라이드를 바꾼 직후처럼 캐시를 버려야 할 때 쓴다. */
-export function clearSystemPeriodCache(): void {
-  cached = null;
-  inflight = null;
-}
