@@ -99,7 +99,7 @@ When implementing:
 
 Follow `./CLAUDE.md` for all FE conventions, especially:
 
-- Use generated API services from `src/shared/lib/api/generated/`
+- Call the API through `src/shared/lib/api/externalApi.ts`
 - Do not call `fetch` or `axios` directly
 - Use styled-components only
 - Do not add CSS Modules or emotion
@@ -116,11 +116,11 @@ Follow `./CLAUDE.md` for all FE conventions, especially:
 
 ## API Rules
 
-- Components and hooks must call generated services from `src/shared/lib/api/generated/`.
-- Do not create manual service files for endpoints missing from generated API.
-- Do not manually duplicate generated DTOs.
-- Do not loosen generated response types by making fields optional.
-- If generated API and legacy API differ, stop and ask the user.
+- Components and hooks must call the API through `src/shared/lib/api/externalApi.ts` (`externalApiFetch`).
+- `src/shared/lib/api/generated/` holds DTO types only. Do not regenerate it.
+- Do not manually duplicate existing DTOs.
+- Do not loosen response types by making fields optional.
+- If a generated DTO and the live `/api/v1` spec differ, stop and ask the user.
 
 ---
 
@@ -161,8 +161,6 @@ When relevant, manually check:
 - `/chat/group/[roomId]`
 - Group vote modal
 - `/onboarding`
-- `/admin/matches`
-- `/admin/users`
 - `/auth/callback`
 
 ---

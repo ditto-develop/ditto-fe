@@ -229,7 +229,6 @@ export async function getExternalQuizSetWithProgress(id: string): Promise<GetQui
 /**
  * 시스템 상태. 생성된 `SystemStateDto` 는 `weekStartedOn` 이 없는 옛 스펙이라 여기서 넓힌다
  * (BE `SystemStateResponse` 는 weekStartedOn 을 정본 주간 식별자로 내려준다).
- * 다음 `npm run generate-client` 때 DTO 가 따라오면 이 교집합은 지워도 된다.
  */
 export type ExternalSystemState = SystemStateDto & { weekStartedOn?: string | null };
 
@@ -243,8 +242,7 @@ export function getExternalSystemState(): Promise<ExternalSystemState> {
 // generated CreateUserDto는 email/birthDate를 optional string으로만 정의하지만,
 // BE는 값이 없을 때 null을 허용하므로 해당 두 필드만 nullable로 넓힌다.
 // interests/location/job/caricature는 라이브 CreateUserRequest의 required 필드지만,
-// 리포지토리의 ditto-api.json이 구 스펙이라 generated DTO에 없다. 여기서 수동으로 얹는다.
-// 스펙을 https://api.ditto.pics/docs/openapi.yaml로 교체하고 generate-client를 다시 돌리면 정리된다.
+// generated DTO는 옛 스펙에서 만든 것이라 없다. 여기서 수동으로 얹는다.
 //
 // 프로필 이미지는 별도 필드가 없다 — caricature에 실은 아바타 경로가 프로필 조회의
 // profileImageUrl로 그대로 나간다(라이브 스펙 CreateUserRequest 설명).
