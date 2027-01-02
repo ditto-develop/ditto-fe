@@ -14,6 +14,7 @@ import type { ChatRoomType } from "@/shared/lib/analytics";
 import { buildOutgoingMessage } from "@/features/chat/lib/chatReply";
 import { createChatSocket, type ChatSocket } from "@/features/chat/lib/chatSocket";
 import { isServerGeneratedMessage, parseQuizCard } from "@/features/chat/lib/quizMessage";
+import { findReadDividerId } from "@/features/chat/lib/readDivider";
 import { useOlderMessages, type LoadUntilResult } from "@/features/chat/hooks/useOlderMessages";
 import { useReconnectOnResume } from "@/features/chat/hooks/useReconnectOnResume";
 import { deriveRoomState } from "@/features/chat/lib/roomState";
@@ -21,13 +22,13 @@ import { getSystemPeriod } from "@/features/system/api/systemStateApi";
 import { CHAT_TEXT_MAX_LENGTH } from "@/features/chat/model/constants";
 import type {
   ChatConnectionStatus,
+  ChatMention,
   ChatMessage,
   ChatParentMessage,
   ChatReadEvent,
   ChatOptimisticMessage,
 } from "@/features/chat/model/types";
 import { getMyMemberId } from "@/shared/lib/auth";
-import { getReadPosition, saveReadPosition } from "@/features/chat/lib/readPosition";
 
 /** 리줌 시 과거로 되짚을 최대 페이지 수. 공백이 이보다 크면 사용자가 위로 스크롤해 채운다. */
 const MAX_RESUME_PAGES = 5;
@@ -78,8 +79,12 @@ type UseChatRoomResult = {
   readOnEntry: number | null;
   status: ChatConnectionStatus;
   sending: boolean;
-  /** parentMessage 가 있으면 답장으로 보낸다. */
-  sendText: (content: string, parentMessage?: ChatParentMessage | null) => Promise<void>;
+  /** parentMessage 가 있으면 답장으로 보낸다. mentions 의 위치는 앞뒤 공백을 뗀 content 기준이다. */
+  sendText: (
+    content: string,
+    parentMessage?: ChatParentMessage | null,
+    mentions?: ChatMention[],
+  ) => Promise<void>;
   /** parentMessage 는 첫 장에만 붙는다. */
   sendImages: (files: File[], parentMessage?: ChatParentMessage | null) => Promise<void>;
   optimisticMessages: ChatOptimisticMessage[];
@@ -274,6 +279,7 @@ export function useChatRoom(
           message.content,
           message.messageType,
           message.parentMessage?.id ?? null,
+          message.mentions,
         ),
       );
       if (!published) markSendFailed(message.localId);
@@ -286,6 +292,7 @@ export function useChatRoom(
       content: string,
       messageType: ChatOptimisticMessage["messageType"],
       parentMessage: ChatParentMessage | null,
+      mentions: ChatMention[] = [],
     ) => {
       localIdSequenceRef.current += 1;
       return {
@@ -295,6 +302,7 @@ export function useChatRoom(
         createdAt: new Date().toISOString(),
         status: "sending",
         parentMessage,
+        mentions,
       } satisfies ChatOptimisticMessage;
     },
     [roomId],
@@ -305,8 +313,9 @@ export function useChatRoom(
       content: string,
       messageType: ChatOptimisticMessage["messageType"],
       parentMessage: ChatParentMessage | null,
+      mentions: ChatMention[] = [],
     ) => {
-      const message = createOptimisticMessage(content, messageType, parentMessage);
+      const message = createOptimisticMessage(content, messageType, parentMessage, mentions);
 
       updateOptimisticMessages((previous) => [...previous, message]);
       publishOptimisticMessage(message);
@@ -431,7 +440,7 @@ export function useChatRoom(
     getChatMessages(roomId)
       .then(async (page) => {
         if (!active) return;
-        const previousRead = getReadPosition(myMemberIdRef.current, roomId);
+        const previousRead = page.myLastReadMessageId;
         // 첫 페이지 밖의 읽음 위치까지는 답장 원문 조회와 같은 구간 조회로 한 번만 보충한다.
         const oldest = page.messages.at(-1);
         if (previousRead !== null && oldest && previousRead < oldest.id && page.nextCursor !== null) {
@@ -444,7 +453,7 @@ export function useChatRoom(
         }
         const ascending = [...page.messages].reverse();
         const latest = ascending.at(-1);
-        setReadOnEntry(previousRead !== null && latest && latest.id > previousRead ? previousRead : null);
+        setReadOnEntry(findReadDividerId(ascending, previousRead, myMemberIdRef.current));
         setMessages(ascending);
         resetOlderCursor(page.nextCursor);
         latestIdRef.current = latest?.id ?? 0;
@@ -501,10 +510,7 @@ export function useChatRoom(
       if (!Number.isInteger(messageId) || messageId <= lastReadSentRef.current) return;
 
       lastReadSentRef.current = messageId;
-      const memberId = myMemberIdRef.current;
-      void markChatRoomRead(roomId, messageId).then(() => {
-        saveReadPosition(memberId, roomId, messageId);
-      }).catch(() => {
+      void markChatRoomRead(roomId, messageId).catch(() => {
         // 최신 요청 자체가 실패했을 때만 다음 가시성 검사에서 재시도할 수 있게 되돌린다.
         if (lastReadSentRef.current === messageId) lastReadSentRef.current = messageId - 1;
       });
@@ -513,7 +519,11 @@ export function useChatRoom(
   );
 
   const sendText = useCallback(
-    async (content: string, parentMessage: ChatParentMessage | null = null) => {
+    async (
+      content: string,
+      parentMessage: ChatParentMessage | null = null,
+      mentions: ChatMention[] = [],
+    ) => {
       const trimmed = content.trim();
       if (!trimmed) return;
 
@@ -522,13 +532,14 @@ export function useChatRoom(
       if (roomType) trackEvent("chat_message_send", { room_type: roomType, message_type: "TEXT" });
 
       if (optimisticSending) {
-        addOptimisticMessage(body, "TEXT", parentMessage);
+        addOptimisticMessage(body, "TEXT", parentMessage, mentions);
         return;
       }
 
-      const message = createOptimisticMessage(body, "TEXT", parentMessage);
+      const message = createOptimisticMessage(body, "TEXT", parentMessage, mentions);
       trackPendingSend(message);
-      if (!socketRef.current?.publish(buildOutgoingMessage(body, "TEXT", parentMessage?.id ?? null))) {
+      const outgoing = buildOutgoingMessage(body, "TEXT", parentMessage?.id ?? null, mentions);
+      if (!socketRef.current?.publish(outgoing)) {
         clearPendingSend(message.localId);
         throw new Error("연결이 끊겨 메시지를 보내지 못했어요.");
       }

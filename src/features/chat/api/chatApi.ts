@@ -77,6 +77,7 @@ async function fetchMessagesPage(
   return {
     messages: (page.messages ?? []).map(normalizeMessage),
     nextCursor: page.nextCursor ?? null,
+    myLastReadMessageId: page.myLastReadMessageId ?? null,
   };
 }
 
@@ -172,6 +173,7 @@ function normalizeMessage(message: ChatMessage): ChatMessage {
     parentMessage: message.parentMessage
       ? { ...message.parentMessage, imageUrl: stabilizeImageUrl(message.parentMessage) }
       : null,
+    mentions: message.mentions ?? [],
   };
 }
 

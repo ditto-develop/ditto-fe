@@ -10,7 +10,7 @@ type MessageSeed = Pick<ChatMessage, "id" | "roomId" | "senderId" | "messageType
   Partial<Pick<ChatMessage, "imageUrl" | "parentMessage">>;
 
 function message(seed: MessageSeed): ChatMessage {
-  return { imageUrl: null, parentMessage: null, unreadCount: 0, ...seed };
+  return { imageUrl: null, parentMessage: null, mentions: [], unreadCount: 0, ...seed };
 }
 
 function parentOf(original: ChatMessage): ChatParentMessage {

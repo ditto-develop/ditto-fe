@@ -1,27 +1,36 @@
 import { Fragment } from "react";
 import styled from "styled-components";
 
+import { splitMentions } from "@/features/chat/lib/chatMention";
+import type { ChatMention } from "@/features/chat/model/types";
 import { linkify } from "@/shared/lib/linkify";
 
-export function ChatMessageText({ content, highlightMentions = false }: {
+const NO_MENTIONS: ChatMention[] = [];
+
+export function ChatMessageText({ content, mentions = NO_MENTIONS }: {
   content: string;
-  highlightMentions?: boolean;
+  /** 서버가 확인한 언급만 강조한다. 직접 친 `@글자`는 보통 글이다. */
+  mentions?: ChatMention[];
 }) {
-  return linkify(content).map((part, index) =>
+  let offset = 0;
+  const parts = linkify(content).map((part) => {
+    const start = offset;
+    offset += part.text.length;
+    return { ...part, start };
+  });
+
+  return parts.map((part) =>
     part.type === "link" ? (
-      <MessageLink key={index} href={part.href} target="_blank" rel="noopener noreferrer">
+      <MessageLink key={part.start} href={part.href} target="_blank" rel="noopener noreferrer">
         {part.text}
       </MessageLink>
     ) : (
-      <Fragment key={index}>{highlightMentions ? renderMentions(part.text) : part.text}</Fragment>
+      <Fragment key={part.start}>
+        {splitMentions(part.text, part.start, mentions).map((segment, index) =>
+          segment.isMention ? <Mention key={index}>{segment.text}</Mention> : segment.text,
+        )}
+      </Fragment>
     ),
-  );
-}
-
-// 링크를 먼저 분리한 뒤 본문에서만 @닉네임을 강조한다.
-function renderMentions(text: string) {
-  return text.split(/(^|\s)(@[a-zA-Z0-9가-힣]{2,10})(?=$|[\s,.!?])/).map((part, index) =>
-    index % 3 === 2 ? <Mention key={index}>{part}</Mention> : part,
   );
 }
 

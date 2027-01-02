@@ -1,8 +1,9 @@
 import { parseQuizCard } from "@/features/chat/lib/quizMessage";
 import type {
+  ChatMention,
   ChatMessage,
-  ChatMessagesPage,
   ChatMessageType,
+  ChatMessagesPage,
   ChatOutgoingMessage,
   ChatParentMessage,
 } from "@/features/chat/model/types";
@@ -81,17 +82,21 @@ function getReplyPreviewText(parent: Pick<ChatParentMessage, "messageType" | "co
 }
 
 /**
- * STOMP SEND 본문. 답장일 때만 parentMessageId 를 싣는다.
+ * STOMP SEND 본문. 답장일 때만 parentMessageId 를, 언급이 있을 때만 mentions 를 싣는다.
  * 질문 카드는 답장이 될 수 없어 여기를 거치지 않는다(서버가 0001 로 버린다).
  */
 export function buildOutgoingMessage(
   content: string,
   messageType: Extract<ChatMessageType, "TEXT" | "IMAGE">,
   parentMessageId: number | null,
+  mentions: ChatMention[] = [],
 ): ChatOutgoingMessage {
-  return parentMessageId === null
-    ? { content, messageType }
-    : { content, messageType, parentMessageId };
+  return {
+    content,
+    messageType,
+    ...(parentMessageId !== null && { parentMessageId }),
+    ...(mentions.length > 0 && { mentions }),
+  };
 }
 
 type FetchMessagesRange = (cursor: number, fromMessageId: number) => Promise<ChatMessagesPage>;

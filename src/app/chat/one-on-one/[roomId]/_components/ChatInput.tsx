@@ -16,7 +16,10 @@ import { CHAT_KEYBOARD_ANIMATION_MS } from "@/features/chat/hooks/useChatKeyboar
 import { useToast } from "@/context/ToastContext";
 import { AlertModal, Icon } from "@/shared/ui";
 import { ChatReplyBar } from "@/app/chat/_components/ChatReplyBar";
+import { moveMentions, trimDraft } from "@/features/chat/lib/chatMention";
+import type { MentionDraft } from "@/features/chat/lib/chatMention";
 import type { ReplyBarState } from "@/features/chat/lib/chatReply";
+import type { ChatMention } from "@/features/chat/model/types";
 
 /**
  * 8.1 "질문 보내기" 로 입력창 위에 붙인 문항(Figma 3279:35005). 붙어 있는 동안은
@@ -30,9 +33,9 @@ export type ChatInputQuizAttachment = {
 };
 
 interface ChatInputProps {
-  /** 그룹 방에서만 상대 닉네임을 본문에 넣는다. */
+  /** 그룹 방에서만 넘긴다. `@`로 골라 부를 수 있는 참여자다. */
   mentionMembers?: CounterpartProfile[];
-  onSend: (content: string) => Promise<void>;
+  onSend: (content: string, mentions: ChatMention[]) => Promise<void>;
   /** 이미지 첨부. 미지정 시 첨부 버튼을 숨긴다. */
   onSendImages?: (files: File[]) => Promise<void>;
   disabled?: boolean;
@@ -54,11 +57,13 @@ export function ChatInput({
   reply,
 }: ChatInputProps) {
   const [value, setValue] = useState("");
+  /** 목록에서 고른 언급. 직접 친 `@닉네임`은 들어가지 않는다. */
+  const [mentions, setMentions] = useState<ChatMention[]>([]);
   const [caret, setCaret] = useState<number | null>(null);
   const restoreCaret = useRef<number | null>(null);
   const [sending, setSending] = useState(false);
   /** 금칙어 확인 대기 중인 문장. null 이면 확인 모달이 닫혀 있다. */
-  const [pendingForbidden, setPendingForbidden] = useState<string | null>(null);
+  const [pendingForbidden, setPendingForbidden] = useState<MentionDraft | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -70,8 +75,8 @@ export function ChatInput({
   }, [replyMessageId]);
 
   const handleSend = () => {
-    const trimmed = value.trim();
-    if ((!trimmed && !quizAttachment) || sending || disabled) return;
+    const draft = trimDraft({ content: value, mentions });
+    if ((!draft.content && !quizAttachment) || sending || disabled) return;
 
     /**
      * 금칙어가 있으면 한 번 더 묻는다.
@@ -80,19 +85,23 @@ export function ChatInput({
      * 메시지가 그대로 남았다(2026-09-15 QA). 그렇다고 바로 막지는 않는다: 매칭은 부분 일치라
      * `불알친구` 같은 정상 문장을 오탐하고, 그때 보낼 길이 아예 없으면 대화가 끊긴다.
      */
-    if (containsForbiddenWord(trimmed)) {
-      setPendingForbidden(trimmed);
+    if (containsForbiddenWord(draft.content)) {
+      setPendingForbidden(draft);
       return;
     }
 
-    void sendText(trimmed);
+    void sendDraft(draft);
   };
 
-  const sendText = async (trimmed: string) => {
+  const sendDraft = async (draft: MentionDraft) => {
     setSending(true);
     try {
-      await (quizAttachment ? quizAttachment.onSend(trimmed) : onSend(trimmed));
+      // 질문 카드에 덧붙인 한마디에는 언급을 붙일 수 없다(서버가 TEXT 전송에서만 받는다).
+      await (quizAttachment
+        ? quizAttachment.onSend(draft.content)
+        : onSend(draft.content, draft.mentions));
       setValue("");
+      setMentions([]);
       if (textareaRef.current) {
         textareaRef.current.style.height = "auto";
         textareaRef.current.style.overflowY = "hidden";
@@ -106,9 +115,9 @@ export function ChatInput({
   };
 
   const confirmForbidden = () => {
-    const trimmed = pendingForbidden;
+    const draft = pendingForbidden;
     setPendingForbidden(null);
-    if (trimmed) void sendText(trimmed);
+    if (draft) void sendDraft(draft);
   };
 
   /** 고쳐 쓰겠다는 뜻이니 입력창으로 돌려보낸다 — 키보드가 닫혀 있으면 다시 올라온다. */
@@ -153,25 +162,28 @@ export function ChatInput({
   const query = !disabled && !quizAttachment && mentionMembers && caret !== null
     ? value.slice(0, caret).match(/(?:^|\s)@([a-zA-Z0-9가-힣ㄱ-ㅎㅏ-ㅣ]*)$/)?.[1]
     : undefined;
-  const suggestions = query === undefined || !mentionMembers ? [] : Array.from(new Set(
-    mentionMembers
-      .map(({ nickname }) => nickname)
-      .filter((name) => name && name !== CHAT_UNKNOWN_SENDER_NICKNAME &&
-        name.toLowerCase().startsWith(query.toLowerCase())),
-  ));
+  const suggestions = query === undefined || !mentionMembers ? [] : mentionMembers.filter(
+    ({ nickname }) => nickname && nickname !== CHAT_UNKNOWN_SENDER_NICKNAME &&
+      nickname.toLowerCase().startsWith(query.toLowerCase()),
+  );
 
-  const insertMention = (name: string) => {
+  const changeValue = (next: string, picked: ChatMention[] = []) => {
+    setMentions([...moveMentions(value, next, mentions), ...picked]);
+    setValue(next);
+  };
+
+  const insertMention = ({ userId, nickname }: CounterpartProfile) => {
     if (caret === null || query === undefined) return;
-    const start = caret - query.length;
+    const start = caret - query.length - 1;
+    const end = start + 1 + nickname.length;
     const suffix = value.slice(caret).replace(/^[a-zA-Z0-9가-힣ㄱ-ㅎㅏ-ㅣ]*/, "");
-    const replacement = name + (suffix.startsWith(" ") ? "" : " ");
-    const next = value.slice(0, start) + replacement + suffix;
+    const next = `${value.slice(0, start)}@${nickname}${suffix.startsWith(" ") ? "" : " "}${suffix}`;
     if (next.length > MAX_MESSAGE_LENGTH) {
       showToast("메시지 길이 제한을 초과했어요.", "error");
       return;
     }
-    restoreCaret.current = start + name.length + 1;
-    setValue(next);
+    restoreCaret.current = end + 1;
+    changeValue(next, [{ memberId: userId, start, end }]);
     setCaret(null);
   };
 
@@ -202,14 +214,14 @@ export function ChatInput({
       {quizAttachment?.preview}
       {suggestions.length > 0 && (
         <Suggestions role="group" aria-label="태그할 참여자">
-          {suggestions.map((name) => (
+          {suggestions.map((member) => (
             <MentionOption
-              key={name}
+              key={member.userId}
               type="button"
               onMouseDown={(event) => event.preventDefault()}
-              onClick={() => insertMention(name)}
+              onClick={() => insertMention(member)}
             >
-              @{name}
+              @{member.nickname}
             </MentionOption>
           ))}
         </Suggestions>
@@ -245,7 +257,7 @@ export function ChatInput({
           data-chat-composer=""
           value={value}
           onChange={(event) => {
-            setValue(event.target.value);
+            changeValue(event.target.value);
             setCaret(event.target.selectionStart);
           }}
           onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
