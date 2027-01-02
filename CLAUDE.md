@@ -8,7 +8,7 @@ Codex must read `ditto-fe-migration/AGENTS.md`, which points back to this docume
 
 This FE project is developed on the `feat/s3-migration` branch, released by merging into the `deploy` branch, and deployed statically through S3/CloudFront using `output: 'export'` in `next.config.ts`.
 
-The project is gradually migrating from legacy API code in `src/lib/api` to OpenAPI codegen services in `src/shared/lib/api/generated`.
+All API calls go through `src/shared/lib/api/externalApi.ts` (live `/api/v1`). `src/shared/lib/api/generated` holds only the DTO types that are still imported.
 
 Only this project is currently in scope:
 
@@ -74,8 +74,8 @@ When asked to review, Claude must inspect the diff and identify:
 | Area | Canonical Path | Rule |
 |---|---|---|
 | API client (live, `/api/v1`) | `src/shared/lib/api/externalApi.ts` (+ `externalClient.ts`) | Forward-canonical client for the live BE. Matching/profile/settings/auth run here. Add new endpoints following the existing pattern. |
-| API client (generated, `/api`) | `src/shared/lib/api/generated/` (via `client.ts`) | OpenAPI codegen services still used for chat/quiz/home. Migrated to `/api/v1` incrementally. Legacy `src/lib/api` already removed. |
-| Fetch wrapper | `src/shared/lib/api/client.ts` | Consolidate duplicated `apiFetch` logic. Admin-only logic may live in `adminClient.ts`. |
+| API types (generated) | `src/shared/lib/api/generated/` | Types only, frozen. Holds just the DTOs still imported by home, quiz and `externalApi.ts`. No request code. |
+| Fetch wrapper | `src/shared/lib/api/externalClient.ts` | The only fetch wrapper (auth header, token refresh, error mapping). |
 | Design system UI | `src/shared/ui/` | Button, Text, Avatar, Modal, Toast, and other reusable UI components. |
 | Page-specific components | `src/components/<domain>/` | home/onboarding/quiz-specific components. Promote only truly reusable components to `shared/ui`. |
 | Feature hooks/types/containers | `src/features/<domain>/` | matching/profile/conversation feature logic. Do not cross domain boundaries casually. |
@@ -86,18 +86,17 @@ When asked to review, Claude must inspect the diff and identify:
 
 ---
 
-`externalApi.ts` (`/api/v1`) is the **main, surviving client**. The generated client is being phased out: as the live `/api/v1` BE is built out, the generated services (and `client.ts`) will be deleted. Do not deepen the generated client — route new work through `externalApi`.
+`externalApi.ts` (`/api/v1`) is the only API client. The old generated client (`client.ts`, `adminClient.ts`, `generated/core`) was deleted in 2027-01 together with the FE admin pages — admin now lives in ditto-server.
 
-The project currently uses two shared API clients. Every request goes through one of them — never call `fetch` or `axios` directly outside the client modules themselves.
+Every request goes through it — never call `fetch` or `axios` directly outside the client modules themselves.
 
 - `src/shared/lib/api/externalApi.ts` (+ `externalClient.ts`): the canonical client for the live `/api/v1` BE. Matching, profile, settings, and auth already run through it. Add newly-migrated endpoints here following the existing function pattern, and reuse the DTO types defined alongside them.
-- `src/shared/lib/api/generated/` (via `client.ts`): OpenAPI codegen services for the `/api` endpoints not yet migrated (chat, quiz, parts of home). **Do not regenerate** — the BE spec is REST Docs-derived with no named schemas, so codegen emits hash names like `api_v1_chat_rooms_roomId_votes_696220761`. The folder is frozen: `models/` for types, `core/` for the request wrapper used by `client.ts`/`adminClient.ts`. `services/` was deleted (2026-09-17) because it pointed at endpoints the server does not have. Add new endpoints via `externalApiFetch`. These migrate to `/api/v1` incrementally and the generated layer is removed once empty.
-- Token access for both clients goes through the single entry point `src/shared/lib/auth.ts` (`getAccessToken` / `setTokens` / `clearTokens`). Do not re-read `localStorage` for `accessToken` directly in client code.
+- `src/shared/lib/api/generated/`: DTO types only (`models/`). **Do not regenerate** — the BE spec is REST Docs-derived with no named schemas, so codegen emits hash names like `api_v1_chat_rooms_roomId_votes_696220761`. Delete a model once nothing imports it; put new response types next to the feature or in `externalApi.ts`.
+- Token access goes through the single entry point `src/shared/lib/auth.ts` (`getAccessToken` / `setTokens` / `clearTokens`). Do not re-read `localStorage` for `accessToken` directly in client code.
 - Legacy `src/lib/api` has been removed. Do not reintroduce it.
-- Admin token handling stays separate in `adminClient.ts`.
 - Reuse generated / externalApi DTOs. Do not manually duplicate them, and do not make response fields optional just to silence type errors.
 - React Query is outside the current cleanup scope. Do not introduce React Query.
-- When generated and live (`/api/v1`) specs disagree, stop and ask (§15) — do not guess.
+- When a generated DTO and the live (`/api/v1`) spec disagree, stop and ask (§15) — do not guess.
 
 ---
 
@@ -214,18 +213,6 @@ Forbidden examples:
 
 ---
 
-### 5.3 Admin Pages Exception
-
-`src/app/admin/**` is internal operator tooling, not a user-facing product surface. It is **exempt** from the strict styling rules in §5.1–§5.2:
-
-- Inline styles and ad-hoc simplified styling are allowed.
-- Hardcoded colors/spacing are tolerated (no design-token requirement).
-- Raw `alert()` / `confirm()` are allowed in place of `useToast()` / modal components.
-
-Do not spend cleanup effort converting admin pages to styled-components or tokens unless explicitly asked. All token / styled-components / `useToast` rules in §4–§5 apply to **every non-admin surface**.
-
----
-
 ## 6. TypeScript Rules
 
 - Do not add new `any`.
@@ -299,9 +286,7 @@ process.env.NODE_ENV === 'development'
 - Add a short comment explaining why the mock branch remains.
 - Dead code removal should be based on `npx knip` or `npx ts-prune`.
 - Whitelist:
-  - `src/shared/lib/api/generated/**`
   - `src/app/**` route files
-  - `.stories.tsx`
 - TODO and FIXME comments should be either resolved or converted into issues.
 - Do not leave vague TODO comments.
 
@@ -359,7 +344,6 @@ Components over 500 lines are refactor candidates.
 Known examples:
 
 - `src/components/home/GroupMatchingResultModal.tsx` (~620)
-- `src/app/admin/matches/page.tsx` (~590, admin — exempt from styling rules but still a split candidate)
 - `src/app/chat/group/[roomId]/_components/_parts/VoteResultsPage.parts.tsx` (~550)
 - `src/app/chat/group/[roomId]/_components/_parts/GroupVoteCreateModal.parts.tsx` (~540)
 - `src/app/chat/one-on-one/[roomId]/_components/MessageList.tsx` (~480)
@@ -404,8 +388,6 @@ When relevant, manually test:
 - `/chat/group/[roomId]`
 - Group vote modal
 - `/onboarding`
-- `/admin/matches`
-- `/admin/users`
 - `/auth/callback`
 
 ---

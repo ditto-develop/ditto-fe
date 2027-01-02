@@ -41,16 +41,14 @@ function isDocumentVisible(): boolean {
  */
 export function useScreenTracking(enabled: boolean): void {
   const pathname = usePathname();
-  const screen = useMemo(() => resolveScreen(pathname), [pathname]);
 
   // 경로 문자열이 아니라 **화면 이름**이 바뀔 때만 다시 돈다. `/chat/group/1` →
   // `/chat/group/2` 처럼 같은 화면 안에서 파라미터만 바뀌는 이동을 새 진입으로
   // 세지 않기 위해서다.
-  const screenName = screen?.screenName ?? null;
-  const screenPath = screen?.screenPath ?? null;
+  const { screenName, screenPath } = useMemo(() => resolveScreen(pathname), [pathname]);
 
   useEffect(() => {
-    if (!enabled || screenName === null || screenPath === null) return;
+    if (!enabled) return;
 
     let disposed = false;
     let tracker: EngagementTracker | null = null;

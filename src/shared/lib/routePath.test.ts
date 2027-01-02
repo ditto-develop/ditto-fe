@@ -44,6 +44,5 @@ describe("isBootSplashPath", () => {
     expect(isBootSplashPath("/auth/callback")).toBe(false);
     expect(isBootSplashPath("/sanction")).toBe(false);
     expect(isBootSplashPath("/settings/terms")).toBe(false);
-    expect(isBootSplashPath("/admin/matches")).toBe(false);
   });
 });

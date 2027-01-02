@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import styled from "styled-components";
 import { ActionButton, ActionSheet } from "@/components/input/Action";
-import { tryRefreshToken } from "@/shared/lib/api/client";
+import { refreshAccessToken } from "@/shared/lib/api/externalClient";
 import { useToast } from "@/context/ToastContext";
 
 export default function OnboardingCompletePage() {
@@ -22,7 +22,7 @@ export default function OnboardingCompletePage() {
   const handleStart = async () => {
     if (isStarting) return;
     setIsStarting(true);
-    const token = await tryRefreshToken();
+    const token = await refreshAccessToken();
     if (token) {
       router.push("/home");
     } else {

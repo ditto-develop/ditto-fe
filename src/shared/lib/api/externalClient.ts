@@ -298,7 +298,6 @@ export function whenRefreshSettled(): Promise<void> {
 }
 
 // 토큰 refresh 정본: 동시에 여러 401이 발생해도 refresh 요청은 1회만 발생(single-flight).
-// generated client(client.ts)의 tryRefreshToken도 이 함수로 위임된다.
 let refreshPromise: Promise<RefreshResult> | null = null;
 
 export function refreshSession(): Promise<RefreshResult> {

@@ -203,10 +203,9 @@ BE 배포 완료. 정본은 위키
 
 화면도 API도 없다. 1:1/그룹/재매칭 3종 · 탭 구분. **디자인이 먼저 나와야 착수 가능.**
 
-### A-8. 어드민 API
+### A-8. 어드민 API — ✅ 해당 없음 (2027-01)
 
-어드민 화면이 쓰는 엔드포인트는 라이브 스펙에 `/api/v1/admin/quiz-sets/{quizSetId}/matching/regenerate`
-하나뿐이다. 나머지는 미문서화 상태로 동작 중이라 계약 확정이 필요하다.
+어드민은 ditto-server 로 옮겼다. FE 의 `/admin` 화면과 `/localogin` 은 삭제했다.
 
 ### A-9. 로드맵 — 일정 회신 완료
 
@@ -333,7 +332,7 @@ BE는 REST Docs(restdocs-api-spec)로 스펙을 만드는데 명명된 스키마
 대신 이렇게 정리했다:
 - 생성된 `services/`는 **삭제했다.** 아무 데서도 호출하지 않는 죽은 코드였는데, 실제 서버에 없는
   경로(`/api/chat/group-rooms/...`)를 가리켜 그대로 부르면 404가 나는 함정이었다(BUG-082 작업 중 발견).
-- `models/`(타입)와 `core/`(`client.ts`·`adminClient.ts`가 쓰는 request 래퍼)만 남겼다.
+- `models/`(타입)만 남겼다. `core/`·`client.ts`·`adminClient.ts`와 안 쓰는 모델, `ditto-api.json` 은 2027-01 에 삭제했다.
 - 새 엔드포인트는 수기 레이어(`externalApiFetch`)로 붙인다. 이미 chat·vote·matching이 그 방식이다.
 
 BE가 스키마 누락을 반영 완료했다([ditto-server#141](https://github.com/ditto-develop/ditto-server/pull/141)) —
