@@ -13,7 +13,7 @@ import type {
  *
  * 계측은 **절대 앱을 깨뜨리면 안 된다.** 아래 모든 함수는 스크립트가 없으면
  * 조용히 아무 일도 하지 않는다. 실제로 안 붙는 경우가 흔하다:
- *   - 측정 ID 가 비어 있다(로컬 dev, Cypress, Storybook)
+ *   - 측정 ID 가 비어 있다(로컬 dev, Cypress)
  *   - 광고 차단기가 gtag.js 요청을 막았다(웹 방문자 일부)
  *   - 아직 `strategy="afterInteractive"` 로드가 끝나지 않았다
  */

@@ -1,5 +1,3 @@
-// For more info, see https://github.com/storybookjs/eslint-plugin-storybook#configuration-flat-config-format
-import storybook from "eslint-plugin-storybook";
 import importPlugin from "eslint-plugin-import";
 
 import { defineConfig, globalIgnores } from "eslint/config";
@@ -15,14 +13,11 @@ const eslintConfig = defineConfig([
     ".next/**",
     "out/**",
     "build/**",
-    "storybook-static/**",
     ".figma_cache/**",
-    "amplify/**",
     "public/**",
     "scripts/**",
     "next-env.d.ts",
     "src/shared/lib/api/generated/**",
-    "src/lib/api/**",
     // Capacitor가 생성/관리하는 네이티브 프로젝트. 웹 번들 사본이 들어 있어
     // 린트 대상이 아니다(빌드 산출물이며 .gitignore로도 제외된다).
     "android/**",
@@ -70,8 +65,6 @@ const eslintConfig = defineConfig([
       "vitest.config.*",
       // Capacitor CLI가 default export 를 요구한다(next/cypress/vitest 설정과 동일).
       "capacitor.config.*",
-      "**/*.stories.{js,jsx,ts,tsx}",
-      "**/.storybook/**/*.{js,jsx,ts,tsx}",
       "src/app/**/page.{js,jsx,ts,tsx}",
       "src/app/**/layout.{js,jsx,ts,tsx}",
       "src/app/**/error.{js,jsx,ts,tsx}",

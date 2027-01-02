@@ -537,7 +537,7 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
    * 최대 6초간 스플래시 아래 마운트돼 있다가 /home 으로 replace 되므로, 그대로 세면
    * 가입 퍼널 입구인 landing 화면의 지표가 통째로 망가진다.
    *
-   * 측정 ID 가 없으면(로컬 dev · Cypress · Storybook) 전부 no-op 이다.
+   * 측정 ID 가 없으면(로컬 dev · Cypress) 전부 no-op 이다.
    */
   useAnalytics({ enabled: !showSplash, isLoggedIn });
 

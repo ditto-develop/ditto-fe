@@ -39,21 +39,10 @@ export const ActionArea = styled.div<ActionAreaProps>`
   /* --color-semantic-interaction-inactive: var(--color-atomic-neutral-60); */
 `;
 
-export const ActionContent = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-`;
-
 export const ActionTitle = styled(BaseText).attrs({ as: "h4" })`
   font-size: var(--typography-body-1-normal-font-size);
   font-weight: 500;
   color: var(--color-semantic-label-normal);
-`;
-
-export const ActionDescription = styled(BaseText).attrs({ as: "p" })`
-  font-size: var(--typography-label-1-normal-font-size);
-  color: var(--color-semantic-label-alternative);
 `;
 
 export const ActionExtra = styled.div`
