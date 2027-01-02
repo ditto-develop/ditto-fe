@@ -83,6 +83,8 @@ export default function RootLayout({
 
                   window.dataLayer = window.dataLayer || [];
                   window.gtag = function gtag() { window.dataLayer.push(arguments); };
+                  // 자동 page_view 끄기. js 보다 앞이어야 듣는다(이유는 analytics/gtag.ts).
+                  window.gtag('set', { send_page_view: false });
                   window.gtag('js', new Date());
 
                   const script = document.createElement('script');

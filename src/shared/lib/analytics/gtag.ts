@@ -93,7 +93,16 @@ export function initGtagQueue(): void {
   if (!window.gtag) {
     window.dataLayer = window.dataLayer ?? [];
     window.gtag = createGtag(window.dataLayer);
-    if (isAnalyticsEnabled()) window.gtag("js", new Date());
+    if (isAnalyticsEnabled()) {
+      /*
+       * 아래 config 의 `send_page_view: false` 만으로는 부족하다. 2027-01-02 에 새로 만든 스트림은 그래도
+       * 문서를 열 때마다 page_view 를 한 번 보낸다. GA4 조회수는 page_view 와 screen_view 를 합치므로
+       * 첫 화면이 두 번 잡힌다. **`js` 보다 앞**에 넣어야 듣는다(뒤에 넣으면 그대로 나간다).
+       * 웹은 이 분기를 타지 않아 `layout.tsx` 의 head 스크립트가 같은 일을 한다.
+       */
+      window.gtag("set", { send_page_view: false });
+      window.gtag("js", new Date());
+    }
   }
 
   // 측정 ID 가 없으면 여기까지다 — 큐만 있고 아무 데도 보내지 않는다.

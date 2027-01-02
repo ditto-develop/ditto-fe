@@ -44,7 +44,7 @@ describe("gtag 큐", () => {
     trackEvent("signup_complete", {});
 
     const kinds = (fakeWindow.dataLayer ?? []).map((entry) => Object.prototype.toString.call(entry));
-    expect(kinds).toHaveLength(4);
+    expect(kinds).toHaveLength(5);
     expect(new Set(kinds)).toEqual(new Set(["[object Arguments]"]));
   });
 
@@ -57,6 +57,8 @@ describe("gtag 큐", () => {
     flushPendingEvents({ discard: false });
 
     expect(queue().map(([command, name]) => [command, command === "js" ? null : name])).toEqual([
+      // 자동 page_view 는 js 보다 먼저 꺼야 듣는다.
+      ["set", { send_page_view: false }],
       ["js", null],
       ["config", "G-TEST"],
       ["event", "signup_step_view"],
