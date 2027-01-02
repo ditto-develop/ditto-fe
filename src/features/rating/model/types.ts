@@ -18,6 +18,18 @@ export type MeetingStatus =
   | "APPOINTMENT_MADE"
   | "NO_SHOW";
 
+/**
+ * 1:1 방을 직접 나간 사람의 1번 문항 답(1월 실험 B). `MeetingStatus` 를 대체한다.
+ * 이름이 겹치는 CONTACT_EXCHANGED·NO_REPLY 도 다른 질문의 답이라 서로 옮기지 않는다.
+ */
+export type ExitReason = "NO_REPLY" | "NOT_COMPATIBLE" | "NO_TOPIC" | "CONTACT_EXCHANGED" | "OTHER";
+
+/**
+ * 1:1 방이 어떻게 끝났는지. **평가하는 사람 기준**으로 서버가 정한다 — 같은 방이라도 나간 사람은
+ * SELF_LEFT, 남은 사람은 PARTNER_LEFT 다. 서버가 누가 나갔는지 확인하지 못하면 UNKNOWN 이다.
+ */
+export type ChatEndType = "EXPIRED" | "SELF_LEFT" | "PARTNER_LEFT" | "UNKNOWN";
+
 /** 평가가 열리는 방은 PERSONAL·GROUP 둘뿐이다. REMATCH 방은 평가를 열지 않는다. */
 export type ReviewMatchType = "PERSONAL" | "GROUP";
 
@@ -56,10 +68,24 @@ export interface MemberReview {
   totalTargetCount: number;
   /** 순서는 채팅 종료 시점에 동결된다. 별도 정렬이 필요 없다. */
   targets: ReviewTarget[];
+  /**
+   * 문항 버전. 서버가 아직 내려주지 않거나 실험 전에 끝난 방이면 null 이고, 기존 문항을 그린다.
+   * 어떤 버전이 무엇을 묻는지는 `reviewQuestions.ts` 가 정한다.
+   */
+  questionVersion: number | null;
+  /** 종료 유형. questionVersion 과 함께 내려온다. */
+  endType: ChatEndType | null;
 }
 
 export interface SubmitReviewBody {
-  meetingStatus: MeetingStatus;
+  /** 답한 문항 버전. 기존 문항으로 낸 답에는 싣지 않아 서버가 실험 응답과 섞지 않는다. */
+  questionVersion?: number;
+  /** 직접 종료(SELF_LEFT) 평가만 빼고 필수. */
+  meetingStatus?: MeetingStatus;
+  /** 직접 종료(SELF_LEFT) 평가에서만 필수. */
+  exitReason?: ExitReason;
+  /** 시간 만료(EXPIRED)이고 CHAT_ONLY 일 때만 필수. false 도 답이다. */
+  wantsToContinue?: boolean;
   /** 1~5 정수. */
   rating: number;
   /** trim 후 최대 50자. 비어 있으면 null. */
@@ -92,6 +118,13 @@ export interface ReviewFormValue {
   meetingStatus: MeetingStatus | null;
   rating: number;
   comment: string;
+}
+
+/** 1:1 평가 입력 상태. 어떤 칸을 쓰는지는 `ReviewQuestions` 가 정한다. */
+export interface OneOnOneReviewFormValue extends ReviewFormValue {
+  exitReason: ExitReason | null;
+  /** 아직 고르지 않았으면 null. "아니요"는 false 라 truthy 로 판정하면 안 된다. */
+  wantsToContinue: boolean | null;
 }
 
 /** 그룹 평가 입력 상태 — 대상마다 재매칭 의사를 함께 확정한다. */

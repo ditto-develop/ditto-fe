@@ -23,6 +23,7 @@ interface MultiSelectChipProps {
   disabled?: boolean;
   onClick?: (value: string) => void;
   sizeConfig?: SizeConfig;         // width/height/padding 묶음 override
+  role?: "radio";                  // radiogroup 안에서 하나만 고를 때. 선택 여부를 aria-checked 로 알린다
 }
 
 export const MultiSelectChip: React.FC<MultiSelectChipProps> = ({
@@ -32,6 +33,7 @@ export const MultiSelectChip: React.FC<MultiSelectChipProps> = ({
   disabled = false,
   onClick,
   sizeConfig,
+  role,
 }) => {
   const selected = selectedValues.includes(option.value);
 
@@ -43,6 +45,8 @@ export const MultiSelectChip: React.FC<MultiSelectChipProps> = ({
   return (
     <ChipButton
       type="button"
+      role={role}
+      aria-checked={role === "radio" ? selected : undefined}
       $size={size}
       $selected={selected}
       $sizeConfig={sizeConfig}

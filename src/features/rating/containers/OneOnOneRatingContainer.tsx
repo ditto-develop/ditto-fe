@@ -8,6 +8,9 @@ import { Avatar, BottomActionArea, Checkbox, TopNavigation } from "@/shared/ui";
 import { useToast } from "@/context/ToastContext";
 import { useMemberReview } from "@/features/rating/hooks/useMemberReview";
 import { useOneOnOneRating } from "@/features/rating/hooks/useOneOnOneRating";
+import { RATING_ERROR_TOAST_ID } from "@/features/rating/hooks/useReviewSubmission";
+import { useSubmittedToast } from "@/features/rating/hooks/useSubmittedToast";
+import { OneOnOneFirstQuestion } from "@/features/rating/ui/OneOnOneFirstQuestion";
 import { RatingFormFields } from "@/features/rating/ui/RatingFormFields";
 import { RatingSubmitButton } from "@/features/rating/ui/RatingSubmitButton";
 import { markReviewPromptSkipped } from "@/features/rating/lib/reviewStorage";
@@ -29,7 +32,8 @@ export function OneOnOneRatingContainer({ roomId }: OneOnOneRatingContainerProps
   // 목록에는 미완료 평가만 담긴다. 없으면 이미 제출했거나 아직 열리지 않은 평가다.
   if (state === "missing" || !review) return <RatingStateScreen message="완료했거나 아직 열리지 않은 평가예요." />;
 
-  return <OneOnOneRatingContent review={review} reload={reload} />;
+  // 다른 방의 평가로 바뀌면 입력을 이어받지 않고 새로 시작한다.
+  return <OneOnOneRatingContent key={review.reviewId} review={review} reload={reload} />;
 }
 
 interface OneOnOneRatingContentProps {
@@ -45,6 +49,7 @@ function OneOnOneRatingContent({ review, reload }: OneOnOneRatingContentProps) {
   const [skipModalOpen, setSkipModalOpen] = useState(false);
   const [commentFocused, setCommentFocused] = useState(false);
   const rating = useOneOnOneRating(review, reload);
+  const submittedToast = useSubmittedToast(review.endType);
 
   // 성사 축하가 떠 있으면 닫힌 뒤에 이동한다(1:1 rematch는 계약상 항상 null이다).
   useEffect(() => {
@@ -62,16 +67,23 @@ function OneOnOneRatingContent({ review, reload }: OneOnOneRatingContentProps) {
   const nickname = toTargetNickname(rating.target);
 
   const handleSubmit = async () => {
-    if (rating.submitting) return;
+    if (rating.submitting || completed) return;
     if (rating.missingRequiredMessage) {
-      showToast(rating.missingRequiredMessage, "error");
+      showToast(rating.missingRequiredMessage, "error", { id: RATING_ERROR_TOAST_ID });
       return;
     }
 
+    // 실험 문항을 받은 평가만 시크릿 매칭을 안내한다. 상대를 신고하러 가는 사람에게는 권하지 않는다.
+    const inExperiment = rating.questions.version !== null;
+    const secretStatus = submittedToast.lookUpSecretStatus(inExperiment && !shouldReport);
+
     const result = await rating.submit();
     if (!result) return;
-    trackEvent("rating_submit", { room_type: "one_on_one" });
-    showToast("평가를 제출했어요!", "success");
+    trackEvent("rating_submit", {
+      room_type: "one_on_one",
+      ...(inExperiment && review.endType ? { end_type: review.endType } : {}),
+    });
+    void submittedToast.showSubmittedToast(secretStatus);
     setCompleted(true);
   };
 
@@ -95,6 +107,13 @@ function OneOnOneRatingContent({ review, reload }: OneOnOneRatingContentProps) {
         <RatingFormFields
           value={rating.form}
           onChange={rating.setForm}
+          firstQuestion={
+            <OneOnOneFirstQuestion
+              questions={rating.questions}
+              value={rating.form}
+              onChange={rating.setForm}
+            />
+          }
           onCommentFocusChange={setCommentFocused}
         />
         <Checkbox

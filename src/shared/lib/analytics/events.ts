@@ -181,8 +181,22 @@ export interface AnalyticsEventMap {
   vote_option_add: { option_type: "place" | "time" };
   vote_close: Record<string, never>;
 
-  /** 대화 상대 평가 제출. */
-  rating_submit: { room_type: ChatRoomType };
+  /** 대화 상대 평가 제출. `end_type` 은 1월 실험 문항으로 낸 1:1 평가에만 있다. */
+  rating_submit: { room_type: ChatRoomType; end_type?: RatingEndType };
+
+  /*
+   * 평가 뒤 시크릿 매칭 안내(1월 실험 A-2). 평가 번호는 싣지 않는다(위 규칙) — 평가는 한 번만 낼 수 있어
+   * 한 평가에 한 번씩만 나가고, 사람·주차는 전역 `user_id`·`week_key` 로 잇는다. 신청·수락은 서버 DB 로 센다.
+   */
+  /** 안내 대상으로 판정했다. 이 중 `secret_toast_shown` 이 없으면 대상인데 못 본 것이다. */
+  secret_toast_eligible: { secret_state: string; end_type: RatingEndType };
+  /** 안내 토스트가 실제로 떴다. 다른 토스트에 막혀 안 뜨면 나가지 않는다. */
+  secret_toast_shown: { secret_state: string; end_type: RatingEndType };
+  /**
+   * 결과 화면에 시크릿 후보가 한 명 이상 보였다(진입마다 한 번). 안내를 본 사람만이 아니라 모두 센다 —
+   * 안내를 켜기 전 주와 비교할 값이 필요하다.
+   */
+  secret_candidates_viewed: { candidate_count: number; tab: "request" | "accept" };
 
   /**
    * OS 알림 권한 요청의 결과.
@@ -264,6 +278,9 @@ export type NotifyPromptAction = "enable" | "request" | "settings" | "guide";
 
 /** 채팅방 종류. 1:1 과 그룹은 참여 양상이 전혀 달라 반드시 나눠 본다. */
 export type ChatRoomType = "one_on_one" | "group";
+
+/** 평가한 1:1 방이 끝난 방식(평가한 사람 기준). 서버 `endType` 그대로다. */
+export type RatingEndType = "EXPIRED" | "SELF_LEFT" | "PARTNER_LEFT" | "UNKNOWN";
 
 /** 이용 가이드를 연 자리. 지금은 홈 타임라인 하나다. */
 export type GuideEntry = "home_timeline";

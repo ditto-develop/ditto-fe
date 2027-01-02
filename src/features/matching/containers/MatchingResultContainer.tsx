@@ -98,6 +98,16 @@ export function MatchingResultContainer({
     const requestCandidates = sorted.filter((m) => !m.hasReceivedRequest);
     const acceptCandidates = sorted.filter((m) => m.hasReceivedRequest);
     const displayCandidates = activeTab === "request" ? requestCandidates : acceptCandidates;
+
+    /* 시크릿 후보가 **지금 탭에 보일 때** 한 번 센다(1월 실험 A-2). 다른 탭에만 있으면 아직 본 것이 아니다. */
+    const shownSecretCount = secretMatchingEnabled ? displayCandidates.filter((m) => m.isSecret).length : 0;
+    const reportedSecretView = useRef(false);
+    useEffect(() => {
+        if (shownSecretCount === 0 || reportedSecretView.current) return;
+        reportedSecretView.current = true;
+        trackEvent("secret_candidates_viewed", { candidate_count: shownSecretCount, tab: activeTab });
+    }, [shownSecretCount, activeTab]);
+
     /*
      * 수락하기 탭 레드닷. 아직 답하지 않은 신청이 있는 동안만 켠다 — 탭을 열어 보기만 해서는 꺼지지 않고,
      * 수락·거절해야 꺼진다(2026-11-23 결정). 한 사람과 성사되면 서버가 나머지 신청을 CANCELLED 로 바꾸므로

@@ -21,7 +21,9 @@
         "comment": null,
         "answeredAt": null
       }
-    ]
+    ],
+    "questionVersion": 2,
+    "endType": "EXPIRED"
   },
   {
     "reviewId": 2,
@@ -52,6 +54,82 @@
         "age": 30,
         "location": "gyeonggi",
         "profileImageUrl": "/assets/avatar/m1.png",
+        "meetingStatus": null,
+        "rating": null,
+        "comment": null,
+        "answeredAt": null
+      }
+    ]
+  },
+  {
+    "reviewId": 101,
+    "matchType": "PERSONAL",
+    "matchId": 101,
+    "chatRoomId": 101,
+    "availableAt": "2026-08-02 23:59:59",
+    "status": "NOT_STARTED",
+    "answeredTargetCount": 0,
+    "totalTargetCount": 1,
+    "targets": [
+      {
+        "memberId": 21,
+        "nickname": "지우",
+        "gender": "FEMALE",
+        "age": 27,
+        "location": "seoul",
+        "profileImageUrl": "/assets/avatar/f2.png",
+        "meetingStatus": null,
+        "rating": null,
+        "comment": null,
+        "answeredAt": null
+      }
+    ],
+    "questionVersion": 2,
+    "endType": "SELF_LEFT"
+  },
+  {
+    "reviewId": 102,
+    "matchType": "PERSONAL",
+    "matchId": 102,
+    "chatRoomId": 102,
+    "availableAt": "2026-08-02 23:59:59",
+    "status": "NOT_STARTED",
+    "answeredTargetCount": 0,
+    "totalTargetCount": 1,
+    "targets": [
+      {
+        "memberId": 22,
+        "nickname": "하린",
+        "gender": "FEMALE",
+        "age": 27,
+        "location": "seoul",
+        "profileImageUrl": "/assets/avatar/f1.png",
+        "meetingStatus": null,
+        "rating": null,
+        "comment": null,
+        "answeredAt": null
+      }
+    ],
+    "questionVersion": 2,
+    "endType": "PARTNER_LEFT"
+  },
+  {
+    "reviewId": 103,
+    "matchType": "PERSONAL",
+    "matchId": 103,
+    "chatRoomId": 103,
+    "availableAt": "2026-08-02 23:59:59",
+    "status": "NOT_STARTED",
+    "answeredTargetCount": 0,
+    "totalTargetCount": 1,
+    "targets": [
+      {
+        "memberId": 23,
+        "nickname": "서연",
+        "gender": "FEMALE",
+        "age": 27,
+        "location": "seoul",
+        "profileImageUrl": "/assets/avatar/f2.png",
         "meetingStatus": null,
         "rating": null,
         "comment": null,
