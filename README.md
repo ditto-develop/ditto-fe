@@ -43,7 +43,6 @@ npm install
 
 ```env
 NEXT_PUBLIC_KAKAO_JS_KEY=your_kakao_js_key
-NEXT_PUBLIC_REDIRECT_URI=http://localhost:3000/auth/callback
 NEXT_PUBLIC_API_BASE=https://ditto.pics
 ```
 
