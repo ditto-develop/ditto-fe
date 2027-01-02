@@ -1,5 +1,7 @@
 import { externalApiFetch } from "@/shared/lib/api/externalClient";
 import type {
+  ChatEndType,
+  MeetingStatus,
   MemberReview,
   ReviewSubmitResult,
   ReviewTarget,
@@ -8,6 +10,12 @@ import type {
 import { toAvatarImageUrl } from "@/shared/lib/avatar";
 
 const COMMENT_MAX_LENGTH = 50;
+const KNOWN_END_TYPES: ReadonlySet<string> = new Set<ChatEndType>([
+  "EXPIRED",
+  "SELF_LEFT",
+  "PARTNER_LEFT",
+  "UNKNOWN",
+]);
 
 /**
  * 아직 완료하지 않은 평가 전건. 페이징이 없고 availableAt 오름차순으로 내려온다.
@@ -34,20 +42,24 @@ export function submitMemberReview(
   );
 }
 
+/** 서버가 trim 후 비교/저장하므로 여기서 미리 trim해 재전송 멱등성을 맞춘다. 비어 있으면 null. */
+export function toSubmitComment(comment: string): string | null {
+  const trimmed = comment.trim();
+  return trimmed.length > 0 ? trimmed.slice(0, COMMENT_MAX_LENGTH) : null;
+}
+
 /**
- * 화면 입력값 → 요청 바디.
- * comment는 서버가 trim 후 비교/저장하므로 여기서 미리 trim해 재전송 멱등성을 맞춘다.
+ * 화면 입력값 → 요청 바디. 1번 문항이 만남 상태인 평가(그룹, 기존 1:1)가 쓴다.
  * wantsOneToOneRematch는 그룹에만 싣는다 — 1:1에 실으면 8002다.
  */
 export function toSubmitReviewBody(
-  form: { meetingStatus: NonNullable<SubmitReviewBody["meetingStatus"]>; rating: number; comment: string },
+  form: { meetingStatus: MeetingStatus; rating: number; comment: string },
   wantsOneToOneRematch?: boolean,
 ): SubmitReviewBody {
-  const comment = form.comment.trim();
   return {
     meetingStatus: form.meetingStatus,
     rating: form.rating,
-    comment: comment.length > 0 ? comment.slice(0, COMMENT_MAX_LENGTH) : null,
+    comment: toSubmitComment(form.comment),
     ...(wantsOneToOneRematch === undefined ? {} : { wantsOneToOneRematch }),
   };
 }
@@ -60,7 +72,15 @@ function normalizeReview(review: MemberReview): MemberReview {
     targets,
     answeredTargetCount: review.answeredTargetCount ?? targets.filter(isAnswered).length,
     totalTargetCount: review.totalTargetCount ?? targets.length,
+    questionVersion: review.questionVersion ?? null,
+    endType: toEndType(review.endType),
   };
+}
+
+/** 서버가 값을 늘려도 화면은 깨지지 않는다 — 모르는 유형은 UNKNOWN 으로 보고 만남 상태를 묻는다. */
+function toEndType(endType: string | null | undefined): ChatEndType | null {
+  if (!endType) return null;
+  return KNOWN_END_TYPES.has(endType) ? (endType as ChatEndType) : "UNKNOWN";
 }
 
 function normalizeTarget(target: ReviewTarget): ReviewTarget {

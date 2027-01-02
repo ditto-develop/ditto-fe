@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { isAnswered } from "@/features/rating/api/reviewApi";
+import { isAnswered, toSubmitReviewBody } from "@/features/rating/api/reviewApi";
 import { useReviewSubmission } from "@/features/rating/hooks/useReviewSubmission";
 import { toMissingRequiredMessage } from "@/features/rating/model/labels";
 import type {
@@ -48,9 +48,12 @@ export function useGroupRating(review: MemberReview, reload: () => Promise<void>
 
   /** 현재 대상을 확정한다. 남은 대상이 있으면 다음으로 넘어가고, 없으면 true를 돌려준다. */
   const submitCurrent = async (): Promise<{ completed: boolean } | null> => {
-    if (!canContinue || !currentTarget) return null;
+    if (!canContinue || !currentTarget || form.meetingStatus === null) return null;
 
-    const result = await submitTarget(currentTarget.memberId, form, form.wantsOneToOneRematch);
+    const result = await submitTarget(
+      currentTarget.memberId,
+      toSubmitReviewBody({ ...form, meetingStatus: form.meetingStatus }, form.wantsOneToOneRematch),
+    );
     if (!result) return null;
 
     if (isLast) return { completed: true };

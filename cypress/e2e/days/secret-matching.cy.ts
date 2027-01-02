@@ -151,6 +151,17 @@ describe("시크릿 매칭 홈 카드", () => {
     cy.contains("수민").should("be.visible");
     cy.contains("지우").should("be.visible");
     cy.get('[data-testid="secret-candidate-badge"]').should("have.length", 1).and("contain.text", "시크릿");
+
+    // 시크릿 후보가 보인 것을 진입마다 한 번 센다(1월 실험 A-2). 탭을 오가도 늘지 않는다.
+    cy.contains("button", "수락하기").click();
+    cy.contains("button", "요청하기").click();
+    cy.contains("수민").should("be.visible");
+    cy.window().should((win) => {
+      const dataLayer = (win as unknown as { dataLayer?: unknown[][] }).dataLayer ?? [];
+      const viewed = dataLayer.filter((entry) => entry[0] === "event" && entry[1] === "secret_candidates_viewed");
+      expect(viewed).to.have.length(1);
+      expect(viewed[0][2]).to.deep.equal({ candidate_count: 1, tab: "request" });
+    });
   });
 
   it("그룹 주에 늦게 푼 1:1 이 성사되면(서버 NONE) 그룹 '매칭 없음' 대신 1:1 대화 카드를 그린다", () => {

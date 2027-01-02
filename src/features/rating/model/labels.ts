@@ -1,4 +1,4 @@
-import type { MeetingStatus, ReviewFormValue, ReviewTarget } from "@/features/rating/model/types";
+import type { ExitReason, MeetingStatus, ReviewFormValue, ReviewTarget } from "@/features/rating/model/types";
 import { toLocationLabel } from "@/shared/lib/profileLabels";
 
 /** MeetingStatus 화면 문구는 응답에 없다. 선택지 순서도 여기가 정본이다. */
@@ -7,6 +7,21 @@ export const MEETING_STATUS_OPTIONS: ReadonlyArray<{ value: MeetingStatus; label
   { value: "CONTACT_EXCHANGED", label: "연락처 교환했어요 🤝" },
   { value: "CHAT_ONLY", label: "채팅만 했어요 💬" },
   { value: "NO_REPLY", label: "답장이 없었어요 😢" },
+];
+
+/** 직접 나간 이유(1월 실험 B). 순서는 디자인 요청서와 같다. */
+export const EXIT_REASON_OPTIONS: ReadonlyArray<{ value: ExitReason; label: string }> = [
+  { value: "NO_REPLY", label: "상대방의 답장이 없었어요" },
+  { value: "NOT_COMPATIBLE", label: "상대방과 잘 맞지 않았어요" },
+  { value: "NO_TOPIC", label: "대화할 소재가 부족했어요" },
+  { value: "CONTACT_EXCHANGED", label: "이미 연락처를 교환했어요" },
+  { value: "OTHER", label: "기타" },
+];
+
+/** 대화 지속 의향(1월 실험 B). 칩은 문자열 값만 받아 화면에서만 YES/NO 로 쓰고, 폼에는 boolean 으로 둔다. */
+export const WANTS_TO_CONTINUE_OPTIONS: ReadonlyArray<{ value: "YES" | "NO"; label: string }> = [
+  { value: "YES", label: "네, 더 이어가고 싶었어요" },
+  { value: "NO", label: "아니요, 여기까지가 좋았어요" },
 ];
 
 /** 상대가 완전 삭제되면 프로필 5개 필드가 null로 내려온다. */

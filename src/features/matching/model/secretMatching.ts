@@ -54,6 +54,15 @@ export function isSecretMatchingCardState(state: SecretMatchingState): state is 
   return CARD_STATES.has(state);
 }
 
+/**
+ * 이번 주에 시크릿 매칭으로 새 상대를 만날 길이 남았는가 — 이미 받은 후보가 있거나 다음 라운드에 들어간다.
+ * `ELIGIBLE` 은 퀴즈를 풀어야 들어가므로 아직 아니다.
+ */
+export function hasSecretMatchingChance(status: Pick<SecretMatchingStatus, "state" | "nextRoundAt">): boolean {
+  if (status.state === "AUTO_ENTERED" || status.state === "SECRET_RESULT") return true;
+  return status.state === "WAITING" && status.nextRoundAt !== null;
+}
+
 /** 라운드 요일 문구. 시안: "금요일 저녁 8시" / "토요일 저녁 8시". */
 export type SecretRoundDay = "금요일" | "토요일";
 

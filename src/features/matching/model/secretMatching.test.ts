@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
+  hasSecretMatchingChance,
   isSecretCandidate,
   isSecretMatchingCardState,
   toSecretRoundDay,
@@ -74,5 +75,23 @@ describe("buildLateQuizPath", () => {
   it("1:1 종류와 셋 id 를 싣는다", async () => {
     const { buildLateQuizPath } = await import("@/features/matching/model/secretMatching");
     expect(buildLateQuizPath("42")).toBe("/quiz/current?type=ONE_TO_ONE&quizSetId=42");
+  });
+});
+
+describe("hasSecretMatchingChance", () => {
+  const round = "2026-11-20 20:00:00";
+
+  it.each([
+    ["AUTO_ENTERED", round, true],
+    // 토 라운드가 지난 SECRET_RESULT 는 다음 라운드가 없어도 받은 후보가 일요일까지 남아 있다.
+    ["SECRET_RESULT", null, true],
+    ["WAITING", round, true],
+    ["WAITING", null, false],
+    // 퀴즈를 풀어야 들어가는 상태라 "기회가 있어요"라고 말하지 않는다.
+    ["ELIGIBLE", round, false],
+    ["ENDED", null, false],
+    ["NONE", null, false],
+  ] as const)("%s(다음 라운드 %s) → %s", (state, nextRoundAt, expected) => {
+    expect(hasSecretMatchingChance({ state, nextRoundAt })).toBe(expected);
   });
 });

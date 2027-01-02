@@ -99,12 +99,17 @@ let blockedUsers = [...blockedUsersFixture];
  *   목업에는 상대가 없으므로 wantsOneToOneRematch=true를 성사로 간주한다.
  */
 type MockReviewSubmitBody = {
-  meetingStatus: MeetingStatus;
+  /** 직접 종료 평가에는 없다 — 대신 exitReason 이 온다. */
+  meetingStatus?: MeetingStatus;
   rating: number;
   comment: string | null;
   wantsOneToOneRematch?: boolean;
 };
 
+/**
+ * 1:1 평가는 종료 유형마다 하나씩 둔다(1월 실험 B). `/chat/one-on-one/{chatRoomId}/rate` 로 연다:
+ * 1 시간 만료 · 101 직접 종료 · 102 상대 종료 · 103 기존 문항(버전 없음).
+ */
 const mockReviews: MemberReview[] = JSON.parse(JSON.stringify(memberReviews)) as MemberReview[];
 
 function listOpenReviews(): MemberReview[] {
@@ -130,7 +135,7 @@ function answerReviewTarget(
 
   const target = review.targets.find((item) => item.memberId === memberId);
   if (target && target.answeredAt === null) {
-    target.meetingStatus = body.meetingStatus;
+    target.meetingStatus = body.meetingStatus ?? null;
     target.rating = body.rating;
     target.comment = body.comment;
     target.answeredAt = "2026-08-03 10:00:00";

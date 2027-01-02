@@ -2,34 +2,37 @@
 
 import { useMemo, useState } from "react";
 import { useReviewSubmission } from "@/features/rating/hooks/useReviewSubmission";
-import { toMissingRequiredMessage } from "@/features/rating/model/labels";
-import type { MemberReview, ReviewFormValue, ReviewSubmitResult } from "@/features/rating/model/types";
+import {
+  INITIAL_ONE_ON_ONE_FORM,
+  toOneOnOneMissingMessage,
+  toOneOnOneReviewBody,
+  toReviewQuestions,
+} from "@/features/rating/model/reviewQuestions";
+import type {
+  MemberReview,
+  OneOnOneReviewFormValue,
+  ReviewSubmitResult,
+} from "@/features/rating/model/types";
 
-const INITIAL_FORM: ReviewFormValue = {
-  meetingStatus: null,
-  rating: 0,
-  comment: "",
-};
-
-/** 1:1 평가는 대상이 1명이고 wantsOneToOneRematch를 보내면 8002다. */
+/** 1:1 평가는 대상이 1명이고 wantsOneToOneRematch를 보내면 8002다. 묻는 문항은 `toReviewQuestions` 가 정한다. */
 export function useOneOnOneRating(review: MemberReview, reload: () => Promise<void>) {
-  const [form, setForm] = useState<ReviewFormValue>(INITIAL_FORM);
+  const [form, setForm] = useState<OneOnOneReviewFormValue>(INITIAL_ONE_ON_ONE_FORM);
   const { submitting, rematch, clearRematch, submitTarget } = useReviewSubmission(review, reload);
 
   const target = review.targets[0] ?? null;
-  const canSubmit = useMemo(
-    () => form.meetingStatus !== null && form.rating > 0 && !submitting && target !== null,
-    [form.meetingStatus, form.rating, submitting, target],
-  );
-  const missingRequiredMessage = toMissingRequiredMessage(form);
+  const questions = useMemo(() => toReviewQuestions(review), [review]);
+  const missingRequiredMessage = toOneOnOneMissingMessage(questions, form);
+  const canSubmit = missingRequiredMessage === null && !submitting && target !== null;
 
   const submit = async (): Promise<ReviewSubmitResult | null> => {
-    if (!canSubmit || !target) return null;
-    return submitTarget(target.memberId, form);
+    const body = toOneOnOneReviewBody(questions, form);
+    if (!canSubmit || !target || !body) return null;
+    return submitTarget(target.memberId, body);
   };
 
   return {
     target,
+    questions,
     form,
     setForm,
     submitting,
