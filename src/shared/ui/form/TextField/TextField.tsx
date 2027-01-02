@@ -16,7 +16,7 @@ import {
 type InputStatus = "default" | "success" | "error" | "disabled";
 type TextFieldVariant = "outlined" | "filled";
 
-export type TextFieldStatus = InputStatus;
+type TextFieldStatus = InputStatus;
 
 /* ──────────────────────────────── */
 /* TextField (모든 상태 통합)       */

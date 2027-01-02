@@ -1,21 +1,21 @@
 // Select.tsx
 import { Label1Normal } from "@/shared/ui";
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import styled, { keyframes } from "styled-components";
 
 /* =========================
  *  Types
  * =======================*/
 
-export type SelectFieldType = "text" | "number" | "date" | "time";
-export type Primitive = string | number;
+type SelectFieldType = "text" | "number" | "date" | "time";
+type Primitive = string | number;
 
-export interface SelectOption<T extends Primitive = string> {
+interface SelectOption<T extends Primitive = string> {
   label: string;
   value: T;
 }
 
-export interface SelectProps<T extends Primitive = string> {
+interface SelectProps<T extends Primitive = string> {
   label?: string;
   isessential?: boolean;
   /** placeholder (기본값: "선택해주세요.") */
